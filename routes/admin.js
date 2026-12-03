@@ -19,6 +19,9 @@ const { logActivity } = require('../services/auditLogger');
 const notificationService = require('../services/notificationService');
 const pushNotificationService = require('../services/pushNotificationService');
 const quizVerificationService = require('../services/quizVerificationService');
+const subscriptionService = require('../services/subscriptionService');
+const { processTicketIntake } = require('../services/ticketAiService');
+const { requireEntitlement, requireRoleAndEntitlement } = require('../middleware/entitlementMiddleware');
 require('dotenv').config();
 
 const csvUpload = multer({
@@ -55,18 +58,112 @@ router.use(async (req, res, next) => {
   next();
 });
 
-function adminOnly(req, res, next) {
+const { getUserEffectivePermissions } = require('../services/rbacService');
+const { isDemoSchool, isDemoUser } = require('../services/demoProtectionService');
+
+function isDemoSession(req) {
+  const s = req.session || {};
+  return Boolean(s.demo_mode || isDemoSchool(s.school_code) || isDemoUser(s));
+}
+
+async function refreshLiveRolePermissions(req) {
+  if (!req.session || !req.session.user_id) return;
+  try {
+    const eff = await getUserEffectivePermissions(req.session.user_id, req.session.role);
+    let codes = (eff || []).map(p => (typeof p === 'string' ? p : p.code)).filter(Boolean);
+    if (isDemoSession(req)) {
+      codes = codes.filter(c => !c.startsWith('ads.') && !c.startsWith('crm.') && !c.startsWith('security.') && !c.startsWith('settings.system'));
+    }
+    req.session.permissions = codes;
+    req.userPermissions = codes;
+  } catch (e) {
+    // Keep existing session permissions on transient DB error
+  }
+}
+
+async function adminOnly(req, res, next) {
   const r = String((req.session && req.session.role) || '').toLowerCase();
-  if (['admin', 'librarian', 'school_admin', 'super_admin', 'superadmin', 'owner', 'quiz_manager', 'content_manager'].includes(r)) return next();
-  req.flash('error', 'Access denied. Admin or Librarian login required.');
+  const sCode = String((req.session && req.session.school_code) || '');
+  if (r === 'owner' || r === 'personal' || sCode.startsWith('PERS_')) {
+    req.flash('error', 'Access denied. Personal accounts belong in the Personal Library.');
+    return res.redirect('/personal/dashboard');
+  }
+  await refreshLiveRolePermissions(req);
+  if (['admin', 'librarian', 'school_admin', 'super_admin', 'superadmin', 'quiz_manager', 'content_manager', 'ad_manager'].includes(r)) return next();
+  const perms = req.session && req.session.permissions;
+  if (Array.isArray(perms) && perms.length > 0) return next();
+  req.flash('error', 'Access denied. Staff permissions required.');
   return res.redirect('/login');
 }
-const schoolAdminOnly = adminOnly;
+
+const MODULE_PERMISSIONS = Object.freeze({
+  'dashboard': ['dashboard.view'],
+  'circulation': ['circulation.issue', 'circulation.return', 'circulation.renew', 'circulation.view', 'circulation.view_tx'],
+  'requests': ['requests.view', 'circulation.view', 'circulation.view_tx'],
+  'members': ['members.view', 'users.view', 'users.create', 'users.edit'],
+  'student-progress': ['reading_analytics', 'analytics.view', 'dashboard.analytics', 'reports.view', 'quizzes.results'],
+  'catalog': ['books.view', 'books.create', 'books.add', 'books.edit', 'books.delete'],
+  'e-library': ['digital.view', 'digital.upload'],
+  'studio': ['studio.view', 'quiz.view', 'sessions.view', 'quizzes.view', 'quizzes.create'],
+  'analytics': ['analytics.view', 'dashboard.analytics', 'reports.view'],
+  'settings': ['settings.view', 'school.settings', 'settings.school', 'settings.edit'],
+  'support': ['tickets.view'],
+  'ads': ['ads.view', 'ads.create', 'ads.edit', 'ads.toggle'],
+  'acquisitions': ['acquisitions.view', 'acquisitions.create', 'acquisitions.receive']
+});
+
+function userHasModuleAccess(req, moduleName) {
+  if (isDemoSession(req) && (moduleName === 'ads' || moduleName === 'crm')) {
+    return false;
+  }
+  const role = String(req.session && req.session.role || '').toLowerCase();
+  if (['super_admin', 'superadmin'].includes(role)) return true;
+  const requiredPerms = MODULE_PERMISSIONS[moduleName];
+  if (!requiredPerms) return true;
+  const userPerms = (req.session && req.session.permissions) || [];
+  if (!Array.isArray(userPerms)) return false;
+  if (userPerms.includes('*')) return true;
+  return requiredPerms.some(p => userPerms.includes(p));
+}
+
+function getFirstPermittedModule(req) {
+  const role = String(req.session && req.session.role || '').toLowerCase();
+  if (['super_admin', 'superadmin'].includes(role)) return 'dashboard';
+  for (const [mod] of Object.entries(MODULE_PERMISSIONS)) {
+    if (userHasModuleAccess(req, mod)) return mod;
+  }
+  return 'dashboard';
+}
+
+function schoolAdminOnly(req, res, next) {
+  const r = String((req.session && req.session.role) || '').toLowerCase();
+  const sCode = String((req.session && req.session.school_code) || '');
+  if (r === 'owner' || r === 'personal' || sCode.startsWith('PERS_')) {
+    req.flash('error', 'Access denied. Personal accounts belong in the Personal Library.');
+    return res.redirect('/personal/dashboard');
+  }
+  if (['admin', 'school_admin', 'super_admin', 'superadmin', 'principal', 'management', 'librarian'].includes(r)) {
+    return next();
+  }
+  const perms = Array.isArray(req.session && req.session.permissions) ? req.session.permissions : [];
+  if (perms.includes('*') || perms.includes('users.manage') || perms.includes('users.import') || perms.includes('users.export') || perms.includes('admin.access')) {
+    return next();
+  }
+  if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json')) || (req.path && req.path.startsWith('/api/'))) {
+    return res.status(403).json({ status: 'error', message: 'Access denied: Only School Administrators and Librarians have authorization to perform approvals or add/modify members.' });
+  }
+  req.flash('error', 'Access denied: Only School Administrators and Librarians have authorization to perform approvals or add/modify members.');
+  return res.redirect('/admin');
+}
 
 function hasPerm(req, perm) {
-  if (req.session && (req.session.role === 'admin' || req.session.role === 'super_admin' || req.session.role === 'superadmin' || req.session.role === 'owner')) return true;
-  const perms = req.session.permissions || [];
-  return perms.includes(perm);
+  if (isDemoSession(req) && (String(perm).startsWith('ads.') || String(perm).startsWith('crm.'))) {
+    return false;
+  }
+  const r = String((req.session && req.session.role) || '').toLowerCase();
+  if (['super_admin', 'superadmin'].includes(r)) return true;
+  const perms = Array.isArray(req.session && req.session.permissions) ? req.session.permissions : [];
+  return perms.includes(perm) || perms.includes('*');
 }
 
 function renderDate(d) {
@@ -270,7 +367,25 @@ async function fetchStudentProgress(sCode) {
 // ─────────────────────────────────────────────────────────────────────────────
 async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
   const sCode = req.session.school_code || 'DEMO01';
-  const targetModule = req.query.module || req.params.module || defaultModule;
+  let targetModule = req.query.module || req.params.module || defaultModule;
+  if (targetModule === 'books' || targetModule === 'inventory' || targetModule === 'book') {
+    targetModule = 'catalog';
+  }
+
+  // Strict Permission Gating for module:
+  if (!userHasModuleAccess(req, targetModule)) {
+    if (req.query.module || req.params.module) {
+      if (req.xhr || (req.headers.accept || '').includes('json')) {
+        return res.status(403).json({ success: false, error: `Access Denied: You do not have permission to access the '${targetModule}' module.` });
+      }
+      const fallback = getFirstPermittedModule(req);
+      req.flash('error', `Access Denied: Your role does not have permission to access the '${targetModule}' screen.`);
+      return res.redirect(`/admin?module=${fallback}`);
+    } else {
+      targetModule = getFirstPermittedModule(req);
+    }
+  }
+
   const targetTab = req.query.tab || 'default';
 
   try {
@@ -382,7 +497,10 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     });
 
     const students = allUsers.filter(u => u.role === 'student');
-    const teachers = allUsers.filter(u => u.role === 'teacher');
+    const teachers = allUsers.filter(u => u.role === 'teacher' || u.role === 'faculty');
+    const parents = allUsers.filter(u => u.role === 'parent' || u.role === 'guardian');
+    const librarians = allUsers.filter(u => u.role === 'librarian');
+    const admins = allUsers.filter(u => u.role === 'admin' || u.role === 'school_admin' || u.role === 'super_admin');
     const staff = allUsers.filter(u => u.role === 'staff' || u.role === 'librarian' || u.role === 'admin');
 
     // 4. Fetch Requests & Reservations
@@ -397,6 +515,15 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     `, [sCode]).catch(() => ({ rows: [] }));
     const reservations = resvRes.rows || [];
 
+    const bookReqRes = await db.query(`
+      SELECT br.*, u.name as member_name, u.admission_no as member_admission, u.class as member_class, u.role as member_role
+      FROM book_requests br
+      LEFT JOIN users u ON u.id = br.user_id
+      WHERE br.school_code = $1 OR br.school_code = 'GLOBAL'
+      ORDER BY br.id DESC
+    `, [sCode]).catch(() => ({ rows: [] }));
+    const bookRequests = bookReqRes.rows || [];
+
     // 5. Fetch Digital Documents & E-Library
     const digRes = await db.query(`
       SELECT * FROM digital_content WHERE school_code = $1 OR school_code = 'GLOBAL' ORDER BY id DESC LIMIT 50
@@ -410,14 +537,14 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
              m.class_name, m.meeting_type as visibility, m.school_code,
              (SELECT COUNT(*) FROM meeting_sessions ms WHERE ms.meeting_id = m.id AND ms.left_at IS NULL) as attendee_count
       FROM meetings m
-      WHERE (LOWER(m.school_code) = LOWER($1) OR m.school_code = 'DPS123' OR m.school_code = 'GLOBAL' OR m.school_code IS NULL OR m.school_code = '')
+      WHERE (LOWER(m.school_code) = LOWER($1) OR m.school_code = 'GLOBAL' OR m.school_code IS NULL OR m.school_code = '')
       UNION ALL
       SELECT ss.id, '' as uid, ss.title, ss.description, ss.host_id, ss.host_name, ss.meeting_code, ss.meeting_code as meeting_id,
              ss.jaas_room_name, ss.scheduled_start, ss.scheduled_end, ss.duration_minutes, ss.status,
              ss.class_name, ss.visibility, ss.school_code,
              (SELECT COUNT(*) FROM studio_attendance sa WHERE sa.session_id = ss.id) as attendee_count
       FROM studio_sessions ss
-      WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'DPS123' OR ss.school_code = 'GLOBAL' OR ss.school_code IS NULL OR ss.school_code = '')
+      WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'GLOBAL' OR ss.school_code IS NULL OR ss.school_code = '')
         AND NOT EXISTS (SELECT 1 FROM meetings m2 WHERE m2.meeting_code = ss.meeting_code OR (m2.jaas_room_name = ss.jaas_room_name AND ss.jaas_room_name IS NOT NULL))
       UNION ALL
       SELECT ls.id + 100000 as id, '' as uid, ls.title, '' as description, ls.host_user_id as host_id, ls.host_name,
@@ -426,7 +553,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
              'All Students' as class_name, 'CLASS' as visibility, ls.school_code,
              0 as attendee_count
       FROM live_sessions ls
-      WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'DPS123' OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
+      WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
         AND NOT EXISTS (SELECT 1 FROM meetings m3 WHERE m3.meeting_code = ls.meeting_id OR m3.title = ls.title)
         AND NOT EXISTS (SELECT 1 FROM studio_sessions s2 WHERE s2.meeting_code = ls.meeting_id OR s2.title = ls.title)
       ORDER BY scheduled_start DESC LIMIT 40
@@ -439,6 +566,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
 
     const schoolRes = await db.query('SELECT * FROM schools WHERE school_code = $1', [sCode]).catch(() => ({ rows: [] }));
     const school = (schoolRes.rows && schoolRes.rows[0]) || { name: 'Librika Digital Library', school_code: sCode, due_days: 14 };
+    const subscription = await subscriptionService.getSchoolSubscription(sCode);
 
     // 8. Fetch Audit Logs & Notifications
     const logsRes = await db.query(`
@@ -469,6 +597,35 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     // 10. Fetch Student Learning Progress (Books, Quizzes, Courses)
     const studentProgressData = await fetchStudentProgress(sCode);
 
+    const readingGoalsRes = await db.query(`
+      SELECT rg.*, u.name as student_name, u.class as student_class
+      FROM reading_goals rg
+      LEFT JOIN users u ON u.id = rg.user_id
+      WHERE (LOWER(COALESCE(u.school_code, $1)) = LOWER($1) OR $1 = 'DEMO')
+      ORDER BY rg.id DESC LIMIT 100
+    `, [sCode]).catch(() => ({ rows: [] }));
+    const readingGoals = readingGoalsRes.rows || [];
+
+    const spQuizzesRes = await db.query(`
+      SELECT q.*,
+             (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = q.id) as attempt_count,
+             (SELECT ROUND(AVG(COALESCE(qa.percentage, qa.score, 0))) FROM quiz_attempts qa WHERE qa.quiz_id = q.id) as avg_score
+      FROM quizzes q
+      WHERE (LOWER(COALESCE(q.school_code, 'GLOBAL')) = LOWER($1) OR q.school_code = 'GLOBAL')
+      ORDER BY q.id DESC LIMIT 50
+    `, [sCode]).catch(() => ({ rows: [] }));
+    const spQuizzes = spQuizzesRes.rows || [];
+
+    const parentLinksRes = await db.query(`
+      SELECT psr.*, p.name as parent_name, p.phone as parent_phone, s.name as student_name, s.class as student_class
+      FROM parent_student_relationships psr
+      LEFT JOIN users p ON p.id = psr.parent_id
+      LEFT JOIN users s ON s.id = psr.student_id
+      WHERE (LOWER(COALESCE(psr.school_code, $1)) = LOWER($1) OR $1 = 'DEMO')
+      ORDER BY psr.id DESC LIMIT 100
+    `, [sCode]).catch(() => ({ rows: [] }));
+    const parentLinks = parentLinksRes.rows || [];
+
     // 11. Fetch Acquisitions & Procurement Data for Catalog Module
     const acqStatsRes = await db.query(`
       SELECT 
@@ -477,7 +634,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
         COALESCE(SUM(total_copies), 0) as total_copies,
         COALESCE(SUM(total_amount), 0) as total_value
       FROM acquisitions
-      WHERE school_code = $1 OR school_code = 'DPS123' OR school_code = 'GLOBAL'
+      WHERE school_code = $1 OR school_code = 'GLOBAL'
     `, [sCode]).catch(() => ({ rows: [{ total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 }] }));
     const acqStats = (acqStatsRes.rows && acqStatsRes.rows[0]) || { total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 };
 
@@ -486,13 +643,13 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       FROM acquisitions a
       LEFT JOIN vendors v ON a.vendor_id = v.id
       LEFT JOIN users u ON a.created_by = u.id
-      WHERE a.school_code = $1 OR a.school_code = 'DPS123' OR a.school_code = 'GLOBAL'
+      WHERE a.school_code = $1 OR a.school_code = 'GLOBAL'
       ORDER BY a.id DESC
     `, [sCode]).catch(() => ({ rows: [] }));
     const acquisitionsList = acqListRes.rows || [];
 
     const acqVendorsRes = await db.query(`
-      SELECT * FROM vendors WHERE school_code = $1 OR school_code = 'DPS123' OR school_code = 'GLOBAL' ORDER BY name ASC
+      SELECT * FROM vendors WHERE school_code = $1 OR school_code = 'GLOBAL' ORDER BY name ASC
     `, [sCode]).catch(() => ({ rows: [] }));
     const acqVendors = acqVendorsRes.rows || [];
 
@@ -500,13 +657,26 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     const curUserRes = await db.query('SELECT * FROM users WHERE id = $1', [req.session.user_id]).catch(() => ({ rows: [] }));
     const librarianUser = (curUserRes.rows && curUserRes.rows[0]) || req.session || {};
 
-    res.render('admin', {
+    // 13. Fetch School-Wide Patron Support Tickets
+    const patronTicketsRes = await db.query(`
+      SELECT st.*, u.phone as user_phone, u.email as user_email
+      FROM support_tickets st
+      LEFT JOIN users u ON st.user_id = u.id
+      WHERE (st.school_code = $1 OR (st.school_code = 'DEMO' AND $1 = 'DEMO'))
+      ORDER BY st.id DESC LIMIT 100
+    `, [sCode]).catch(() => ({ rows: [] }));
+    const patronTickets = patronTicketsRes.rows || [];
+
+    const viewTemplate = (req.query.classic === '1' || req.query.v === '1' || req.path === '/classic' || req.path.startsWith('/classic/')) ? 'admin' : 'admin_v2';
+    res.render(viewTemplate, {
       title: 'Librika Librarian Console - Intelligent Workspace',
       currentModule: targetModule,
       currentTab: targetTab,
       renderDate,
       school,
+      subscription,
       librarian: librarianUser,
+      patronTickets,
       session: req.session,
       settings: settingsMap,
       stats: {
@@ -535,12 +705,16 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       bookCopies,
       students,
       teachers,
+      parents,
+      librarians,
+      admins,
       staff,
       allUsers,
       activeLoans,
       returnedLoans,
       allTransactions,
       reservations,
+      bookRequests,
       digitalItems,
       studioSessions,
       auditLogs,
@@ -552,6 +726,9 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       acqVendors,
       studentProgressItems: studentProgressData.items,
       studentProgressCounts: studentProgressData.counts,
+      readingGoals,
+      spQuizzes,
+      parentLinks,
       dailyQuote: getRandomQuote(),
       libraryQuotes
     });
@@ -566,19 +743,196 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
 // 2. PRIMARY 9 MODULE ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
 router.get('/', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'dashboard'));
+router.get('/v2', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'dashboard'));
+router.get('/classic', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'dashboard'));
 router.get('/dashboard', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'dashboard'));
 router.get('/catalog', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'catalog'));
 router.get('/members', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'members'));
 router.get('/circulation', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'circulation'));
-router.get('/student-progress', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'student-progress'));
+router.get('/student-progress', adminOnly, requireEntitlement('reading_analytics'), (req, res) => renderLibrarianPortal(req, res, 'student-progress'));
 router.get('/requests', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'requests'));
 router.get('/e-library', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'e-library'));
-router.get('/studio', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'studio'));
+router.get('/studio', adminOnly, requireEntitlement('live_studio'), (req, res) => renderLibrarianPortal(req, res, 'studio'));
 router.get('/analytics', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'analytics'));
 router.get('/settings', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'settings'));
+router.get('/support', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'support'));
+router.get('/help', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'support'));
+router.get('/ads', adminOnly, (req, res) => renderLibrarianPortal(req, res, 'ads'));
+
+// Ads API for Admin & Ad Manager
+router.get('/api/ads', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'ads.view')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: ads.view required' });
+  }
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const adsRes = await db.query(`
+      SELECT *,
+        (CASE 
+          WHEN is_active = 0 OR status = 'PAUSED' OR status = 'inactive' THEN 'PAUSED'
+          WHEN status = 'DRAFT' OR status = 'draft' THEN 'DRAFT'
+          WHEN end_time IS NOT NULL AND end_time < NOW() THEN 'EXPIRED'
+          WHEN start_time IS NOT NULL AND start_time > NOW() THEN 'SCHEDULED'
+          ELSE 'ACTIVE'
+        END) AS computed_status
+      FROM advertisements
+      WHERE (school_code = $1 OR school_code IS NULL OR target_type = 'ALL_SCHOOLS' OR $1 = 'GLOBAL')
+      ORDER BY display_order ASC, id DESC
+    `, [sCode]).catch(async () => {
+      // Fallback without NOW()
+      return await db.query(`
+        SELECT *,
+          (CASE 
+            WHEN is_active = 0 OR status = 'PAUSED' OR status = 'inactive' THEN 'PAUSED'
+            ELSE 'ACTIVE'
+          END) AS computed_status
+        FROM advertisements
+        WHERE (school_code = $1 OR school_code IS NULL OR target_type = 'ALL_SCHOOLS' OR $1 = 'GLOBAL')
+        ORDER BY display_order ASC, id DESC
+      `, [sCode]);
+    });
+
+    const ads = adsRes.rows || [];
+    const stats = {
+      total: ads.length,
+      active: ads.filter(a => a.computed_status === 'ACTIVE').length,
+      scheduled: ads.filter(a => a.computed_status === 'SCHEDULED').length,
+      paused: ads.filter(a => a.computed_status === 'PAUSED').length,
+      expired: ads.filter(a => a.computed_status === 'EXPIRED').length
+    };
+
+    res.json({ success: true, advertisements: ads, stats });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/api/ads/create', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'ads.create')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: ads.create required' });
+  }
+  let { title, subtitle, description, cta_text, target_url, image_url, bg_gradient, start_time, end_time, status, priority, type, content_text, category, source, target_type, school_code, display_order } = req.body;
+  try {
+    const sCode = req.session.school_code || 'GLOBAL';
+    const adType = (type || 'BANNER').toUpperCase();
+    const adTargetType = target_type || (sCode === 'GLOBAL' ? 'ALL_SCHOOLS' : 'SPECIFIC_SCHOOL');
+    const finalStatus = (status || 'ACTIVE').toUpperCase();
+    const isActive = (finalStatus === 'ACTIVE' || finalStatus === 'SCHEDULED') ? 1 : 0;
+
+    await db.query(`
+      INSERT INTO advertisements (
+        title, subtitle, description, cta_text, target_url, image_url,
+        type, content_text, category, source, target_type, school_code,
+        display_order, bg_gradient, start_time, end_time, status, is_active, priority,
+        last_edited_by_user_id, last_edited_by_name, last_edited_by_role, last_edited_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,CURRENT_TIMESTAMP)
+    `, [
+      title || 'Announcement', subtitle || null, description || null, cta_text || 'Explore',
+      target_url || '#', image_url || null, adType, content_text || description || null,
+      category || null, source || null, adTargetType, adTargetType === 'SPECIFIC_SCHOOL' ? (school_code || sCode) : null,
+      parseInt(display_order, 10) || 0, bg_gradient || 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+      start_time || null, end_time || null, finalStatus, isActive, parseInt(priority, 10) || 1,
+      req.session.user_id || null, req.session.name || 'Ad Manager', req.session.role || 'ad_manager'
+    ]);
+
+    await logActivity(req, {
+      action: `Created advertisement: "${title || content_text || 'Item'}" [${adType}]`,
+      module: 'marketing'
+    }).catch(() => {});
+
+    res.json({ success: true, message: 'Advertisement created successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/api/ads/edit/:id', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'ads.edit')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: ads.edit required' });
+  }
+  let { title, subtitle, description, cta_text, target_url, image_url, bg_gradient, start_time, end_time, status, priority, type, content_text, category, source, target_type, school_code, display_order } = req.body;
+  try {
+    const finalStatus = (status || 'ACTIVE').toUpperCase();
+    const isActive = (finalStatus === 'ACTIVE' || finalStatus === 'SCHEDULED') ? 1 : 0;
+
+    await db.query(`
+      UPDATE advertisements SET
+        title = $1, subtitle = $2, description = $3, cta_text = $4, target_url = $5,
+        image_url = $6, type = $7, content_text = $8, category = $9, source = $10,
+        target_type = $11, school_code = $12, display_order = $13, bg_gradient = $14,
+        start_time = $15, end_time = $16, status = $17, is_active = $18, priority = $19,
+        last_edited_by_user_id = $20, last_edited_by_name = $21, last_edited_by_role = $22,
+        last_edited_at = CURRENT_TIMESTAMP
+      WHERE id = $23
+    `, [
+      title || 'Announcement', subtitle || null, description || null, cta_text || 'Explore',
+      target_url || '#', image_url || null, (type || 'BANNER').toUpperCase(), content_text || description || null,
+      category || null, source || null, target_type || 'ALL_SCHOOLS', school_code || null,
+      parseInt(display_order, 10) || 0, bg_gradient || 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+      start_time || null, end_time || null, finalStatus, isActive, parseInt(priority, 10) || 1,
+      req.session.user_id || null, req.session.name || 'Ad Manager', req.session.role || 'ad_manager',
+      req.params.id
+    ]);
+
+    await logActivity(req, {
+      action: `Updated advertisement #${req.params.id}`,
+      module: 'marketing'
+    }).catch(() => {});
+
+    res.json({ success: true, message: 'Advertisement updated successfully' });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/api/ads/toggle/:id', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'ads.toggle') && !hasPerm(req, 'ads.edit')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: ads.toggle required' });
+  }
+  try {
+    const existing = await db.query('SELECT status, is_active FROM advertisements WHERE id = $1', [req.params.id]);
+    if (!existing.rows || existing.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Advertisement not found' });
+    }
+    const currentStatus = (existing.rows[0].status || '').toUpperCase();
+    const isPaused = currentStatus === 'PAUSED' || currentStatus === 'INACTIVE' || existing.rows[0].is_active === 0;
+    const newStatus = isPaused ? 'ACTIVE' : 'PAUSED';
+    const newIsActive = isPaused ? 1 : 0;
+
+    await db.query(`
+      UPDATE advertisements SET
+        status = $1, is_active = $2,
+        last_edited_by_user_id = $3, last_edited_by_name = $4, last_edited_by_role = $5,
+        last_edited_at = CURRENT_TIMESTAMP
+      WHERE id = $6
+    `, [
+      newStatus, newIsActive,
+      req.session.user_id || null,
+      req.session.name || 'Ad Manager',
+      req.session.role || 'ad_manager',
+      req.params.id
+    ]);
+
+    res.json({ success: true, newStatus });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/api/ads/delete/:id', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'ads.delete')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: ads.delete required' });
+  }
+  try {
+    await db.query('DELETE FROM advertisements WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
 
 // API Endpoint for dynamic filtering / fetching of Student Progress
-router.get('/api/student-progress', adminOnly, async (req, res) => {
+router.get('/api/student-progress', adminOnly, requireEntitlement('reading_analytics'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const data = await fetchStudentProgress(sCode);
@@ -1016,7 +1370,8 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
     staff_max_books,
     fine_per_day,
     grace_period_days,
-    lost_book_charge
+    lost_book_charge,
+    disable_shelf_tracking
   } = req.body;
 
   try {
@@ -1029,6 +1384,7 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
     if (fine_per_day !== undefined) toSave['fine_per_day'] = Math.max(0, parseInt(fine_per_day, 10) || 0);
     if (grace_period_days !== undefined) toSave['grace_period_days'] = Math.max(0, parseInt(grace_period_days, 10) || 0);
     if (lost_book_charge !== undefined) toSave['lost_book_charge'] = Math.max(0, parseInt(lost_book_charge, 10) || 0);
+    if (disable_shelf_tracking !== undefined) toSave['disable_shelf_tracking'] = (disable_shelf_tracking === '1' || disable_shelf_tracking === 1 || disable_shelf_tracking === 'true' || disable_shelf_tracking === true) ? '1' : '0';
 
     for (const [key, val] of Object.entries(toSave)) {
       const ex = await db.query('SELECT id FROM library_settings WHERE school_code = $1 AND setting_key = $2', [sCode, key]);
@@ -1057,6 +1413,9 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
 
 // Issue Book Transaction (Strictly Enforces Rules & Records Barcode)
 router.post('/api/circulation/issue', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'circulation.issue')) {
+    return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to issue books (requires circulation.issue).' });
+  }
   const { member_id, book_id, barcode, due_days } = req.body;
   const sCode = req.session.school_code || 'DEMO01';
   const librarianId = req.session.user_id || 0;
@@ -1072,12 +1431,13 @@ router.post('/api/circulation/issue', adminOnly, async (req, res) => {
     const settings = await getCirculationSettings(sCode);
 
     // 1. Verify Member (By primary ID or unique student/admission identifier)
+    // Enforces strict tenant isolation: patrons must belong to the current school (AUDIT-VULN-07 fix)
     let mRes = null;
     if (member_id) {
       mRes = await db.query(
         `SELECT * FROM users 
          WHERE (id = $1 OR CAST(id AS TEXT) = $1 OR student_id = $1 OR admission_no = $1)
-           AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+           AND (LOWER(school_code) = LOWER($2) OR LOWER($2) = 'global')
          LIMIT 1`,
         [String(member_id).trim(), sCode]
       );
@@ -1088,7 +1448,7 @@ router.post('/api/circulation/issue', adminOnly, async (req, res) => {
       mRes = await db.query(
         `SELECT * FROM users 
          WHERE (student_id = $1 OR admission_no = $1 OR phone = $1)
-           AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+           AND (LOWER(school_code) = LOWER($2) OR LOWER($2) = 'global')
          LIMIT 1`,
         [String(altId).trim(), sCode]
       );
@@ -1241,33 +1601,18 @@ router.post('/api/circulation/issue', adminOnly, async (req, res) => {
       }).catch(() => {});
     }
 
-    // 8. Send Real-Time In-App & Push Notification to the borrower
-    const issueNotifMsg = `📚 '${book.title}' (Copy: ${assignedBarcode}) has been issued to you. Please return by ${dDate}.`;
-    await db.query(`
-      INSERT INTO notifications (user_id, message, type, school_code, is_read, created_at)
-      VALUES ($1, $2, 'book_issued', $3, 0, CURRENT_TIMESTAMP)
-    `, [member.id, issueNotifMsg, sCode]).catch(() => {});
-
-    // Live Socket & Web Push
+    // 8. Send Real-Time In-App & Multi-Device Push Notification to the borrower
     try {
-      const io = req.app.get('io');
-      if (io) {
-        const { emitLiveNotification } = require('../services/liveSocket');
-        emitLiveNotification(io, {
-          userId: member.id,
-          schoolCode: sCode,
-          title: '📚 Book Issued to You',
-          message: issueNotifMsg,
-          type: 'success',
-          url: '/student'
-        });
-      }
-      pushNotificationService.sendPushToUser(member.id, {
-        title: '📚 Book Issued',
-        body: issueNotifMsg,
-        url: '/student',
-        type: 'success'
-      }).catch(() => {});
+      const io = req.app ? req.app.get('io') : null;
+      await notificationService.notifyBookIssued({
+        io,
+        borrowerId: member.id,
+        schoolCode: sCode,
+        bookTitle: book.title,
+        barcode: assignedBarcode,
+        dueDate: dDate,
+        loanId: loanResult.rows[0].id
+      });
     } catch (notifErr) {
       console.warn('[CIRCULATION] Issue notification warning:', notifErr.message);
     }
@@ -1288,6 +1633,9 @@ router.post('/api/circulation/issue', adminOnly, async (req, res) => {
 
 // Return Book Transaction (Calculates Fines & Restores Inventory)
 router.post('/api/circulation/return', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'circulation.return')) {
+    return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to return books (requires circulation.return).' });
+  }
   const { transaction_id, barcode } = req.body;
   const sCode = req.session.school_code || 'DEMO01';
   const librarianId = req.session.user_id || 0;
@@ -1352,7 +1700,7 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
       VALUES ($1, $2, 'quiz_unlocked', $3)
     `, [
       loan.user_id,
-      `🎉 You returned '${loan.book_title}'! The offline book quiz is now UNLOCKED in your Student Portal.`,
+      `You returned '${loan.book_title}'! The offline book quiz is now UNLOCKED in your Student Portal.`,
       sCode
     ]).catch(() => {});
 
@@ -1391,12 +1739,16 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
     `, [loan.book_id]);
 
     let reservedNotification = null;
+    const io = req.app ? req.app.get('io') : null;
     if (resvQueue.rows && resvQueue.rows.length > 0) {
       const nextInLine = resvQueue.rows[0];
-      await db.query(`
-        INSERT INTO notifications (user_id, message, type, school_code)
-        VALUES ($1, $2, 'reservation_available', $3)
-      `, [nextInLine.user_id, `'${loan.book_title}' is now available for pickup at the Library desk.`, sCode]).catch(() => {});
+      await notificationService.notifyReservationAvailable({
+        io,
+        reserverId: nextInLine.user_id,
+        schoolCode: sCode,
+        bookTitle: loan.book_title,
+        bookId: loan.book_id
+      }).catch(err => console.warn('[CIRCULATION] Reservation notification warning:', err.message));
       reservedNotification = `Next reserved student: ${nextInLine.student_name} notified automatically.`;
     }
 
@@ -1411,31 +1763,27 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
     }
 
     // 6. Send Return Notification to Borrower Student
-    const returnNotifMsg = `✅ '${loan.book_title}' has been successfully returned to the library.` + (fineData.fine > 0 ? ` (Overdue fine: ₹${fineData.fine})` : '');
-    await db.query(`
-      INSERT INTO notifications (user_id, message, type, school_code, is_read, created_at)
-      VALUES ($1, $2, 'book_returned', $3, 0, CURRENT_TIMESTAMP)
-    `, [loan.user_id, returnNotifMsg, sCode]).catch(() => {});
-
     try {
-      const io = req.app.get('io');
-      if (io) {
-        const { emitLiveNotification } = require('../services/liveSocket');
-        emitLiveNotification(io, {
-          userId: loan.user_id,
+      await notificationService.notifyBookReturned({
+        io,
+        borrowerId: loan.user_id,
+        schoolCode: sCode,
+        bookTitle: loan.book_title,
+        fineAmount: fineData.fine || 0,
+        loanId: loan.id
+      });
+
+      if (fineData.fine > 0) {
+        await notificationService.notifyFineGenerated({
+          io,
+          borrowerId: loan.user_id,
           schoolCode: sCode,
-          title: '✅ Book Returned',
-          message: returnNotifMsg,
-          type: 'success',
-          url: '/student'
-        });
+          bookTitle: loan.book_title,
+          amount: fineData.fine,
+          reason: 'Overdue library fine',
+          fineId: loan.id
+        }).catch(() => {});
       }
-      pushNotificationService.sendPushToUser(loan.user_id, {
-        title: '✅ Book Returned',
-        body: returnNotifMsg,
-        url: '/student',
-        type: 'success'
-      }).catch(() => {});
     } catch (notifErr) {
       console.warn('[CIRCULATION] Return notification warning:', notifErr.message);
     }
@@ -1456,6 +1804,9 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
 
 // Loan Renewal Action
 router.post('/api/circulation/renew', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'circulation.renew')) {
+    return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to renew loans (requires circulation.renew).' });
+  }
   const { transaction_id, extend_days } = req.body;
   const sCode = req.session.school_code || 'DEMO01';
   const days = parseInt(extend_days, 10) || 14;
@@ -1495,7 +1846,7 @@ router.post('/api/circulation/renew', adminOnly, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 4. GLOBAL AI COPILOT ENDPOINT
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/api/ai/chat', adminOnly, async (req, res) => {
+router.post('/api/ai/chat', adminOnly, requireEntitlement('ai_copilot'), async (req, res) => {
   const { message } = req.body;
   const sCode = req.session.school_code || 'DEMO01';
 
@@ -1594,7 +1945,8 @@ router.post('/api/settings', adminOnly, async (req, res) => {
     grace_period_days,
     lost_book_charge,
     max_renewals,
-    allow_digital_downloads
+    allow_digital_downloads,
+    disable_shelf_tracking
   } = req.body;
 
   try {
@@ -1609,6 +1961,7 @@ router.post('/api/settings', adminOnly, async (req, res) => {
     if (lost_book_charge !== undefined) toSave['lost_book_charge'] = Math.max(0, parseInt(lost_book_charge, 10) || 0);
     if (max_renewals !== undefined) toSave['max_renewals'] = Math.max(0, parseInt(max_renewals, 10) || 2);
     if (allow_digital_downloads !== undefined) toSave['allow_digital_downloads'] = (allow_digital_downloads === 'true' || allow_digital_downloads === true) ? 'true' : 'false';
+    toSave['disable_shelf_tracking'] = (disable_shelf_tracking === '1' || disable_shelf_tracking === 1 || disable_shelf_tracking === 'true' || disable_shelf_tracking === true) ? '1' : '0';
 
     for (const [key, val] of Object.entries(toSave)) {
       const ex = await db.query('SELECT id FROM library_settings WHERE school_code = $1 AND setting_key = $2', [sCode, key]);
@@ -1675,18 +2028,18 @@ router.get('/api/member/:id', adminOnly, async (req, res) => {
 
     const userRes = await db.query(`
       SELECT * FROM users 
-      WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      WHERE id = $1 AND LOWER(school_code) = LOWER($2)
     `, [id, sCode]);
-    if (!userRes.rows || userRes.rows.length === 0) return res.status(404).json({ error: 'Member not found' });
+    if (!userRes.rows || userRes.rows.length === 0) return res.status(404).json({ error: 'Member not found or unauthorized' });
     const member = userRes.rows[0];
 
     const loansRes = await db.query(`
       SELECT t.*, b.title as book_title, b.author as book_author, COALESCE(t.barcode, b.barcode_id) as book_barcode, b.cover_url as book_cover
       FROM transactions t
       JOIN books b ON t.book_id = b.id
-      WHERE t.user_id = $1
+      WHERE t.user_id = $1 AND (t.school_code = $2 OR LOWER(t.school_code) = LOWER($2))
       ORDER BY t.id DESC
-    `, [id]);
+    `, [id, sCode]);
 
     const activeLoans = [];
     const historyLoans = [];
@@ -1723,8 +2076,11 @@ router.get('/api/member/:id', adminOnly, async (req, res) => {
   }
 });
 
-// Member Profile Update API (Allows Librarians/Admins to edit member info)
-router.post('/api/member/:id/update', adminOnly, async (req, res) => {
+// Member Profile Update API (Allows Admins to edit member info)
+router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
+  if (!hasPerm(req, 'users.edit')) {
+    return res.status(403).json({ error: 'Forbidden: You do not have permission to edit members (requires users.edit).' });
+  }
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
   const { name, phone, email, admission_no, student_id, class: studentClass, section, role } = req.body;
@@ -1800,6 +2156,9 @@ router.get('/api/members/template', schoolAdminOnly, (req, res) => {
 
 // 2. Export Members to CSV (School Scoped & Filtered)
 router.get('/api/members/export', schoolAdminOnly, async (req, res) => {
+  if (!hasPerm(req, 'users.export')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to export members (requires users.export).' });
+  }
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const filters = {
@@ -1821,6 +2180,9 @@ router.get('/api/members/export', schoolAdminOnly, async (req, res) => {
 
 // 3. Staged Import Preview & Validation (No DB modification yet)
 router.post('/api/members/import/preview', schoolAdminOnly, csvUpload.single('file'), async (req, res) => {
+  if (!hasPerm(req, 'users.import')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to import members (requires users.import).' });
+  }
   if (!req.file || !req.file.buffer) {
     return res.status(400).json({ success: false, error: 'Please select a valid CSV file to upload.' });
   }
@@ -1862,6 +2224,9 @@ router.post('/api/members/import/preview', schoolAdminOnly, csvUpload.single('fi
 
 // 4. Transactional Import Execution (Admin Confirmed)
 router.post('/api/members/import/commit', schoolAdminOnly, async (req, res) => {
+  if (!hasPerm(req, 'users.import')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to import members (requires users.import).' });
+  }
   const batchId = req.body.batch_id || req.body.batchId;
   const options = req.body.options || {};
   if (!batchId) {
@@ -1902,7 +2267,7 @@ router.get('/api/members/import/:batchId/error-report', schoolAdminOnly, (req, r
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-router.get(['/e-library/read/:id', '/digital/read/:id'], adminOnly, async (req, res) => {
+router.get(['/e-library/read/:id', '/digital/read/:id'], adminOnly, requireEntitlement('elibrary_reading'), async (req, res) => {
   const { id } = req.params;
   try {
     const docRes = await db.query('SELECT * FROM digital_content WHERE id = $1', [id]);
@@ -1914,6 +2279,51 @@ router.get(['/e-library/read/:id', '/digital/read/:id'], adminOnly, async (req, 
     });
   } catch (err) {
     res.redirect('/admin/e-library');
+  }
+});
+
+async function logAdminAudit(req, moduleName, action, details) {
+  try {
+    const sCode = (req.session && req.session.school_code) || 'DEMO';
+    const uid = (req.session && req.session.user_id) ? String(req.session.user_id) : 'system';
+    const ip = req.ip || (req.headers && req.headers['x-forwarded-for']) || '127.0.0.1';
+    await db.query(
+      `INSERT INTO logs (user_id, action, module, ip_address, created_at, school_code, details) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP, $5, $6)`,
+      [uid, action, moduleName, String(ip), sCode, String(details || '')]
+    );
+  } catch (e) { /* non-blocking audit */ }
+}
+
+router.post('/api/e-library/create', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO';
+  const { title, category, subject, class_name, description, file_url, cover_url, format } = req.body || {};
+  if (!title || !title.trim()) {
+    return res.status(400).json({ status: 'error', message: 'Title is required.' });
+  }
+  try {
+    const maxRes = await db.query(`SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) + 1 as next_id FROM digital_content`).catch(() => ({ rows: [{ next_id: Date.now() }] }));
+    const nextId = String((maxRes.rows && maxRes.rows[0]?.next_id) || Date.now());
+    const tags = (format || 'PDF').toUpperCase();
+    await db.query(
+      `INSERT INTO digital_content (id, title, category, description, subject, class, tags, cover_url, file_url, student_id, school_code, status, created_at, views, downloads)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'APPROVED', CURRENT_TIMESTAMP, '0', '0')`,
+      [nextId, title.trim(), (category || 'E-Book').trim(), (description || '').trim(), (subject || 'General').trim(), (class_name || 'All Classes').trim(), tags, (cover_url || '').trim() || null, (file_url || '#').trim(), String(req.session.user_id || 1), sCode]
+    );
+    await logAdminAudit(req, 'e-library', 'CREATE_DIGITAL_CONTENT', `Added ${category || 'E-Book'}: ${title.trim()} (#${nextId})`);
+    return res.json({ status: 'success', id: nextId, message: 'Digital item added to E-Library.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/e-library/:id/delete', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO';
+  try {
+    await db.query(`DELETE FROM digital_content WHERE id = $1 AND school_code = $2`, [req.params.id, sCode]);
+    await logAdminAudit(req, 'e-library', 'DELETE_DIGITAL_CONTENT', `Removed digital item #${req.params.id}`);
+    return res.json({ status: 'success', message: 'Digital item removed.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
@@ -1954,7 +2364,7 @@ async function generateNextBookId(schoolCode) {
 
 // Get next system Book ID (VBPG20260001)
 router.get('/api/books/next-id', adminOnly, async (req, res) => {
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = req.session.school_code || 'GLOBAL';
   try {
     const nextBookId = await generateNextBookId(sCode);
     return res.json({ success: true, bookId: nextBookId });
@@ -2074,6 +2484,32 @@ router.get('/api/copy/lookup/:barcode', adminOnly, async (req, res) => {
     if (!lookup) {
       return res.status(404).json({ success: false, error: `No book copy found with barcode/code '${barcode}'.` });
     }
+
+    // Attach purchase acquisition details if available
+    if (lookup.copy && lookup.copy.acquisition_id) {
+      const acqRes = await db.query(`
+        SELECT a.id, a.bill_number, a.bill_date, a.total_amount, v.name as vendor_name 
+        FROM acquisitions a 
+        LEFT JOIN vendors v ON a.vendor_id = v.id 
+        WHERE a.id = $1
+      `, [lookup.copy.acquisition_id]).catch(() => ({ rows: [] }));
+      if (acqRes.rows && acqRes.rows[0]) {
+        lookup.acquisition = acqRes.rows[0];
+      }
+    } else if (lookup.book && lookup.book.id) {
+      const acqRes = await db.query(`
+        SELECT a.id, a.bill_number, a.bill_date, a.total_amount, v.name as vendor_name 
+        FROM acquisitions a 
+        JOIN acquisition_items ai ON ai.acquisition_id = a.id
+        LEFT JOIN vendors v ON v.id = a.vendor_id 
+        WHERE ai.book_id = $1 OR (ai.isbn IS NOT NULL AND ai.isbn != '' AND ai.isbn = $2)
+        LIMIT 1
+      `, [String(lookup.book.id), lookup.book.isbn || '']).catch(() => ({ rows: [] }));
+      if (acqRes.rows && acqRes.rows[0]) {
+        lookup.acquisition = acqRes.rows[0];
+      }
+    }
+
     return res.json({ success: true, result: lookup });
   } catch (err) {
     console.error('Copy lookup error:', err);
@@ -2581,7 +3017,7 @@ router.get('/api/books/lookup', adminOnly, async (req, res) => {
   const isbn = (req.query.isbn || req.query.q || '').trim();
   const title = (req.query.title || '').trim();
   const author = (req.query.author || '').trim();
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = req.session.school_code || 'GLOBAL';
 
   if (!isbn && !title) {
     return res.status(400).json({ error: 'Please provide an ISBN or book title to search' });
@@ -2619,7 +3055,14 @@ router.get('/api/books/lookup', adminOnly, async (req, res) => {
 });
 
 // Unified Book Add / Registration (Strict No-Barcode with VBPG Book ID)
-router.post(['/book/add', '/books/add'], adminOnly, async (req, res) => {
+router.post(['/book/add', '/books/add', '/api/books/create'], adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'books.create') && !hasPerm(req, 'books.add')) {
+    if (req.is('json') || req.headers.accept?.includes('application/json')) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to add books (requires books.create or books.add).' });
+    }
+    req.flash('error', 'Forbidden: You do not have permission to add books.');
+    return res.redirect('/admin?module=catalog');
+  }
   const sCode = req.session.school_code || 'DEMO01';
   const { 
     book_id: inputBookId, title, author, publisher, edition, isbn, language, subject,
@@ -2716,6 +3159,9 @@ router.post(['/book/add', '/books/add'], adminOnly, async (req, res) => {
 
 // Bulk Batch Registration from Scanning Queue
 router.post('/api/books/batch-register', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'books.create') && !hasPerm(req, 'books.add') && !hasPerm(req, 'books.import')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to register books (requires books.create or books.import).' });
+  }
   const sCode = req.session.school_code || 'DEMO01';
   const books = req.body.books || [];
 
@@ -2790,16 +3236,16 @@ router.post('/api/books/batch-register', adminOnly, async (req, res) => {
 });
 
 // Member Status Toggle (Synchronously updates is_banned and status)
-router.post('/api/member/:id/toggle-status', adminOnly, async (req, res) => {
+router.post('/api/member/:id/toggle-status', schoolAdminOnly, async (req, res) => {
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const userRes = await db.query(`
       SELECT id, name, is_banned, status 
       FROM users 
-      WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      WHERE id = $1 AND LOWER(school_code) = LOWER($2)
     `, [id, sCode]);
-    if (!userRes.rows || userRes.rows.length === 0) return res.status(404).json({ error: 'Member not found' });
+    if (!userRes.rows || userRes.rows.length === 0) return res.status(404).json({ error: 'Member not found or unauthorized' });
     const member = userRes.rows[0];
     const isSuspended = (member.is_banned == 1 || member.is_banned === '1' || member.is_banned === true || String(member.status || '').toLowerCase() === 'suspended');
     const newBan = isSuspended ? '0' : '1';
@@ -2814,7 +3260,7 @@ router.post('/api/member/:id/toggle-status', adminOnly, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // ACQUISITIONS MANAGEMENT ROUTES
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/acquisitions', adminOnly, async (req, res) => {
+router.get('/acquisitions', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const statsRes = await db.query(`
@@ -2824,7 +3270,7 @@ router.get('/acquisitions', adminOnly, async (req, res) => {
         COALESCE(SUM(total_copies), 0) as total_copies,
         COALESCE(SUM(total_amount), 0) as total_value
       FROM acquisitions
-      WHERE school_code = $1 OR school_code = 'DPS123'
+      WHERE school_code = $1
     `, [sCode]).catch(() => ({ rows: [{ total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 }] }));
 
     const stats = statsRes.rows[0] || { total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 };
@@ -2834,12 +3280,12 @@ router.get('/acquisitions', adminOnly, async (req, res) => {
       FROM acquisitions a
       LEFT JOIN vendors v ON a.vendor_id = v.id
       LEFT JOIN users u ON a.created_by = u.id
-      WHERE a.school_code = $1 OR a.school_code = 'DPS123'
+      WHERE a.school_code = $1
       ORDER BY a.id DESC
     `, [sCode]).catch(() => ({ rows: [] }));
 
     const vendorRes = await db.query(`
-      SELECT * FROM vendors WHERE school_code = $1 OR school_code = 'DPS123' ORDER BY name ASC
+      SELECT * FROM vendors WHERE school_code = $1 ORDER BY name ASC
     `, [sCode]).catch(() => ({ rows: [] }));
 
     res.render('admin_acquisitions', {
@@ -2856,13 +3302,44 @@ router.get('/acquisitions', adminOnly, async (req, res) => {
   }
 });
 
-router.get('/acquisitions/get/:id', adminOnly, async (req, res) => {
+router.get('/api/non-acquisition-books', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const booksRes = await db.query(`
+      SELECT b.id, b.title, b.author, b.isbn, b.publisher, b.genre, b.category, b.shelf_location, b.total_copies, b.available_copies, b.barcode_id
+      FROM books b
+      WHERE (LOWER(b.school_code) = LOWER($1) OR b.school_code = 'GLOBAL')
+        AND b.id NOT IN (
+          SELECT DISTINCT CAST(book_id AS INTEGER) 
+          FROM acquisition_items 
+          WHERE book_id IS NOT NULL AND book_id != ''
+        )
+      ORDER BY b.id DESC
+    `, [sCode]).catch(() => ({ rows: [] }));
+
+    return res.json({
+      status: 'success',
+      books: booksRes.rows || []
+    });
+  } catch (err) {
+    console.error('Non-acquisition books query error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.get('/acquisitions/get/:id', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
   const { id } = req.params;
   try {
-    const acqRes = await db.query('SELECT * FROM acquisitions WHERE id = $1', [id]);
+    const acqRes = await db.query(`
+      SELECT a.*, v.name as vendor_name, v.email as vendor_email, v.phone as vendor_phone, u.name as user_name
+      FROM acquisitions a
+      LEFT JOIN vendors v ON a.vendor_id = v.id
+      LEFT JOIN users u ON a.created_by = u.id
+      WHERE a.id = $1
+    `, [id]);
     if (!acqRes.rows || acqRes.rows.length === 0) return res.status(404).json({ error: 'Acquisition not found' });
 
-    const itemsRes = await db.query('SELECT * FROM acquisition_items WHERE acquisition_id = $1', [id]);
+    const itemsRes = await db.query('SELECT * FROM acquisition_items WHERE acquisition_id = $1 ORDER BY id ASC', [id]);
 
     res.json({
       status: 'success',
@@ -2874,7 +3351,7 @@ router.get('/acquisitions/get/:id', adminOnly, async (req, res) => {
   }
 });
 
-router.get('/acquisitions/isbn-lookup', adminOnly, async (req, res) => {
+router.get('/acquisitions/isbn-lookup', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
   const isbn = (req.query.isbn || '').trim();
   if (!isbn) return res.status(400).json({ success: false, error: 'ISBN is required' });
 
@@ -2895,34 +3372,57 @@ router.get('/acquisitions/isbn-lookup', adminOnly, async (req, res) => {
   }
 });
 
-router.post('/acquisitions/ocr', adminOnly, upload.single('bill_file'), async (req, res) => {
+router.post('/acquisitions/ocr', adminOnly, requireEntitlement('acquisitions'), upload.single('bill_file'), async (req, res) => {
   try {
-    const sampleItems = [
-      { isbn: '9780132350884', title: 'Clean Code: A Handbook of Agile Software Craftsmanship', author: 'Robert C. Martin', quantity: 3, unit_price: 650.00, category: 'Computer Science', rack: 'A', shelf: '2' },
-      { isbn: '9780134685991', title: 'Effective Java (3rd Edition)', author: 'Joshua Bloch', quantity: 2, unit_price: 720.00, category: 'Computer Science', rack: 'A', shelf: '3' },
-      { isbn: '9780321751041', title: 'The Art of Computer Programming', author: 'Donald Knuth', quantity: 1, unit_price: 1850.00, category: 'Mathematics', rack: 'B', shelf: '1' }
-    ];
+    if (!req.file) {
+      return res.status(400).json({ status: 'error', message: 'No invoice image or PDF file was uploaded.' });
+    }
 
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const invoiceNo = `INV-${Date.now().toString().slice(-6)}`;
-    const totalAmount = sampleItems.reduce((sum, item) => sum + (item.quantity * item.unit_price), 0);
+    // Enforce 5MB limit strictly
+    if (req.file.size > 5 * 1024 * 1024) {
+      try { fs.unlinkSync(req.file.path); } catch (e) {}
+      return res.status(400).json({ status: 'error', message: 'File size exceeds 5MB limit. Please upload an invoice image or PDF under 5MB.' });
+    }
+
+    const fileBuffer = fs.readFileSync(req.file.path);
+    const mimeType = req.file.mimetype || 'image/jpeg';
+    const invoiceFileUrl = `/static/uploads/${req.file.filename}`;
+
+    const analysis = await aiService.analyzeAcquisitionInvoice({
+      fileBuffer,
+      mimeType
+    });
+
+    if (analysis && analysis.success && analysis.data) {
+      const data = analysis.data;
+      data.invoice_image = invoiceFileUrl;
+      return res.json({
+        status: 'success',
+        data
+      });
+    }
+
+    const fallbackData = (analysis && analysis.fallback) || {
+      bill_number: `INV-${Date.now().toString().slice(-6)}`,
+      bill_date: new Date().toISOString().slice(0, 10),
+      total_amount: '0.00',
+      items: []
+    };
+    fallbackData.invoice_image = invoiceFileUrl;
 
     return res.json({
       status: 'success',
-      data: {
-        bill_number: invoiceNo,
-        bill_date: todayStr,
-        total_amount: totalAmount.toFixed(2),
-        items: sampleItems
-      }
+      data: fallbackData,
+      warning: 'AI finished processing. Please verify and edit details before saving.'
     });
   } catch (err) {
+    console.error('OCR analysis error:', err);
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
 
-router.post('/acquisitions/complete', adminOnly, async (req, res) => {
-  const sCode = req.session.school_code || 'DPS123';
+router.post('/acquisitions/complete', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
+  const sCode = req.session.school_code || 'GLOBAL';
   const userId = req.session.user_id || 1;
   const { bill_number, bill_date, vendor_id, total_amount, invoice_image, items, acquisition_id } = req.body;
 
@@ -2933,73 +3433,98 @@ router.post('/acquisitions/complete', adminOnly, async (req, res) => {
   try {
     let acqId = acquisition_id;
     const totalBooks = items.length;
-    const totalCopies = items.reduce((sum, i) => sum + (parseInt(i.quantity) || 1), 0);
+    const totalCopies = items.reduce((sum, i) => sum + (parseInt(i.quantity, 10) || 1), 0);
 
     if (!acqId) {
-      const insAcq = await db.query(`
-        INSERT INTO acquisitions (school_code, bill_number, bill_date, vendor_id, total_books, total_copies, total_amount, status, created_by, invoice_image)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, 'Completed', $8, $9)
-        RETURNING id
-      `, [sCode, bill_number, bill_date, vendor_id ? parseInt(vendor_id) : null, totalBooks, totalCopies, parseFloat(total_amount) || 0, userId, invoice_image || null]).catch(async () => {
-        return await db.query(`
-          INSERT INTO acquisitions (school_code, bill_number, bill_date, vendor_id, total_books, total_copies, total_amount, status, created_by, invoice_image)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, 'Completed', $8, $9)
-        `, [sCode, bill_number, bill_date, vendor_id ? parseInt(vendor_id) : null, totalBooks, totalCopies, parseFloat(total_amount) || 0, userId, invoice_image || null]);
-      });
+      // Explicit ID generation for SQLite and MySQL consistency
+      const maxAcq = await db.query(
+        "SELECT MAX(CAST(id AS INTEGER)) as max_id FROM acquisitions WHERE id IS NOT NULL AND id != ''"
+      ).catch(() => ({ rows: [{ max_id: 0 }] }));
+      const newAcqId = String(Number((maxAcq.rows && maxAcq.rows[0]?.max_id) || 0) + 1);
 
-      acqId = (insAcq.rows && insAcq.rows[0]) ? insAcq.rows[0].id : insAcq.lastId;
+      await db.query(`
+        INSERT INTO acquisitions (id, school_code, bill_number, bill_date, vendor_id, total_books, total_copies, total_amount, status, created_by, invoice_image)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Completed', $9, $10)
+      `, [newAcqId, sCode, bill_number, bill_date, vendor_id ? parseInt(vendor_id, 10) : null, totalBooks, totalCopies, parseFloat(total_amount) || 0, userId, invoice_image || null]);
+
+      acqId = newAcqId;
+    } else {
+      await db.query(`
+        UPDATE acquisitions 
+        SET bill_number = $1, bill_date = $2, vendor_id = $3, total_books = $4, total_copies = $5, total_amount = $6, invoice_image = $7
+        WHERE id = $8
+      `, [bill_number, bill_date, vendor_id ? parseInt(vendor_id, 10) : null, totalBooks, totalCopies, parseFloat(total_amount) || 0, invoice_image || null, acqId]);
+      
+      // Clean previous items and copies on edit to avoid duplication
+      await db.query('DELETE FROM acquisition_items WHERE acquisition_id = $1', [acqId]);
+      await db.query('DELETE FROM book_copies WHERE acquisition_id = $1', [acqId]);
     }
 
     const accessions = [];
+    const maxItem = await db.query(
+      "SELECT MAX(CAST(id AS INTEGER)) as max_id FROM acquisition_items WHERE id IS NOT NULL AND id != ''"
+    ).catch(() => ({ rows: [{ max_id: 0 }] }));
+    let nextItemId = Number((maxItem.rows && maxItem.rows[0]?.max_id) || 0) + 1;
 
     for (const item of items) {
-      const qty = parseInt(item.quantity) || 1;
+      const qty = parseInt(item.quantity, 10) || 1;
       const unitPrice = parseFloat(item.unit_price) || 0;
       const totalPrice = qty * unitPrice;
+      const itemId = String(nextItemId++);
 
-      const insItem = await db.query(`
-        INSERT INTO acquisition_items (acquisition_id, isbn, title, author, quantity, registered_copies, unit_price, total_price, status)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Registered')
-        RETURNING id
-      `, [acqId, item.isbn || '', item.title, item.author || '', qty, qty, unitPrice, totalPrice]).catch(async () => {
-        return await db.query(`
-          INSERT INTO acquisition_items (acquisition_id, isbn, title, author, quantity, registered_copies, unit_price, total_price, status)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'Registered')
-        `, [acqId, item.isbn || '', item.title, item.author || '', qty, qty, unitPrice, totalPrice]);
-      });
-
-      const itemId = (insItem.rows && insItem.rows[0]) ? insItem.rows[0].id : insItem.lastId;
-
-      const barcodeId = item.isbn || `ACQ-${Date.now().toString().slice(-6)}-${Math.floor(Math.random()*100)}`;
+      const cleanIsbn = (item.isbn || '').trim();
+      const cleanTitle = (item.title || 'Untitled Book').trim();
+      const cleanAuthor = (item.author || 'Unknown').trim();
       const shelfLoc = `${item.rack || 'A'}-${item.shelf || '1'}`;
 
-      const insBook = await db.query(`
-        INSERT INTO books (title, author, genre, barcode_id, total_copies, available_copies, school_code, isbn, shelf_location)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        RETURNING id
-      `, [item.title, item.author || 'Unknown', item.category || 'General', barcodeId, qty, qty, sCode, item.isbn || null, shelfLoc]).catch(async () => {
-        return await db.query(`
-          INSERT INTO books (title, author, genre, barcode_id, total_copies, available_copies, school_code, isbn, shelf_location)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-        `, [item.title, item.author || 'Unknown', item.category || 'General', barcodeId, qty, qty, sCode, item.isbn || null, shelfLoc]);
-      });
+      // 1. Check if matching book already exists in catalog
+      let bookId = null;
+      if (cleanIsbn) {
+        const existRes = await db.query(
+          'SELECT id, total_copies, available_copies FROM books WHERE isbn = $1 AND LOWER(school_code) = LOWER($2) LIMIT 1',
+          [cleanIsbn, sCode]
+        );
+        if (existRes.rows && existRes.rows[0]) {
+          bookId = existRes.rows[0].id;
+          const newTot = (parseInt(existRes.rows[0].total_copies, 10) || 0) + qty;
+          const newAvail = (parseInt(existRes.rows[0].available_copies, 10) || 0) + qty;
+          await db.query('UPDATE books SET total_copies = $1, available_copies = $2 WHERE id = $3', [newTot, newAvail, bookId]);
+        }
+      }
 
-      const bookId = (insBook.rows && insBook.rows[0]) ? insBook.rows[0].id : insBook.lastId;
+      if (!bookId) {
+        const barcodeId = cleanIsbn || `ACQ-${Date.now().toString().slice(-6)}-${Math.floor(Math.random()*100)}`;
+        const insBook = await db.query(`
+          INSERT INTO books (title, author, genre, barcode_id, total_copies, available_copies, school_code, isbn, shelf_location, price)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+        `, [cleanTitle, cleanAuthor, item.category || 'General', barcodeId, qty, qty, sCode, cleanIsbn || null, shelfLoc, String(unitPrice)]);
+        
+        const bLookup = await db.query('SELECT id FROM books WHERE title = $1 AND school_code = $2 ORDER BY id DESC LIMIT 1', [cleanTitle, sCode]);
+        bookId = (bLookup.rows && bLookup.rows[0]) ? bLookup.rows[0].id : (insBook.lastId || 1);
+      }
 
+      // 2. Insert acquisition item record
+      await db.query(`
+        INSERT INTO acquisition_items (id, acquisition_id, book_id, isbn, title, author, quantity, registered_copies, unit_price, total_price, status)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'Registered')
+      `, [itemId, acqId, String(bookId), cleanIsbn, cleanTitle, cleanAuthor, qty, qty, unitPrice, totalPrice]);
+
+      // 3. Generate physical copies with barcode and link acquisition_id
       for (let c = 1; c <= qty; c++) {
-        const accNo = `ACC-${acqId}-${itemId || 1}-${c}`;
+        const accNo = `ACC-${acqId}-${itemId}-${c}`;
+        const copyId = `CP-${bookId}-${Date.now().toString().slice(-4)}-${c}`;
         accessions.push({
           accession: accNo,
-          title: item.title,
+          title: cleanTitle,
           shelf: item.shelf || '1',
           rack: item.rack || 'A'
         });
 
         if (bookId) {
           await db.query(`
-            INSERT INTO book_copies (book_id, barcode, condition_status, availability_status, school_code)
-            VALUES ($1, $2, 'GOOD', 'AVAILABLE', $3)
-          `, [bookId, accNo, sCode]).catch(() => {});
+            INSERT INTO book_copies (id, book_id, barcode, condition_status, availability_status, school_code, shelf, rack, acquisition_id)
+            VALUES ($1, $2, $3, 'GOOD', 'AVAILABLE', $4, $5, $6, $7)
+          `, [copyId, bookId, accNo, sCode, item.shelf || '1', item.rack || 'A', acqId]).catch(() => {});
         }
       }
     }
@@ -3015,7 +3540,7 @@ router.post('/acquisitions/complete', adminOnly, async (req, res) => {
   }
 });
 
-router.post('/acquisitions/delete/:id', adminOnly, async (req, res) => {
+router.post('/acquisitions/delete/:id', adminOnly, requireEntitlement('acquisitions'), async (req, res) => {
   const { id } = req.params;
   try {
     await db.query('DELETE FROM acquisition_items WHERE acquisition_id = $1', [id]);
@@ -3026,33 +3551,170 @@ router.post('/acquisitions/delete/:id', adminOnly, async (req, res) => {
   }
 });
 
-router.post('/student/add', adminOnly, async (req, res) => {
+router.get('/api/students/search', adminOnly, async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
-  const { name, admission_no, phone, class: cls, email, role, password } = req.body;
-  if (!name || !phone) {
-    req.flash('error', 'Name and Phone are required.');
+  const q = String(req.query.q || '').trim();
+  try {
+    let sql = `
+      SELECT id, name, admission_no, student_id, class, section, phone
+      FROM users
+      WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL')
+        AND LOWER(role) = 'student'
+        AND (status IS NULL OR status != 'deleted')
+    `;
+    const params = [sCode];
+    if (q) {
+      sql += ` AND (LOWER(name) LIKE LOWER($2) OR LOWER(COALESCE(admission_no, '')) LIKE LOWER($2) OR LOWER(COALESCE(student_id, '')) LIKE LOWER($2) OR phone LIKE $2)`;
+      params.push(`%${q}%`);
+    }
+    sql += ` ORDER BY name ASC LIMIT 30`;
+    const result = await db.query(sql, params);
+    return res.json({ success: true, students: result.rows || [] });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/student/add', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO01';
+  let { 
+    name, 
+    admission_no, 
+    phone, 
+    class: cls, 
+    email, 
+    role, 
+    password, 
+    linked_student_id, 
+    parent_relation 
+  } = req.body;
+
+  if (!name || !name.trim() || !phone || !phone.trim()) {
+    req.flash('error', 'Full Name and Phone Number are required.');
     return res.redirect('/admin/members');
   }
 
+  name = name.trim();
+  phone = phone.trim();
+  const targetRole = String(role || 'student').toLowerCase().trim();
+
   try {
-    const targetEmail = email || `${name.toLowerCase().replace(/\s+/g, '')}${Math.floor(Math.random()*1000)}@gmail.com`;
-    const targetPass = password || 'librika123';
-    const targetRole = role || 'student';
+    // 1. Auto-generate Member ID / Admission No if left blank
+    let finalAdmissionNo = (admission_no || '').trim();
+    if (!finalAdmissionNo) {
+      const countRes = await db.query(
+        'SELECT COUNT(id) as total FROM users WHERE LOWER(school_code) = LOWER($1)',
+        [sCode]
+      ).catch(() => ({ rows: [{ total: 10 }] }));
+      const nextNum = parseInt((countRes.rows && countRes.rows[0]?.total) || 10, 10) + 1;
+      
+      let prefix = 'MEM';
+      if (targetRole === 'student') prefix = 'STU';
+      else if (targetRole === 'teacher') prefix = 'TEA';
+      else if (targetRole === 'parent') prefix = 'PAR';
+      else if (targetRole === 'librarian') prefix = 'LIB';
+      else if (targetRole === 'admin' || targetRole === 'school_admin') prefix = 'ADM';
+      
+      finalAdmissionNo = `${sCode}-${prefix}-${1000 + nextNum}`;
+    }
+
+    // 2. Email / Gmail handling (generate fallback if blank)
+    const cleanName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const targetEmail = (email && email.trim()) ? email.trim() : `${cleanName}${Math.floor(100 + Math.random()*900)}@librika.in`;
+
+    // 3. Password handling with bcrypt
+    const crypto = require('crypto');
+    const rawPass = (password && password.trim()) ? password.trim() : ('Librika_' + crypto.randomBytes(4).toString('hex'));
+    const bcrypt = require('bcryptjs');
+    const hashedPass = await bcrypt.hash(rawPass, 10);
+
+    // 4. Role-specific Class / Department and Interests metadata
+    let finalClass = (cls || '').trim() || null;
+    let finalSection = null;
+    let interestsObj = {};
+
+    if (targetRole === 'teacher') {
+      finalClass = (cls || '').trim() || 'Faculty';
+      interestsObj = {
+        role: 'Faculty',
+        department: finalClass
+      };
+    } else if (targetRole === 'parent') {
+      finalClass = null; // Parents don't belong to a student class
+      let childName = '';
+      let childAdmNo = '';
+      let childClass = '';
+      if (linked_student_id) {
+        const childRes = await db.query(
+          'SELECT name, admission_no, student_id, class, section FROM users WHERE id = $1', 
+          [linked_student_id]
+        );
+        if (childRes.rows && childRes.rows[0]) {
+          childName = childRes.rows[0].name;
+          childAdmNo = childRes.rows[0].admission_no || childRes.rows[0].student_id;
+          childClass = childRes.rows[0].class + (childRes.rows[0].section ? `-${childRes.rows[0].section}` : '');
+        }
+      }
+      interestsObj = {
+        relation: parent_relation || 'Parent',
+        child_name: childName,
+        child_student_id: childAdmNo,
+        child_class: childClass
+      };
+    } else if (targetRole === 'student' && finalClass) {
+      const stdSecMatch = finalClass.match(/[-\s]([A-Za-z])$/);
+      if (stdSecMatch) finalSection = stdSecMatch[1].toUpperCase();
+    }
+
+    // 5. Ensure explicit new ID is assigned for SQLite & MySQL consistency
+    const maxRes = await db.query(
+      "SELECT MAX(CAST(id AS INTEGER)) as max_id FROM users WHERE id IS NOT NULL AND id != '' AND CAST(id AS INTEGER) < 100000"
+    ).catch(() => ({ rows: [{ max_id: 80 }] }));
+    const newAssignedId = String(((maxRes.rows && maxRes.rows[0]?.max_id) || 80) + 1);
 
     await db.query(`
-      INSERT INTO users (name, admission_no, phone, class, role, password, school_code, email, is_banned)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 0)
-    `, [name, admission_no || null, phone, cls || null, targetRole, targetPass, sCode, targetEmail]);
+      INSERT INTO users (
+        id, name, admission_no, student_id, phone, class, section, role, 
+        password, plain_pass, school_code, email, username, is_banned, interests, created_at
+      )
+      VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, $10, $11, $3, 0, $12, CURRENT_TIMESTAMP)
+    `, [
+      newAssignedId,
+      name, 
+      finalAdmissionNo, 
+      phone, 
+      finalClass, 
+      finalSection,
+      targetRole, 
+      hashedPass, 
+      rawPass, 
+      sCode, 
+      targetEmail, 
+      JSON.stringify(interestsObj)
+    ]);
 
-    req.flash('success', `Member '${name}' registered successfully!`);
+    const newUserId = newAssignedId;
+
+    // 6. Link parent to selected student ward if role is Parent
+    if (targetRole === 'parent' && linked_student_id && newUserId) {
+      try {
+        const { linkParentStudent } = require('../db/migrateParentStudentRelationships');
+        await linkParentStudent(newUserId, parseInt(linked_student_id, 10), sCode, parent_relation || 'guardian');
+      } catch (relErr) {
+        console.warn('Link parent student relationship note:', relErr.message);
+      }
+    }
+
+    req.flash('success', `Member '${name}' registered successfully! Role: ${targetRole.toUpperCase()} · ID: ${finalAdmissionNo}`);
     return res.redirect('/admin/members');
   } catch (err) {
+    console.error('Register member error:', err);
     req.flash('error', 'Failed to register member: ' + err.message);
     return res.redirect('/admin/members');
   }
 });
 
-router.post('/api/review/:id/approve', adminOnly, async (req, res) => {
+router.post('/api/review/:id/approve', schoolAdminOnly, async (req, res) => {
   const { id } = req.params;
   try {
     await db.query("UPDATE book_reviews SET status = 'approved' WHERE id = $1", [id]);
@@ -3062,7 +3724,7 @@ router.post('/api/review/:id/approve', adminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/review/:id/reject', adminOnly, async (req, res) => {
+router.post('/api/review/:id/reject', schoolAdminOnly, async (req, res) => {
   const { id } = req.params;
   try {
     await db.query("UPDATE book_reviews SET status = 'rejected' WHERE id = $1", [id]);
@@ -3073,6 +3735,9 @@ router.post('/api/review/:id/reject', adminOnly, async (req, res) => {
 });
 
 router.post('/api/books/:id/edit', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'books.edit')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to edit books (requires books.edit).' });
+  }
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
   const { 
@@ -3085,27 +3750,570 @@ router.post('/api/books/:id/edit', adminOnly, async (req, res) => {
     const cleanSummary = summary || synopsis || description || '';
     const cleanSub = category || genre || 'General';
 
+    // Get previous book copies to calculate delta if any
+    const prevRes = await db.query('SELECT total_copies, available_copies FROM books WHERE id = $1', [id]);
+    const prevBook = (prevRes.rows && prevRes.rows[0]) || { total_copies: 1, available_copies: 1 };
+    const prevTotal = parseInt(prevBook.total_copies, 10) || 1;
+    const prevAvail = parseInt(prevBook.available_copies, 10) || prevTotal;
+    const delta = copies - prevTotal;
+    let newAvail = Math.max(0, prevAvail + delta);
+
+    if (delta > 0) {
+      try {
+        await bookCopyService.addPhysicalCopies(id, delta, { school_code: sCode });
+      } catch (e) {}
+    } else if (delta < 0) {
+      const removeCount = Math.abs(delta);
+      await db.query(`
+        DELETE FROM book_copies 
+        WHERE id IN (
+          SELECT id FROM book_copies 
+          WHERE book_id = $1 AND (status = 'AVAILABLE' OR availability_status = 'AVAILABLE')
+          ORDER BY copy_number DESC LIMIT $2
+        )
+      `, [id, removeCount]).catch(() => {});
+    }
+
     await db.query(`
       UPDATE books 
-      SET title = $1, author = $2, isbn = $3, total_copies = $4, shelf_location = $5,
-          publisher = $6, edition = $7, publication_year = $8, language = $9,
-          category = $10, genre = $10, summary = $11, synopsis = $11, description = $12,
-          price = COALESCE($13, price), cover_url = COALESCE($14, cover_url)
-      WHERE id = $15 
-        AND (LOWER(school_code) = LOWER($16) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '' OR $16 = 'DEMO01' OR $16 = 'DPS123' OR $16 = 'GLOBAL')
+      SET title = $1, author = $2, isbn = $3, total_copies = $4, available_copies = $5, shelf_location = $6,
+          publisher = $7, edition = $8, publication_year = $9, language = $10,
+          category = $11, genre = $11, summary = $12, synopsis = $12, description = $13,
+          price = COALESCE($14, price), cover_url = COALESCE($15, cover_url)
+      WHERE id = $16 
+        AND (LOWER(school_code) = LOWER($17) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
     `, [
-      title, author || 'Unknown', isbn || null, copies, shelf_location || 'A-1',
+      title, author || 'Unknown', isbn || null, copies, newAvail, shelf_location || 'A-1',
       publisher || '', edition || '1st Edition', publication_year || '', language || 'English',
       cleanSub, cleanSummary, description || cleanSummary, price || null, cover_url || null,
       id, sCode
     ]);
 
-    res.json({ success: true, message: 'Book information updated successfully' });
+    res.json({ 
+      success: true, 
+      message: 'Book information updated successfully',
+      book: {
+        id,
+        title,
+        author: author || 'Unknown',
+        isbn: isbn || '',
+        total_copies: copies,
+        available_copies: newAvail,
+        shelf_location: shelf_location || 'A-1'
+      }
+    });
   } catch (err) {
     console.error('Error editing book:', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });
 
+// Remove / Delete Book endpoint with books.delete permission gating
+router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:id'], adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'books.delete')) {
+    if (req.is('json') || req.headers.accept?.includes('application/json')) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to remove books (requires books.delete).' });
+    }
+    req.flash('error', 'Forbidden: You do not have permission to remove books.');
+    return res.redirect('/admin?module=catalog');
+  }
+
+  const { id } = req.params;
+  const sCode = req.session.school_code || 'DEMO01';
+
+  try {
+    const bRes = await db.query(
+      'SELECT * FROM books WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = \'GLOBAL\' OR school_code IS NULL OR school_code = \'\')',
+      [id, sCode]
+    );
+
+    if (!bRes.rows || bRes.rows.length === 0) {
+      if (req.is('json') || req.headers.accept?.includes('application/json')) {
+        return res.status(404).json({ success: false, error: 'Book not found' });
+      }
+      req.flash('error', 'Book not found');
+      return res.redirect('/admin?module=catalog');
+    }
+
+    const book = bRes.rows[0];
+
+    // Check if user role requires approval before deleting books
+    if (hasPerm(req, 'approvals.books.delete')) {
+      const payloadStr = JSON.stringify({ id, title: book.title, school_code: sCode });
+      await db.query(`
+        INSERT INTO action_approvals (action_type, target_id, target_title, requester_id, requester_name, requester_role, payload, reason, status)
+        VALUES ('delete_book', $1, $2, $3, $4, $5, $6, 'Staff requested book deletion from catalog', 'pending')
+      `, [String(id), book.title, String(req.session.user_id || req.session.userId || 0), req.session.name || 'Staff', req.session.role || 'staff', payloadStr]);
+
+      try {
+        const liveSocket = require('../services/liveSocket');
+        liveSocket.getIO()?.to('role_super_admin')?.emit('new-approval-request', {
+          action: 'delete_book',
+          title: book.title,
+          requester: req.session.name
+        });
+      } catch (e) {}
+
+      if (req.is('json') || req.headers.accept?.includes('application/json')) {
+        return res.status(200).json({ success: true, pending_approval: true, message: `Request to delete book "${book.title}" submitted to Super Admin for authorization.` });
+      }
+      req.flash('info', `Request to delete book "${book.title}" submitted to Super Admin for authorization.`);
+      return res.redirect('/admin?module=catalog');
+    }
+
+    // Check if any copies are currently issued
+    const activeLoans = await db.query(
+      "SELECT COUNT(*) as count FROM transactions WHERE book_id = $1 AND status = 'ISSUED' AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')",
+      [id, sCode]
+    ).catch(() => ({ rows: [{ count: 0 }] }));
+
+    if (activeLoans.rows[0] && parseInt(activeLoans.rows[0].count, 10) > 0) {
+      const msg = `Cannot remove "${book.title}": ${activeLoans.rows[0].count} copy/copies are currently issued to members. Please ensure all copies are returned first.`;
+      if (req.is('json') || req.headers.accept?.includes('application/json')) {
+        return res.status(400).json({ success: false, error: msg });
+      }
+      req.flash('error', msg);
+      return res.redirect('/admin?module=catalog');
+    }
+
+    // Clean up associated book copies and reservations
+    await db.query('DELETE FROM book_copies WHERE book_id = $1', [id]).catch(e => console.error('Error removing book copies:', e));
+    await db.query('DELETE FROM book_reservations WHERE book_id = $1', [id]).catch(() => {});
+
+    // Delete the book record
+    await db.query('DELETE FROM books WHERE id = $1', [id]);
+
+    await logActivity(req, {
+      action: `Deleted book: "${book.title}" by ${book.author || 'Unknown'} (ISBN: ${book.isbn || 'N/A'}, ID: ${id})`,
+      module: 'catalog'
+    }).catch(() => {});
+
+    if (req.is('json') || req.headers.accept?.includes('application/json')) {
+      return res.json({ success: true, message: `Book "${book.title}" was removed successfully.` });
+    }
+    req.flash('success', `Book "${book.title}" was removed successfully.`);
+    return res.redirect('/admin?module=catalog');
+  } catch (err) {
+    console.error('Error deleting book:', err);
+    if (req.is('json') || req.headers.accept?.includes('application/json')) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    req.flash('error', 'Failed to remove book: ' + err.message);
+    return res.redirect('/admin?module=catalog');
+  }
+});
+
+// Instant copies inventory updater without page refresh
+router.post('/api/books/:id/quick-copies', adminOnly, async (req, res) => {
+  if (!hasPerm(req, 'books.copies') && !hasPerm(req, 'books.edit')) {
+    return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to manage book copies (requires books.copies or books.edit).' });
+  }
+  const { id } = req.params;
+  const sCode = req.session.school_code || 'DEMO01';
+  let targetCopies = parseInt(req.body.total_copies, 10);
+  if (isNaN(targetCopies) || targetCopies < 1) targetCopies = 1;
+
+  try {
+    const bookRes = await db.query('SELECT * FROM books WHERE id = $1', [id]);
+    if (!bookRes.rows || bookRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Book not found' });
+    }
+    const book = bookRes.rows[0];
+    const prevTotal = parseInt(book.total_copies, 10) || 1;
+    const prevAvail = parseInt(book.available_copies, 10) || prevTotal;
+    const delta = targetCopies - prevTotal;
+    let newAvail = Math.max(0, prevAvail + delta);
+
+    if (delta > 0) {
+      try {
+        await bookCopyService.addPhysicalCopies(id, delta, {
+          school_code: sCode,
+          rack: book.rack || 'A',
+          shelf: book.shelf || '1',
+          condition: book.book_condition || 'GOOD'
+        });
+      } catch (cpErr) {
+        await db.query('UPDATE books SET total_copies = $1, available_copies = $2 WHERE id = $3', [targetCopies, newAvail, id]);
+      }
+    } else if (delta < 0) {
+      const removeCount = Math.abs(delta);
+      await db.query(`
+        DELETE FROM book_copies 
+        WHERE id IN (
+          SELECT id FROM book_copies 
+          WHERE book_id = $1 AND (status = 'AVAILABLE' OR availability_status = 'AVAILABLE')
+          ORDER BY copy_number DESC LIMIT $2
+        )
+      `, [id, removeCount]).catch(() => {});
+      await db.query('UPDATE books SET total_copies = $1, available_copies = $2 WHERE id = $3', [targetCopies, newAvail, id]);
+    }
+
+    const updatedRes = await db.query('SELECT total_copies, available_copies FROM books WHERE id = $1', [id]);
+    const updatedBook = (updatedRes.rows && updatedRes.rows[0]) || { total_copies: targetCopies, available_copies: newAvail };
+    const finalTotal = parseInt(updatedBook.total_copies, 10) || targetCopies;
+    const finalAvail = parseInt(updatedBook.available_copies, 10) || newAvail;
+
+    return res.json({
+      success: true,
+      id,
+      total_copies: finalTotal,
+      available_copies: finalAvail,
+      message: `Stock updated to ${finalTotal} copies.`
+    });
+  } catch (err) {
+    console.error('Quick copies update error:', err);
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RESERVATION APPROVAL & DEVICE-SPECIFIC NOTIFICATION DISPATCH
+// ─────────────────────────────────────────────────────────────────────────────
+router.post('/api/reservation/:id/approve', schoolAdminOnly, async (req, res) => {
+  const resvId = req.params.id;
+  const sCode = req.session.school_code || 'GLOBAL';
+  try {
+    const resvResult = await db.query(
+      `SELECT r.*, b.title as book_title, u.id as user_id, u.role, u.name as student_name
+       FROM reservations r
+       JOIN books b ON b.id = r.book_id
+       JOIN users u ON u.id = r.user_id
+       WHERE r.id = $1 OR r.rowid = $1`,
+      [resvId]
+    );
+
+    if (!resvResult.rows || resvResult.rows.length === 0) {
+      return res.status(404).json({ status: 'error', message: 'Reservation request not found' });
+    }
+
+    const reservation = resvResult.rows[0];
+
+    // ── ROLE GUARDRAIL: Strict role verification ──
+    const userRole = String(reservation.role || '').toLowerCase();
+    if (userRole !== 'student') {
+      return res.status(403).json({
+        status: 'error',
+        message: `Role guardrail violation: Reservation owner is '${reservation.role}', only 'student' role is permitted.`
+      });
+    }
+
+    // Update status to Approved
+    await db.query(
+      `UPDATE reservations SET status = 'Approved' WHERE id = $1 OR rowid = $1`,
+      [resvId]
+    );
+
+    // Decrement available copies if > 0
+    await db.query(
+      `UPDATE books SET available_copies = MAX(0, available_copies - 1) WHERE id = $1`,
+      [reservation.book_id]
+    ).catch(() => {});
+
+    // Dispatch target-routed device push / socket notification
+    const io = req.app.get('io');
+    const deviceEngine = require('../services/deviceNotificationEngine');
+    const dispatchResult = await deviceEngine.dispatchTargetedReservationNotification({
+      io,
+      role: 'student',
+      userId: reservation.user_id,
+      deviceSessionId: reservation.device_session_id || null,
+      bookTitle: reservation.book_title,
+      schoolCode: sCode,
+      data: { reservationId: resvId, bookId: reservation.book_id }
+    });
+
+    console.log(`[Admin] Reservation ${resvId} approved for student #${reservation.user_id}. Targeted device notification:`, dispatchResult);
+
+    return res.json({
+      status: 'success',
+      message: `Reservation approved and copy allocated! Active session notified.`
+    });
+  } catch (err) {
+    console.error('Error approving reservation:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/reservation/:id/reject', schoolAdminOnly, async (req, res) => {
+  const resvId = req.params.id;
+  const reason = (req.body && req.body.reason) ? String(req.body.reason).trim() : '';
+  try {
+    await db.query(
+      `UPDATE reservations SET status = 'Rejected', notes = COALESCE(NULLIF($2, ''), notes) WHERE id = $1 OR rowid = $1`,
+      [resvId, reason]
+    );
+    return res.json({ status: 'success', message: 'Reservation rejected.' });
+  } catch (err) {
+    console.error('Error rejecting reservation:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/reservation/:id/fulfil', schoolAdminOnly, async (req, res) => {
+  const resvId = req.params.id;
+  try {
+    await db.query(
+      `UPDATE reservations SET status = 'Fulfilled' WHERE id = $1 OR rowid = $1`,
+      [resvId]
+    );
+    await logAdminAudit(req, 'requests', 'FULFIL_RESERVATION', `Marked reservation #${resvId} as Fulfilled`);
+    return res.json({ status: 'success', message: 'Reservation marked as Fulfilled.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/reservation/create', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO';
+  const { user_id, book_id, notes } = req.body || {};
+  if (!user_id || !book_id) {
+    return res.status(400).json({ status: 'error', message: 'Member and Book are required.' });
+  }
+  try {
+    const dup = await db.query(
+      `SELECT id FROM reservations WHERE user_id = $1 AND book_id = $2 AND LOWER(COALESCE(status,'')) IN ('pending','approved')`,
+      [String(user_id), String(book_id)]
+    );
+    if (dup.rows && dup.rows.length > 0) {
+      return res.status(409).json({ status: 'error', message: 'An active reservation already exists for this member and book.' });
+    }
+    const maxIdRes = await db.query(`SELECT COALESCE(MAX(CAST(id AS INTEGER)), 0) + 1 as next_id FROM reservations`).catch(() => ({ rows: [{ next_id: Date.now() }] }));
+    const nextId = String((maxIdRes.rows && maxIdRes.rows[0]?.next_id) || Date.now());
+    await db.query(
+      `INSERT INTO reservations (id, user_id, book_id, status, created_at, school_code, notes) VALUES ($1, $2, $3, 'Pending', CURRENT_TIMESTAMP, $4, $5)`,
+      [nextId, String(user_id), String(book_id), sCode, notes || null]
+    );
+    await logAdminAudit(req, 'requests', 'CREATE_RESERVATION', `Created reservation #${nextId} for user ${user_id}, book ${book_id}`);
+    return res.json({ status: 'success', id: nextId, message: 'Reservation created successfully.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/book-request/create', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO';
+  const { title, author, isbn, genre, reason, request_type } = req.body || {};
+  if (!title || !title.trim()) {
+    return res.status(400).json({ status: 'error', message: 'Book title is required.' });
+  }
+  try {
+    const rType = request_type === 'PURCHASE' ? 'PURCHASE' : 'RECOMMENDATION';
+    await db.query(
+      `INSERT INTO book_requests (user_id, title, author, isbn, genre, reason, request_type, status, school_code, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'PENDING', $8, CURRENT_TIMESTAMP)`,
+      [req.session.user_id || 1, title.trim(), (author || '').trim(), (isbn || '').trim(), (genre || 'General').trim(), (reason || '').trim(), rType, sCode]
+    );
+    return res.json({ status: 'success', message: `${rType === 'PURCHASE' ? 'Purchase request' : 'Recommendation'} submitted.` });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/book-request/:id/status', schoolAdminOnly, async (req, res) => {
+  const { id } = req.params;
+  const { status, reason } = req.body || {};
+  const allowed = ['PENDING', 'APPROVED', 'ORDERED', 'RECEIVED', 'DECLINED', 'ADDED_TO_CATALOG'];
+  const nextStatus = String(status || '').toUpperCase();
+  if (!allowed.includes(nextStatus)) {
+    return res.status(400).json({ status: 'error', message: 'Invalid status' });
+  }
+  try {
+    await db.query(
+      `UPDATE book_requests SET status = $1, reason = COALESCE(NULLIF($2, ''), reason) WHERE id = $3`,
+      [nextStatus, reason || '', id]
+    );
+    await logAdminAudit(req, 'requests', 'UPDATE_BOOK_REQUEST', `Updated book_request #${id} to ${nextStatus}`);
+    return res.json({ status: 'success', message: `Request updated to ${nextStatus}.` });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/student-progress/goal/create', schoolAdminOnly, async (req, res) => {
+  const { user_id, goal_type, target_value, start_date, end_date } = req.body || {};
+  if (!user_id || !target_value) {
+    return res.status(400).json({ status: 'error', message: 'Student and Target Value are required.' });
+  }
+  try {
+    const maxRes = await db.query(`SELECT COALESCE(MAX(id), 0) + 1 as next_id FROM reading_goals`).catch(() => ({ rows: [{ next_id: Date.now() }] }));
+    const nextId = (maxRes.rows && maxRes.rows[0]?.next_id) || Date.now();
+    await db.query(
+      `INSERT INTO reading_goals (id, user_id, goal_type, target_value, current_value, start_date, end_date, status, created_at)
+       VALUES ($1, $2, $3, $4, 0, $5, $6, 'ACTIVE', CURRENT_TIMESTAMP)`,
+      [nextId, parseInt(user_id, 10), String(goal_type || 'BOOKS').toUpperCase(), parseInt(target_value, 10) || 5, start_date || null, end_date || null]
+    );
+    await logAdminAudit(req, 'student-progress', 'CREATE_READING_GOAL', `Assigned ${goal_type || 'BOOKS'} goal (${target_value}) to user #${user_id}`);
+    return res.json({ status: 'success', id: nextId, message: 'Reading goal assigned successfully.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/student-progress/assessment/create', schoolAdminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO';
+  const { title, description, subject, class_name, difficulty, passing_percentage, duration_minutes } = req.body || {};
+  if (!title || !title.trim()) {
+    return res.status(400).json({ status: 'error', message: 'Assessment title is required.' });
+  }
+  try {
+    await db.query(
+      `INSERT INTO quizzes (school_code, library_type, title, description, difficulty, passing_percentage, time_limit, status, created_by, subject, class_name, duration_minutes, published, created_at)
+       VALUES ($1, 'OFFLINE', $2, $3, $4, $5, $6, 'PUBLISHED', $7, $8, $9, $6, 1, CURRENT_TIMESTAMP)`,
+      [sCode, title.trim(), (description || '').trim(), String(difficulty || 'MEDIUM').toUpperCase(), parseInt(passing_percentage || 60, 10), parseInt(duration_minutes || 15, 10), req.session.user_id || 1, (subject || 'Reading').trim(), (class_name || 'All Classes').trim()]
+    );
+    await logAdminAudit(req, 'student-progress', 'CREATE_ASSESSMENT', `Created reading assessment: ${title.trim()}`);
+    return res.json({ status: 'success', message: 'Assessment created and published.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// ── SCHOOL ADMIN PORTAL ACTIONS & APPROVALS ──
+router.post('/api/approval/request/:id/:action', schoolAdminOnly, async (req, res) => {
+  const { id, action } = req.params;
+  const status = action === 'approve' ? 'APPROVED' : 'DECLINED';
+  try {
+    await db.query('UPDATE book_requests SET status = $1 WHERE id = $2', [status, id]);
+    res.json({ status: 'success', message: `Book request ${status.toLowerCase()}` });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+router.post('/api/approval/report-card/:id/:action', schoolAdminOnly, async (req, res) => {
+  const { id, action } = req.params;
+  const status = action === 'approve' ? 'APPROVED' : 'REJECTED';
+  try {
+    await db.query('UPDATE report_cards SET status = $1 WHERE id = $2', [status, id]);
+    res.json({ status: 'success', message: `Report card ${status.toLowerCase()}` });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+router.post('/api/approval/acquisition/:id/:action', schoolAdminOnly, async (req, res) => {
+  const { id, action } = req.params;
+  const status = action === 'approve' ? 'APPROVED' : 'REJECTED';
+  try {
+    await db.query('UPDATE acquisitions SET status = $1 WHERE id = $2', [status, id]);
+    res.json({ status: 'success', message: `Acquisition order ${status.toLowerCase()}` });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+router.post('/api/approval/activity/:id/:action', schoolAdminOnly, async (req, res) => {
+  const { id, action } = req.params;
+  const status = action === 'approve' ? 'APPROVED' : 'REJECTED';
+  try {
+    await db.query('UPDATE school_activities_registration SET status = $1 WHERE id = $2', [status, id]);
+    res.json({ status: 'success', message: `Activity registration ${status.toLowerCase()}` });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+router.post('/api/school/event/create', adminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'VBPGZ';
+  const { title, event_type, event_date, venue, eligible_classes, description } = req.body;
+  try {
+    await db.query(
+      `INSERT INTO school_events (school_code, title, description, event_type, event_date, venue, eligible_classes, max_participants, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 100, 'PUBLISHED')`,
+      [sCode, title, description, event_type, event_date, venue, eligible_classes]
+    );
+    res.json({ status: 'success', message: 'Event scheduled successfully' });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+router.post('/api/school/class/create', adminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'VBPGZ';
+  const { class_name, section, room_no, teacher_id } = req.body;
+  try {
+    await db.query(
+      `INSERT INTO school_classes (school_code, class_name, section, room_no, teacher_id, student_count)
+       VALUES ($1, $2, $3, $4, $5, 30)`,
+      [sCode, class_name, section, room_no, teacher_id]
+    );
+    res.json({ status: 'success', message: 'Class created successfully' });
+  } catch (e) {
+    res.status(500).json({ status: 'error', message: e.message });
+  }
+});
+
+// ── LIBRARIAN SUPPORT & PATRON TICKET MANAGEMENT ──
+router.post('/support/ticket', adminOnly, async (req, res) => {
+  const userId = req.session.user_id;
+  const userRole = (req.session && req.session.role) || 'librarian';
+  const userName = (req.session && (req.session.name || req.session.user_name)) || 'Librarian';
+  const sCode = (req.session && req.session.school_code) || '';
+  const { category, subject, message, priority } = req.body || {};
+
+  if (!subject || !message) {
+    if (req.flash) req.flash('error', 'Subject and message are required.');
+    return res.redirect('/admin/support');
+  }
+
+  try {
+    const insRes = await db.query(
+      `INSERT INTO support_tickets (user_id, user_role, user_name, ticket_type, category, subject, message, priority, status, school_code)
+       VALUES ($1, $2, $3, 'logged', $4, $5, $6, $7, 'open', $8)`,
+      [userId, userRole, userName, category || 'platform', subject.trim(), message.trim(), priority || 'normal', sCode]
+    );
+    const newTicketId = insRes.lastId || insRes.lastID || insRes.insertId || (insRes.rows && insRes.rows[0] && insRes.rows[0].id);
+    if (newTicketId) {
+      processTicketIntake(newTicketId, req.app.get('io')).catch(e => console.warn('[Librarian Ticket AI Intake Error]:', e.message));
+    }
+    if (req.flash) req.flash('success', 'Platform support request submitted successfully.');
+  } catch (err) {
+    console.error('Failed to submit librarian support ticket:', err);
+    if (req.flash) req.flash('error', 'Failed to submit request: ' + err.message);
+  }
+  res.redirect('/admin/support');
+});
+
+router.post('/support/ticket/:id/reply', adminOnly, async (req, res) => {
+  const ticketId = req.params.id;
+  const { reply, status } = req.body;
+  try {
+    await db.query(
+      `UPDATE support_tickets 
+       SET reply = $1, status = $2, updated_at = CURRENT_TIMESTAMP 
+       WHERE id = $3`,
+      [(reply || '').trim(), status || 'resolved', ticketId]
+    );
+    if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+      return res.json({ status: 'success', message: 'Reply submitted and ticket updated.' });
+    }
+    if (req.flash) req.flash('success', 'Ticket reply sent successfully.');
+    res.redirect('/admin/support');
+  } catch (err) {
+    console.error('Failed to reply to support ticket:', err);
+    if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json'))) {
+      return res.status(500).json({ status: 'error', message: err.message });
+    }
+    if (req.flash) req.flash('error', 'Failed to update ticket: ' + err.message);
+    res.redirect('/admin/support');
+  }
+});
+
+router.post('/support/ticket/:id/status', adminOnly, async (req, res) => {
+  const ticketId = req.params.id;
+  const { status } = req.body;
+  try {
+    await db.query(
+      `UPDATE support_tickets SET status = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`,
+      [status || 'resolved', ticketId]
+    );
+    res.json({ status: 'success', message: `Ticket status updated to ${status}.` });
+  } catch (err) {
+    console.error('Failed to update ticket status:', err);
+    res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
 module.exports = router;
+
 

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title><%= typeof title !== 'undefined' ? title : 'Live Demo Sandbox | Librika Platform' %></title>
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0056D2" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/librika-design-system.css" />
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, #F4F7FC 0%, #FFFFFF 100%);
+      color: #0F172A;
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .demo-shell {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .demo-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .demo-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.5rem 0.9rem;
+      border-radius: 10px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .demo-back-link:hover {
+      border-color: #0056D2;
+      color: #0056D2;
+    }
+
+    .demo-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 9999px;
+      background: #FEF3C7;
+      border: 1px solid #FDE68A;
+      color: #92400E;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .demo-hero {
+      text-align: center;
+      margin-bottom: 1.75rem;
+    }
+    .demo-hero-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 800;
+      font-size: 1.35rem;
+      color: #0056D2;
+      margin-bottom: 0.5rem;
+    }
+    .demo-hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.5rem, 4vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: #0F172A;
+    }
+    .demo-hero p {
+      margin: 0 auto;
+      max-width: 560px;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: #475569;
+    }
+
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .demo-role-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      background: #FFFFFF;
+      border: 1.5px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 1.25rem;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      min-height: 148px;
+    }
+    .demo-role-card:hover {
+      transform: translateY(-2px);
+      border-color: #0056D2;
+      box-shadow: 0 12px 24px rgba(0, 86, 210, 0.1);
+    }
+    .demo-role-card:active {
+      transform: scale(0.99);
+    }
+
+    .demo-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+    }
+
+    .demo-icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .demo-icon-box .material-symbols-outlined {
+      font-size: 28px;
+    }
+
+    .demo-card-title {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin: 0 0 0.25rem;
+    }
+    .demo-card-desc {
+      font-size: 0.84rem;
+      color: #64748B;
+      line-height: 1.45;
+      margin: 0;
+    }
+
+    .demo-card-cta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.85rem;
+      border-top: 1px solid #F1F5F9;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #0056D2;
+    }
+
+    .demo-alert {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #991B1B;
+      padding: 0.875rem 1rem;
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .demo-footer-note {
+      margin-top: 1.75rem;
+      text-align: center;
+      font-size: 0.8125rem;
+      color: #64748B;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    @media (max-width: 680px) {
+      body { padding: 1rem 0.875rem 2rem; }
+      .demo-grid {
+        grid-template-columns: 1fr;
+        gap: 0.875rem;
+      }
+      .demo-role-card {
+        padding: 1.25rem 1.125rem;
+        min-height: 128px;
+      }
+      .demo-card-title { font-size: 1.125rem; }
+      .demo-card-desc { font-size: 0.9rem; }
+      .demo-card-cta { font-size: 0.95rem; min-height: 36px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-shell">
+    <div class="demo-topbar">
+      <a href="/" class="demo-back-link">
+        <span class="material-symbols-outlined" style="font-size:18px;">arrow_back</span>
+        <span>Back to Home</span>
+      </a>
+      <span class="demo-pill-badge">
+        <span class="material-symbols-outlined" style="font-size:16px;">bolt</span>
+        <span>Isolated Demo Sandbox</span>
+      </span>
+    </div>
+
+    <div class="demo-hero">
+      <div class="demo-hero-brand">
+        <span class="material-symbols-outlined" style="font-size:28px;">auto_stories</span>
+        <span>Librika Live Demo</span>
+      </div>
+      <h1>Choose a Role to Explore</h1>
+      <p>Instant 1-click access with pre-loaded sample books, students, circulation data, and analytics. No sign-up required.</p>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="demo-alert"><%= error %></div>
+    <% } %>
+
+    <div class="demo-grid">
+      <!-- Student / Parent -->
+      <a href="/demo-login/student" class="demo-role-card">
+        <div class="demo-card-top">
+          <div class="demo-icon-box" style="background: rgba(67, 97, 238, 0.12); color: #4361EE;">
+            <span class="material-symbols-outlined">school</span>
+          </div>
+          <div>
+            <h2 class="demo-card-title">Demo Student / Parent</h2>
+            <p class="demo-card-desc">Browse catalog, check Digital Library Pass, attempt book quizzes, join live classes, monitor ward reading streaks &amp; chat with Libra AI.</p>
+          </div>
+        </div>
+        <div class="demo-card-cta">
+          <span>Enter Student / Parent Portal</span>
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_forward</span>
+        </div>
+      </a>
+
+      <!-- School Admin -->
+      <a href="/demo-login/admin" class="demo-role-card">
+        <div class="demo-card-top">
+          <div class="demo-icon-box" style="background: rgba(124, 58, 237, 0.12); color: #7C3AED;">
+            <span class="material-symbols-outlined">admin_panel_settings</span>
+          </div>
+          <div>
+            <h2 class="demo-card-title">Demo School Admin</h2>
+            <p class="demo-card-desc">Manage members, CSV bulk import/export, staff permissions, library branches, and school analytics.</p>
+          </div>
+        </div>
+        <div class="demo-card-cta">
+          <span>Enter School Admin Console</span>
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_forward</span>
+        </div>
+      </a>
+
+      <!-- Chief Librarian -->
+      <a href="/demo-login/librarian" class="demo-role-card">
+        <div class="demo-card-top">
+          <div class="demo-icon-box" style="background: rgba(2, 132, 199, 0.12); color: #0284C7;">
+            <span class="material-symbols-outlined">local_library</span>
+          </div>
+          <div>
+            <h2 class="demo-card-title">Demo Librarian</h2>
+            <p class="demo-card-desc">Test book cataloguing, barcode/AI scanning, circulation checkout &amp; returns, and overdue tracking.</p>
+          </div>
+        </div>
+        <div class="demo-card-cta">
+          <span>Enter Librarian Workspace</span>
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_forward</span>
+        </div>
+      </a>
+
+      <!-- Personal Library -->
+      <a href="/demo-login/personal" class="demo-role-card">
+        <div class="demo-card-top">
+          <div class="demo-icon-box" style="background: rgba(16, 185, 129, 0.12); color: #10B981;">
+            <span class="material-symbols-outlined">menu_book</span>
+          </div>
+          <div>
+            <h2 class="demo-card-title">Demo Personal Library</h2>
+            <p class="demo-card-desc">Explore an independent personal bookshelf, reading goals, and digital publishing tools.</p>
+          </div>
+        </div>
+        <div class="demo-card-cta">
+          <span>Enter Personal Library</span>
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_forward</span>
+        </div>
+      </a>
+    </div>
+
+    <div class="demo-footer-note">
+      <strong>Demo Mode Only:</strong> Actions taken here run inside an isolated demo environment and do not affect real school accounts.
+    </div>
+  </div>
+</body>
+</html>
