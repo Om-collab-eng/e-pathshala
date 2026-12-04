@@ -1,19 +1,20 @@
 <%- include('layouts/header', { title: 'Favorites Collection - Personal Library' }) %>
+<link rel="stylesheet" href="/librika-design-system.css">
 <link rel="stylesheet" href="/static/personal.css">
 <style>
 .fav-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 30px; }
 @media (max-width: 600px) { .fav-grid { grid-template-columns: 1fr; } }
-.fav-section-title { font-size: 1.2rem; color: white; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; }
+.fav-section-title { font-size: 1.2rem; color: var(--lib-text-primary); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; }
 .fav-list { display: flex; flex-direction: column; gap: 12px; }
 .fav-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); padding: 10px 16px; border-radius: 12px; }
 </style>
 
 <div class="personal-layout">
     <aside class="personal-sidebar">
-        <div class="personal-brand"><span>📚</span><span>Librika Personal</span></div>
+        <div class="personal-brand"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Librika Personal</span></div>
         <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 12px;">
             <label style="display: block; font-size: 0.7rem; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Active Collection</label>
-            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #0f0f15; color: white; border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
+            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #ffffff; color: var(--lib-text-primary); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
                 <optgroup label="My Libraries">
                     <% (locals.personal_my_libraries || []).forEach(function(l) { %>
                     <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %></option>
@@ -22,34 +23,34 @@
                 <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
                 <optgroup label="Shared with Me">
                     <% locals.personal_shared_libraries.forEach(function(l) { %>
-                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>>🤝 <%= l.library_name %> (<%= l.owner_name %>)</option>
+                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>> <%= l.library_name %> (<%= l.owner_name %>)</option>
                     <% }) %>
                 </optgroup>
                 <% } %>
                 <optgroup label="Actions">
-                    <option value="manage_collections">📂 Manage Collections (+)</option>
+                    <option value="manage_collections"> Manage Collections (+)</option>
                 </optgroup>
             </select>
         </div>
         <nav class="personal-nav">
-            <a href="/personal/dashboard" class="personal-nav-link"><span>🏠</span> Dashboard</a>
-            <a href="/personal/books" class="personal-nav-link"><span>📖</span> My Books</a>
-            <a href="/personal/reading" class="personal-nav-link"><span>⏱️</span> Reading Tracker</a>
-            <a href="/personal/borrowing" class="personal-nav-link"><span>🤝</span> Lending System</a>
-            <a href="/personal/wishlist" class="personal-nav-link"><span>✨</span> Wishlist</a>
+            <a href="/personal/dashboard" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Dashboard</a>
+            <a href="/personal/books" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> My Books</a>
+            <a href="/personal/reading" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> Reading Tracker</a>
+            <a href="/personal/borrowing" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Lending System</a>
+            <a href="/personal/wishlist" class="personal-nav-link"><span>⭐</span> Wishlist</a>
             <a href="/personal/favorites" class="personal-nav-link active"><span>⭐</span> Favorites</a>
-            <a href="/personal/libraries" class="personal-nav-link"><span>📂</span> Collections</a>
-            <a href="/personal/elibrary" class="personal-nav-link"><span>🌐</span> E-Library</a>
-            <a href="/personal/scan" class="personal-nav-link"><span>📷</span> AI Scanner</a>
-            <a href="/personal/settings" class="personal-nav-link"><span>⚙️</span> Settings & Plan</a>
+            <a href="/personal/libraries" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Collections</a>
+            <a href="/personal/elibrary" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span> E-Library</a>
+            <a href="/personal/scan" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span> AI Scanner</a>
+            <a href="/personal/settings" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Settings & Plan</a>
             <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span>🚪</span> Sign Out</a>
+            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Sign Out</a>
         </nav>
         <div class="personal-sidebar-profile">
-            <img src="<%= lib.profile_photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' %>" class="personal-profile-pic" alt="Profile">
+            <img src="<%= (typeof lib !== 'undefined' && lib && lib.profile_photo) ? lib.profile_photo : '/static/avatars/avatar_01.svg' %>" class="personal-profile-pic" alt="Profile" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
             <div style="flex: 1; overflow: hidden;">
-                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= session.user_name %></div>
-                <div style="font-size: 0.75rem; color: #9ca3af; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
+                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0F172A;"><%= session.user_name %></div>
+                <div style="font-size: 0.75rem; color: #64748B; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
             </div>
         </div>
     </aside>
@@ -59,23 +60,23 @@
         <% if (locals.messages && messages.error) { %><div style="padding: 12px; margin-bottom: 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; background: rgba(244, 63, 94, 0.1); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2);"><%= messages.error %></div><% } %>
 
         <div style="margin-bottom: 2rem;">
-            <h1 style="margin: 0; font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Favorites Collection</h1>
-            <p style="color: #9ca3af; margin: 4px 0 0 0;">Star your preferred books, authors, and genres/categories</p>
+            <h1 style="margin: 0; font-size: 2rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">Favorites Collection</h1>
+            <p style="color: #64748B; margin: 4px 0 0 0; font-size: 0.9rem;">Star your preferred books, authors, and genres/categories</p>
         </div>
 
         <div class="fav-grid">
             <div class="personal-card">
-                <div class="fav-section-title"><span>📚 Favorite Books</span></div>
+                <div class="fav-section-title"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Favorite Books</span></div>
                 <div class="fav-list">
                     <% if (fav_books && fav_books.length > 0) { %>
                         <% fav_books.forEach(function(book) { %>
                         <div class="fav-item">
                             <div>
-                                <strong style="color: white;"><%= book.title %></strong>
+                                <strong style="color: var(--lib-text-primary);"><%= book.title %></strong>
                                 <div style="font-size: 0.75rem; color: #9ca3af;">By <%= book.author %></div>
                             </div>
                             <form action="/personal/favorites/delete/<%= book.fav_id %>" method="POST">
-                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1.1rem; color: #f43f5e;">★</button>
+                                <button type="submit" style="background: none; border: none; cursor: pointer; color: #f43f5e; display:inline-flex; align-items:center;" title="Remove Favorite"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
                             </form>
                         </div>
                         <% }) %>
@@ -87,16 +88,16 @@
 
             <div class="personal-card">
                 <div class="fav-section-title">
-                    <span>✍️ Favorite Authors</span>
-                    <button class="action-icon-btn" onclick="openAddModal('author')" style="font-size: 1.2rem; background:none; border:none; color:#9ca3af; cursor:pointer;">➕</button>
+                    <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Favorite Authors</span>
+                    <button class="action-icon-btn" onclick="openAddModal('author')" style="font-size: 1.2rem; background:none; border:none; color:#9ca3af; cursor:pointer;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                 </div>
                 <div class="fav-list">
                     <% if (fav_authors && fav_authors.length > 0) { %>
                         <% fav_authors.forEach(function(author) { %>
                         <div class="fav-item">
-                            <span style="color: white; font-weight: 600;"><%= author.item_value %></span>
+                            <span style="color: var(--lib-text-primary); font-weight: 600;"><%= author.item_value %></span>
                             <form action="/personal/favorites/delete/<%= author.id %>" method="POST">
-                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #f43f5e;">🗑️</button>
+                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #f43f5e;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
                             </form>
                         </div>
                         <% }) %>
@@ -108,16 +109,16 @@
 
             <div class="personal-card">
                 <div class="fav-section-title">
-                    <span>🏷️ Favorite Categories</span>
-                    <button class="action-icon-btn" onclick="openAddModal('category')" style="font-size: 1.2rem; background:none; border:none; color:#9ca3af; cursor:pointer;">➕</button>
+                    <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg> Favorite Categories</span>
+                    <button class="action-icon-btn" onclick="openAddModal('category')" style="font-size: 1.2rem; background:none; border:none; color:#9ca3af; cursor:pointer;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
                 </div>
                 <div class="fav-list">
                     <% if (fav_categories && fav_categories.length > 0) { %>
                         <% fav_categories.forEach(function(cat) { %>
                         <div class="fav-item">
-                            <span style="color: white; font-weight: 600;"><%= cat.item_value %></span>
+                            <span style="color: var(--lib-text-primary); font-weight: 600;"><%= cat.item_value %></span>
                             <form action="/personal/favorites/delete/<%= cat.id %>" method="POST">
-                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #f43f5e;">🗑️</button>
+                                <button type="submit" style="background: none; border: none; cursor: pointer; font-size: 1rem; color: #f43f5e;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
                             </form>
                         </div>
                         <% }) %>
@@ -131,7 +132,7 @@
         <!-- Add Favorite Modal -->
         <div id="addFavModal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.35); z-index: 10000; display: none; align-items: center; justify-content: center; ">
             <div class="personal-card" style="width: 400px;">
-                <h2 style="margin-top: 0; color: white;" id="modalHeader">Add Favorite</h2>
+                <h2 style="margin-top: 0; color: var(--lib-text-primary);" id="modalHeader">Add Favorite</h2>
                 <form action="/personal/favorites/add" method="POST" style="margin-top: 1.5rem;">
                     <input type="hidden" id="fav_item_type" name="item_type">
                     <div class="input-group">

@@ -1,230 +1,1134 @@
-<%- include('layouts/header', { title: 'Personal Library Dashboard' }) %>
+<%- include('layouts/header', { title: 'Personal Library Dashboard — Librika' }) %>
+<link rel="stylesheet" href="/librika-design-system.css">
 <link rel="stylesheet" href="/static/personal.css">
 <style>
-.streak-counter {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    border-radius: 16px;
-    padding: 1.5rem;
-    color: white;
-    text-align: center;
-    box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
-}
-.streak-num {
-    font-size: 3rem;
-    font-weight: 800;
-    line-height: 1;
-}
-.overdue-banner {
-    background: rgba(244, 63, 94, 0.1);
-    border: 1px solid rgba(244, 63, 94, 0.2);
-    color: #f43f5e;
-    padding: 1rem;
-    border-radius: 12px;
-    margin-bottom: 2rem;
+  /* Personal Library v2 — SaaS Redesign (Desktop + Mobile, Zero Emojis) */
+  :root {
+    --pl-navy: #0F172A;
+    --pl-navy-2: #1E293B;
+    --pl-primary: #4361EE;
+    --pl-violet: #7C3AED;
+    --pl-canvas: #F8FAFC;
+    --pl-card: #FFFFFF;
+    --pl-border: #E2E8F0;
+    --pl-text: #0F172A;
+    --pl-muted: #64748B;
+  }
+  .pl-shell {
     display: flex;
-    justify-content: space-between;
+    min-height: 100vh;
+    background: var(--pl-canvas);
+    color: var(--pl-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-x: hidden;
+  }
+  /* Navy Sidebar */
+  .pl-sidebar {
+    width: 260px;
+    background: linear-gradient(180deg, #0F172A 0%, #131B3A 100%);
+    color: #E2E8F0;
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1rem;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 200;
+    overflow-y: auto;
+    transition: transform 0.25s ease;
+  }
+  .pl-brand {
+    display: flex;
     align-items: center;
-}
+    gap: 10px;
+    padding: 0.25rem 0.5rem 1.15rem;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 1rem;
+  }
+  .pl-brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #4361EE, #7C3AED);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .pl-brand-title { font-size: 1.08rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; }
+  .pl-brand-sub { font-size: 0.68rem; color: #94A3B8; letter-spacing: 0.04em; }
+
+  .pl-col-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 0.7rem 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .pl-col-label {
+    display: block;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #94A3B8;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .pl-col-select {
+    width: 100%;
+    background: #1E293B;
+    color: #F8FAFC;
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 0.45rem 0.55rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pl-plan-pill {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(67, 97, 238, 0.14);
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .pl-plan-name {
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #FDE68A;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pl-plan-btn {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    background: #4361EE;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+  .pl-nav { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .pl-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0.62rem 0.85rem;
+    border-radius: 10px;
+    color: #CBD5E1;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 500;
+    transition: all 0.18s ease;
+  }
+  .pl-nav-link:hover { background: rgba(255,255,255,0.08); color: #FFFFFF; }
+  .pl-nav-link.active {
+    background: linear-gradient(90deg, #4361EE, #6D28D9);
+    color: #FFFFFF;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(67, 97, 238, 0.28);
+  }
+  .pl-nav-link svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  /* Main Area */
+  .pl-main {
+    flex: 1;
+    margin-left: 260px;
+    min-width: 0;
+    max-width: 100%;
+    padding: 1.25rem 1.75rem 3rem;
+    box-sizing: border-box;
+  }
+  .pl-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+  }
+  .pl-topbar-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+  .pl-menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--pl-border);
+    background: #FFFFFF;
+    color: var(--pl-text);
+    cursor: pointer;
+  }
+  .pl-page-title { font-size: 1.25rem; font-weight: 800; color: var(--pl-text); margin: 0; }
+  .pl-page-sub { font-size: 0.8rem; color: var(--pl-muted); margin: 2px 0 0; }
+  .pl-topbar-right { display: flex; align-items: center; gap: 0.75rem; }
+  .pl-search-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--pl-border);
+    border-radius: 999px;
+    padding: 0.42rem 0.9rem;
+    width: 260px;
+  }
+  .pl-search-form input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 0.84rem;
+    color: var(--pl-text);
+    width: 100%;
+  }
+  .pl-avatar-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 1px solid var(--pl-border);
+    border-radius: 999px;
+    padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--pl-text);
+    text-decoration: none;
+  }
+  .pl-avatar-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4361EE, #7C3AED);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  /* Welcome Hero */
+  .pl-hero {
+    background: linear-gradient(135deg, #FFFFFF 0%, #EEF2FF 55%, #F5F3FF 100%);
+    border: 1px solid #E0E7FF;
+    border-radius: 20px;
+    padding: 1.35rem 1.65rem 0;
+    margin-bottom: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .pl-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+  .pl-hero-copy h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.55rem;
+    font-weight: 800;
+    color: #0F172A !important;
+    letter-spacing: -0.02em;
+  }
+  .pl-hero-copy p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: #475569 !important;
+    max-width: 560px;
+  }
+  .pl-hero-art {
+    width: 210px;
+    height: 135px;
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+  .pl-tabs {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-top: 1px solid rgba(99,102,241,0.12);
+    padding-top: 0.65rem;
+  }
+  .pl-tabs::-webkit-scrollbar { display: none; }
+  .pl-tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0.6rem 1.05rem;
+    border: none;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #64748B;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: 10px 10px 0 0;
+    transition: all 0.15s ease;
+  }
+  .pl-tab-btn:hover { color: #0F172A; background: rgba(255,255,255,0.65); }
+  .pl-tab-btn.active {
+    color: #4361EE;
+    background: #FFFFFF;
+    border-bottom-color: #4361EE;
+  }
+
+  /* KPI Grid */
+  .pl-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin-bottom: 1.35rem;
+  }
+  .pl-kpi {
+    border-radius: 16px;
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    border: 1px solid transparent;
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .pl-kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,23,42,0.06); }
+  .pl-kpi-indigo { background: #EEF2FF; border-color: #C7D2FE; }
+  .pl-kpi-emerald { background: #ECFDF5; border-color: #A7F3D0; }
+  .pl-kpi-violet { background: #F5F3FF; border-color: #DDD6FE; }
+  .pl-kpi-amber { background: #FFFBEB; border-color: #FDE68A; }
+  .pl-kpi-rose { background: #FFF1F2; border-color: #FECDD3; }
+  .pl-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.06);
+  }
+  .pl-kpi-val { font-size: 1.45rem; font-weight: 800; color: #0F172A; line-height: 1.1; }
+  .pl-kpi-lbl { font-size: 0.76rem; font-weight: 600; color: #475569; margin-top: 2px; }
+
+  /* Cards & Panels */
+  .pl-card {
+    background: #FFFFFF;
+    border: 1px solid var(--pl-border);
+    border-radius: 18px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: 0 1px 3px rgba(15,23,42,0.04);
+    box-sizing: border-box;
+  }
+  .pl-card-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .pl-card-title {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: #0F172A !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pl-grid-2 {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .pl-grid-3 {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr 1fr;
+    gap: 1.25rem;
+  }
+
+  /* Quick Actions */
+  .pl-qa-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+  .pl-qa-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.45rem;
+    padding: 0.9rem 0.5rem;
+    border-radius: 14px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    text-decoration: none;
+    color: #0F172A;
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: all 0.15s ease;
+  }
+  .pl-qa-tile:hover { transform: translateY(-2px); border-color: #C7D2FE; background: #EEF2FF; }
+  .pl-qa-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+  }
+  .qa-info-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #64748B;
+    font-size: 0.65rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qa-info-btn.active { background: #4361EE; color: #FFFFFF; border-color: #4361EE; }
+  .qa-hint-card {
+    display: none;
+    margin-top: 0.9rem;
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 14px;
+    padding: 1rem;
+  }
+  .qa-hint-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+  .qa-hint-item {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    padding: 0.75rem;
+  }
+
+  /* Insights & Ring */
+  .pl-insights-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: center;
+  }
+  .pl-insight-box {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 14px;
+    padding: 0.85rem 0.6rem;
+    text-align: center;
+  }
+  .pl-insight-val { font-size: 1.45rem; font-weight: 800; color: #0F172A; margin-top: 0.25rem; }
+  .pl-insight-lbl { font-size: 0.72rem; font-weight: 600; color: #64748B; margin-top: 2px; }
+
+  /* Activity Timeline */
+  .pl-timeline { display: flex; flex-direction: column; gap: 0.75rem; }
+  .pl-tl-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px solid #F1F5F9;
+  }
+  .pl-tl-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .pl-tl-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #EEF2FF;
+    color: #4361EE;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Mobile Bottom Nav & Drawer */
+  .pl-mobile-bottom {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 62px;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    z-index: 180;
+    justify-content: space-around;
+    align-items: center;
+    padding: 0 0.5rem;
+  }
+  .pl-mb-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    text-decoration: none;
+    color: #64748B;
+    font-size: 0.66rem;
+    font-weight: 600;
+  }
+  .pl-mb-link.active { color: #4361EE; font-weight: 700; }
+  .pl-mb-add {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4361EE, #7C3AED);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: -18px;
+    box-shadow: 0 6px 14px rgba(67,97,238,0.35);
+  }
+  .pl-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    z-index: 190;
+  }
+  .pl-backdrop.open { display: block; }
+
+  @media (max-width: 1180px) {
+    .pl-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pl-grid-2, .pl-grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 960px) {
+    .pl-sidebar { transform: translateX(-100%); }
+    .pl-sidebar.open { transform: translateX(0); }
+    .pl-main { margin-left: 0; padding: 0.9rem 0.9rem 5rem; }
+    .pl-menu-btn { display: none !important; }
+    .pl-search-form { display: none; }
+    .pl-mobile-bottom { display: none !important; }
+    .pl-hero { padding: 1rem 1rem 0; }
+    .pl-hero-top { flex-direction: column; align-items: flex-start; }
+    .pl-hero-art { width: 150px; height: 95px; align-self: flex-end; margin-top: -1.5rem; }
+    .pl-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pl-qa-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pl-insights-row { grid-template-columns: 1fr; }
+  }
 </style>
 
-<div class="personal-layout">
-    <aside class="personal-sidebar">
-        <div class="personal-brand" style="display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem;">
-            <% const pOwnerName = (typeof session !== 'undefined' && session && (session.user_name || session.name)) ? (session.user_name || session.name) : 'Personal Owner'; %>
-            <% const pOwnerInitial = pOwnerName.trim()[0].toUpperCase(); %>
-            <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #10b981, #3b82f6); color: white; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);">
-                <%= pOwnerInitial %>
-            </div>
-            <div style="min-width: 0;">
-                <div style="font-size: 0.95rem; font-weight: 800; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= pOwnerName %></div>
-                <div style="font-size: 0.72rem; color: #9ca3af; font-weight: 600;">Personal Library</div>
-            </div>
-        </div>
-        <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 12px;">
-            <label style="display: block; font-size: 0.7rem; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Active Collection</label>
-            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #0f0f15; color: white; border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
-                <optgroup label="My Libraries">
-                    <% (locals.personal_my_libraries || []).forEach(function(lib) { %>
-                    <option value="<%= lib.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === lib.id ? 'selected' : '' %>><%= lib.library_name %></option>
-                    <% }) %>
-                </optgroup>
-                <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
-                <optgroup label="Shared with Me">
-                    <% locals.personal_shared_libraries.forEach(function(lib) { %>
-                    <option value="<%= lib.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === lib.id ? 'selected' : '' %>>🤝 <%= lib.library_name %> (<%= lib.owner_name %>)</option>
-                    <% }) %>
-                </optgroup>
-                <% } %>
-                <optgroup label="Actions">
-                    <option value="manage_collections">📂 Manage Collections (+)</option>
-                </optgroup>
-            </select>
-        </div>
-        <nav class="personal-nav">
-            <a href="/personal/dashboard" class="personal-nav-link active"><span>🏠</span> Dashboard</a>
-            <a href="/personal/books" class="personal-nav-link"><span>📖</span> My Books</a>
-            <a href="/personal/reading" class="personal-nav-link"><span>⏱️</span> Reading Tracker</a>
-            <a href="/personal/borrowing" class="personal-nav-link"><span>🤝</span> Lending System</a>
-            <a href="/personal/wishlist" class="personal-nav-link"><span>✨</span> Wishlist</a>
-            <a href="/personal/favorites" class="personal-nav-link"><span>⭐</span> Favorites</a>
-            <a href="/personal/libraries" class="personal-nav-link"><span>📂</span> Collections</a>
-            <a href="/personal/elibrary" class="personal-nav-link"><span>🌐</span> E-Library</a>
-            <a href="/personal/scan" class="personal-nav-link"><span>📷</span> AI Scanner</a>
-            <a href="/personal/settings" class="personal-nav-link"><span>⚙️</span> Settings & Plan</a>
-            <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span>🚪</span> Sign Out</a>
-        </nav>
-        <div class="personal-sidebar-profile">
-            <img src="<%= lib.profile_photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' %>" class="personal-profile-pic" alt="Profile">
-            <div style="flex: 1; overflow: hidden;">
-                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= session.user_name %></div>
-                <div style="font-size: 0.75rem; color: #9ca3af; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
-            </div>
-        </div>
-    </aside>
+<div class="pl-shell">
+  <div id="plBackdrop" class="pl-backdrop" onclick="togglePlSidebar(false)"></div>
 
-    <main class="personal-content">
-        <% if (locals.messages && messages.success) { %>
-        <div style="padding: 12px; margin-bottom: 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);"><%= messages.success %></div>
-        <% } %>
-        <% if (locals.messages && messages.error) { %>
-        <div style="padding: 12px; margin-bottom: 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; background: rgba(244, 63, 94, 0.1); color: #f43f5e; border: 1px solid rgba(244, 63, 94, 0.2);"><%= messages.error %></div>
-        <% } %>
+  <!-- Navy Sidebar -->
+  <aside id="plSidebar" class="pl-sidebar">
+    <div class="pl-brand">
+      <div class="pl-brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div>
+        <div class="pl-brand-title">Librika.in</div>
+        <div class="pl-brand-sub">PERSONAL LIBRARY</div>
+      </div>
+    </div>
 
-        <% if (overdue_loans && overdue_loans.length > 0) { %>
-        <div class="overdue-banner">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <span>⚠️</span>
-                <span>You have <strong><%= overdue_loans.length %></strong> overdue books lent to friends!</span>
-            </div>
-            <a href="/personal/borrowing" class="btn-alt" style="border-color: #f43f5e; color: #f43f5e; padding: 4px 12px; font-size: 0.8rem; border-radius: 6px;">Manage Loans</a>
+    <!-- Active Collection Switcher -->
+    <div class="pl-col-box">
+      <label class="pl-col-label" for="plCollectionSelect">Active Collection</label>
+      <select id="plCollectionSelect" class="pl-col-select" onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }">
+        <optgroup label="My Libraries">
+          <% (locals.personal_my_libraries || []).forEach(function(l) { %>
+          <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %></option>
+          <% }) %>
+        </optgroup>
+        <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
+        <optgroup label="Shared with Me">
+          <% locals.personal_shared_libraries.forEach(function(l) { %>
+          <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %> (<%= l.owner_name %>)</option>
+          <% }) %>
+        </optgroup>
+        <% } %>
+        <optgroup label="Actions">
+          <option value="manage_collections">+ Manage Collections</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <!-- Plan Pill -->
+    <div class="pl-plan-pill">
+      <span class="pl-plan-name">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <%= (lib && lib.plan_name) ? lib.plan_name.toUpperCase() : 'FREE' %> PLAN
+      </span>
+      <a href="/personal/settings" class="pl-plan-btn">Manage Plan</a>
+    </div>
+
+    <!-- Navigation Links (Zero Emojis) -->
+    <nav class="pl-nav">
+      <a href="/personal/dashboard" class="pl-nav-link active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Overview
+      </a>
+      <a href="/personal/books" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        My Books
+      </a>
+      <a href="/personal/reading" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Reading Tracker
+      </a>
+      <a href="/personal/borrowing" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        Lending &amp; Borrowing
+      </a>
+      <a href="/personal/wishlist" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        Wishlist
+      </a>
+      <a href="/personal/favorites" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Favorites
+      </a>
+      <a href="/personal/libraries" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Collections
+      </a>
+      <a href="/personal/elibrary" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        E-Library
+      </a>
+      <a href="/personal/scan" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        AI Cover Scan
+      </a>
+      <a href="/personal/settings" class="pl-nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="pl-main">
+    <!-- Topbar -->
+    <div class="pl-topbar">
+      <div class="pl-topbar-left">
+        <button type="button" class="pl-menu-btn" onclick="togglePlSidebar(true)" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 class="pl-page-title">Personal Library</h1>
+          <p class="pl-page-sub"><%= (lib && lib.library_name) ? lib.library_name : 'My Private Library' %> — Your books, your reading journey.</p>
         </div>
-        <% } %>
+      </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+      <div class="pl-topbar-right">
+        <form action="/personal/books" method="GET" class="pl-search-form">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" name="q" placeholder="Search books or authors...">
+        </form>
+        <a href="/personal/settings" class="pl-avatar-pill">
+          <span class="pl-avatar-circle"><%= ((locals.session && locals.session.user_name) ? locals.session.user_name : 'Owner').slice(0, 2).toUpperCase() %></span>
+          <span><%= (locals.session && locals.session.user_name) ? locals.session.user_name : 'Library Owner' %></span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Welcome Hero & 3-Tab Switcher -->
+    <section class="pl-hero">
+      <div class="pl-hero-top">
+        <div class="pl-hero-copy">
+          <h2>Welcome back, <%= (locals.session && locals.session.user_name) ? locals.session.user_name.split(' ')[0] : 'Reader' %>!</h2>
+          <p>Manage your personal library, track your reading streak, lend books with return reminders, and grow your curated collection.</p>
+        </div>
+        <img src="/static/assets/illustrations/personal/hero-reader.svg" alt="Personal reader illustration" class="pl-hero-art">
+      </div>
+      <div class="pl-tabs" role="tablist">
+        <button type="button" class="pl-tab-btn active" onclick="switchPlTab('overview', this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Overview &amp; Quick Actions
+        </button>
+        <button type="button" class="pl-tab-btn" onclick="switchPlTab('bookshelf', this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          My Bookshelf &amp; Reading Insights
+        </button>
+        <button type="button" class="pl-tab-btn" onclick="switchPlTab('lending', this)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          Lending, Favorites &amp; Activity
+        </button>
+      </div>
+    </section>
+
+    <!-- KPI Summary Row (Always visible) -->
+    <section class="pl-kpi-grid">
+      <a href="/personal/books" class="pl-kpi pl-kpi-indigo">
+        <div class="pl-kpi-icon" style="color:#4361EE;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+        <div>
+          <div class="pl-kpi-val"><%= total_books || 0 %></div>
+          <div class="pl-kpi-lbl">Total Books</div>
+        </div>
+      </a>
+      <a href="/personal/reading" class="pl-kpi pl-kpi-emerald">
+        <div class="pl-kpi-icon" style="color:#10B981;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <div>
+          <div class="pl-kpi-val"><%= books_read || 0 %></div>
+          <div class="pl-kpi-lbl">Books Read</div>
+        </div>
+      </a>
+      <a href="/personal/reading" class="pl-kpi pl-kpi-violet">
+        <div class="pl-kpi-icon" style="color:#7C3AED;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        </div>
+        <div>
+          <div class="pl-kpi-val"><%= books_reading || 0 %></div>
+          <div class="pl-kpi-lbl">Currently Reading</div>
+        </div>
+      </a>
+      <a href="/personal/wishlist" class="pl-kpi pl-kpi-amber">
+        <div class="pl-kpi-icon" style="color:#F59E0B;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <div>
+          <div class="pl-kpi-val"><%= wishlist_count || 0 %></div>
+          <div class="pl-kpi-lbl">In Wishlist</div>
+        </div>
+      </a>
+      <a href="/personal/borrowing" class="pl-kpi pl-kpi-rose">
+        <div class="pl-kpi-icon" style="color:#E11D48;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <div>
+          <div class="pl-kpi-val"><%= (overdue_loans && overdue_loans.length) || 0 %></div>
+          <div class="pl-kpi-lbl">Overdue Loans</div>
+        </div>
+      </a>
+    </section>
+
+    <!-- TAB 1: Overview & Quick Actions -->
+    <div id="pl-panel-overview" class="pl-tab-panel">
+      <div class="pl-grid-2">
+        <!-- Quick Actions -->
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Quick Actions
+            </h3>
+            <button type="button" onclick="toggleQuickActionHints()" style="background:#EEF2FF;border:1px solid #C7D2FE;color:#4361EE;font-size:0.75rem;font-weight:700;padding:0.35rem 0.75rem;border-radius:999px;cursor:pointer;">
+              <span id="toggleHintsLabel">What do these do?</span>
+            </button>
+          </div>
+          <div class="pl-qa-grid">
+            <div style="position:relative;">
+              <a href="/personal/books/add" class="pl-qa-tile">
+                <span class="pl-qa-icon" style="background:#4361EE;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+                Add Book
+              </a>
+              <button type="button" class="qa-info-btn" onclick="showSingleHint('add', this)" title="What does Add Book do?" aria-label="Add Book info">i</button>
+            </div>
+            <div style="position:relative;">
+              <a href="/personal/scan" class="pl-qa-tile">
+                <span class="pl-qa-icon" style="background:#7C3AED;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+                Scan Cover
+              </a>
+              <button type="button" class="qa-info-btn" onclick="showSingleHint('scan', this)" title="What does Scan Cover do?" aria-label="Scan Cover info">i</button>
+            </div>
+            <div style="position:relative;">
+              <a href="/personal/reading" class="pl-qa-tile">
+                <span class="pl-qa-icon" style="background:#10B981;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                Progress
+              </a>
+              <button type="button" class="qa-info-btn" onclick="showSingleHint('reading', this)" title="What does Reading Progress do?" aria-label="Reading Progress info">i</button>
+            </div>
+            <div style="position:relative;">
+              <a href="/personal/borrowing" class="pl-qa-tile">
+                <span class="pl-qa-icon" style="background:#F59E0B;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg></span>
+                Lend Book
+              </a>
+              <button type="button" class="qa-info-btn" onclick="showSingleHint('lend', this)" title="What does Lend Book do?" aria-label="Lend Book info">i</button>
+            </div>
+            <div style="position:relative;">
+              <a href="/personal/libraries" class="pl-qa-tile">
+                <span class="pl-qa-icon" style="background:#6366F1;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+                Collections
+              </a>
+              <button type="button" class="qa-info-btn" onclick="showSingleHint('collections', this)" title="What does Collections do?" aria-label="Collections info">i</button>
+            </div>
+          </div>
+
+          <!-- Single Feature Hint Card -->
+          <div id="qaSingleHintCard" class="qa-hint-card">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:0.75rem;">
+              <div>
+                <div id="qaHintTitle" style="font-size:0.95rem; font-weight:800; color:#0F172A; margin-bottom:0.2rem;"></div>
+                <div id="qaHintDesc" style="font-size:0.84rem; color:#334155; line-height:1.45;"></div>
+                <div id="qaHintExample" style="margin-top:0.45rem; font-size:0.78rem; color:#1E40AF; background:#EFF6FF; padding:0.4rem 0.65rem; border-radius:8px; display:inline-block;"></div>
+              </div>
+              <button type="button" onclick="document.getElementById('qaSingleHintCard').style.display='none'; document.querySelectorAll('.qa-info-btn').forEach(b=>b.classList.remove('active'));" style="background:none;border:none;color:#64748B;cursor:pointer;padding:2px 6px;font-weight:700;">Close</button>
+            </div>
+            <div style="margin-top:0.65rem;">
+              <a id="qaHintCta" href="/personal/books/add" style="display:inline-flex;align-items:center;background:#4361EE;color:#fff;text-decoration:none;padding:0.4rem 0.85rem;border-radius:8px;font-size:0.8rem;font-weight:700;">Try it now</a>
+            </div>
+          </div>
+
+          <!-- All Quick Actions Guide Panel -->
+          <div id="qaAllHintsCard" class="qa-hint-card">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <strong style="font-size:0.9rem; color:#0F172A;">Quick Actions Guide &amp; Examples</strong>
+              <button type="button" onclick="toggleQuickActionHints()" style="background:none;border:none;color:#64748B;font-size:0.78rem;font-weight:700;cursor:pointer;">Hide</button>
+            </div>
+            <div class="qa-hint-grid">
+              <div class="qa-hint-item"><strong style="font-size:0.82rem;">Add Book</strong><div style="font-size:0.76rem;color:#475569;margin-top:2px;">Add a physical book or upload a PDF/eBook to your shelf.</div></div>
+              <div class="qa-hint-item"><strong style="font-size:0.82rem;">Scan Cover</strong><div style="font-size:0.76rem;color:#475569;margin-top:2px;">Snap a cover or ISBN barcode—AI auto-fills title &amp; author.</div></div>
+              <div class="qa-hint-item"><strong style="font-size:0.82rem;">Reading Progress</strong><div style="font-size:0.76rem;color:#475569;margin-top:2px;">Log pages read and keep your daily streak active.</div></div>
+              <div class="qa-hint-item"><strong style="font-size:0.82rem;">Lend Book</strong><div style="font-size:0.76rem;color:#475569;margin-top:2px;">Record books lent to friends with return due dates.</div></div>
+              <div class="qa-hint-item"><strong style="font-size:0.82rem;">Collections</strong><div style="font-size:0.76rem;color:#475569;margin-top:2px;">Group books into custom shelves or topic folders.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Favorites Collection Preview -->
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Favorites Collection
+            </h3>
+            <a href="/personal/favorites" style="font-size:0.8rem;font-weight:700;color:#4361EE;text-decoration:none;">View All</a>
+          </div>
+          <% if (favorites && favorites.length > 0) { %>
+            <div style="display:flex; flex-direction:column; gap:0.55rem;">
+              <% favorites.slice(0, 4).forEach(function(fav) { %>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:0.65rem 0.85rem;">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <span style="width:28px;height:28px;border-radius:8px;background:#FEF3C7;color:#D97706;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </span>
+                    <div style="min-width:0;">
+                      <div style="font-size:0.86rem;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= fav.item_value %></div>
+                      <div style="font-size:0.7rem;color:#64748B;text-transform:uppercase;"><%= fav.item_type %></div>
+                    </div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div style="text-align:center;padding:1.25rem 0.5rem;">
+              <img src="/static/assets/illustrations/personal/favorites-shelf.svg" alt="Favorites shelf" style="width:82px;height:82px;margin-bottom:0.5rem;">
+              <p style="font-size:0.84rem;color:#64748B;margin:0;">No favorites saved yet. Star books, authors, or genres in My Books.</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Col Row: Reading Tracker Insights | Reading Streak | Recent Activity -->
+      <div class="pl-grid-3">
+        <!-- Reading Tracker Insights -->
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Reading Tracker Insights
+            </h3>
+            <a href="/personal/reading" style="font-size:0.78rem;font-weight:700;color:#4361EE;text-decoration:none;">Tracker</a>
+          </div>
+          <% const pct = Math.max(0, Math.min(100, Number(completion_rate || 0))); const dash = Math.round((pct / 100) * 163); %>
+          <div class="pl-insights-row">
+            <div class="pl-insight-box">
+              <div style="font-size:0.72rem;color:#64748B;font-weight:700;">Read This Month</div>
+              <div class="pl-insight-val" style="color:#4361EE;"><%= read_this_month || 0 %></div>
+              <div class="pl-insight-lbl">Books</div>
+            </div>
+            <div class="pl-insight-box">
+              <svg width="64" height="64" viewBox="0 0 64 64" style="display:block;margin:0 auto;">
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#E2E8F0" stroke-width="6"/>
+                <circle cx="32" cy="32" r="26" fill="none" stroke="#4361EE" stroke-width="6" stroke-linecap="round" stroke-dasharray="<%= dash %> 163" transform="rotate(-90 32 32)"/>
+                <text x="32" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0F172A"><%= pct %>%</text>
+              </svg>
+              <div class="pl-insight-lbl">Completion Rate</div>
+            </div>
+            <div class="pl-insight-box">
+              <div style="font-size:0.72rem;color:#64748B;font-weight:700;">Total Pages</div>
+              <div class="pl-insight-val" style="color:#7C3AED;"><%= pages_read || 0 %></div>
+              <div class="pl-insight-lbl">Logged</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reading Streak -->
+        <div class="pl-card" style="background:linear-gradient(135deg,#FFFFFF 0%,#FFFBEB 100%);border-color:#FDE68A;">
+          <div class="pl-card-hdr" style="margin-bottom:0.5rem;">
+            <h3 class="pl-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              Reading Streak
+            </h3>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;">
             <div>
-                <h1 style="margin: 0; font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-                    Welcome back, <%= session.user_name %>
-                </h1>
-                <p style="color: #9ca3af; margin: 4px 0 0 0;">Here is what's happening in your library: <strong><%= lib.library_name %></strong></p>
+              <div style="font-size:2.1rem;font-weight:800;color:#0F172A;line-height:1.1;"><%= streak || 0 %> Days</div>
+              <div style="font-size:0.8rem;color:#64748B;margin-top:4px;">Consecutive active days</div>
             </div>
-            <div style="font-size: 0.9rem; background: rgba(255,255,255,0.02); padding: 6px 16px; border-radius: 20px; border: 1px solid var(--glass-border);">
-                📅 <%= new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %>
-            </div>
+            <img src="/static/assets/illustrations/personal/reading-streak.svg" alt="Reading streak" style="width:84px;height:84px;flex-shrink:0;">
+          </div>
         </div>
 
-        <div class="dashboard-grid-4">
-            <div class="personal-card stat-card purple-glow">
-                <div>
-                    <div style="font-size: 0.85rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Total Collection</div>
-                    <div style="font-size: 2rem; font-weight: 800; margin-top: 5px;"><%= total_books %></div>
+        <!-- Recent Activity -->
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Recent Activity
+            </h3>
+          </div>
+          <% if (activity_logs && activity_logs.length > 0) { %>
+            <div class="pl-timeline">
+              <% activity_logs.slice(0, 4).forEach(function(log) { %>
+                <div class="pl-tl-item">
+                  <div class="pl-tl-dot">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  </div>
+                  <div style="min-width:0;">
+                    <div style="font-size:0.83rem;font-weight:600;color:#0F172A;"><%= log.action %></div>
+                    <div style="font-size:0.72rem;color:#64748B;margin-top:2px;"><%= log.created_at %></div>
+                  </div>
                 </div>
-                <div class="stat-icon">📚</div>
+              <% }) %>
             </div>
-            <div class="personal-card stat-card pink-glow">
-                <div>
-                    <div style="font-size: 0.85rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Books Read</div>
-                    <div style="font-size: 2rem; font-weight: 800; margin-top: 5px;"><%= books_read %></div>
-                </div>
-                <div class="stat-icon">✅</div>
+          <% } else { %>
+            <div style="text-align:center;padding:1rem 0;">
+              <img src="/static/assets/illustrations/personal/activity-timeline.svg" alt="Activity timeline" style="width:76px;height:76px;">
+              <p style="font-size:0.82rem;color:#64748B;margin:0.4rem 0 0;">No activities logged yet.</p>
             </div>
-            <div class="personal-card stat-card blue-glow">
-                <div>
-                    <div style="font-size: 0.85rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Currently Reading</div>
-                    <div style="font-size: 2rem; font-weight: 800; margin-top: 5px;"><%= books_reading %></div>
-                </div>
-                <div class="stat-icon">📖</div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: My Bookshelf & Reading Insights -->
+    <div id="pl-panel-bookshelf" class="pl-tab-panel" style="display:none;">
+      <div class="pl-grid-2">
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">Bookshelf &amp; AI Cover Scanner</h3>
+            <a href="/personal/books" style="font-size:0.8rem;font-weight:700;color:#4361EE;text-decoration:none;">Open Full Shelf</a>
+          </div>
+          <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;">
+            <img src="/static/assets/illustrations/personal/cover-scanner.svg" alt="AI Cover Scanner" style="width:96px;height:96px;flex-shrink:0;">
+            <div style="flex:1;min-width:200px;">
+              <p style="font-size:0.88rem;color:#475569;margin:0 0 0.85rem;">You have <strong><%= total_books || 0 %></strong> books cataloged, with <strong><%= books_reading || 0 %></strong> currently in progress and <strong><%= wishlist_count || 0 %></strong> on your wishlist.</p>
+              <div style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                <a href="/personal/books/add" style="background:#4361EE;color:#fff;text-decoration:none;padding:0.5rem 1rem;border-radius:10px;font-size:0.82rem;font-weight:700;">Add Book</a>
+                <a href="/personal/scan" style="background:#EEF2FF;color:#4361EE;text-decoration:none;padding:0.5rem 1rem;border-radius:10px;font-size:0.82rem;font-weight:700;">Scan Cover</a>
+                <a href="/personal/elibrary" style="background:#F8FAFC;border:1px solid #CBD5E1;color:#0F172A;text-decoration:none;padding:0.5rem 1rem;border-radius:10px;font-size:0.82rem;font-weight:700;">E-Library Vault</a>
+              </div>
             </div>
-            <div class="personal-card stat-card purple-glow" style="border-color: rgba(16, 185, 129, 0.2);">
-                <div>
-                    <div style="font-size: 0.85rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Wishlist</div>
-                    <div style="font-size: 2rem; font-weight: 800; margin-top: 5px;"><%= wishlist_count %></div>
-                </div>
-                <div class="stat-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.15);">✨</div>
-            </div>
+          </div>
         </div>
 
-        <h2 style="font-size: 1.3rem; margin-bottom: 1rem; color: #ffffff;">Quick Actions</h2>
-        <div class="actions-container">
-            <a href="/personal/books/add" class="action-btn"><span>➕</span> Add Book</a>
-            <a href="/personal/scan" class="action-btn"><span>📷</span> Scan Cover</a>
-            <a href="/personal/reading" class="action-btn"><span>⏱️</span> Reading Progress</a>
-            <a href="/personal/borrowing" class="action-btn"><span>🤝</span> Lend Book</a>
-            <a href="/personal/libraries" class="action-btn"><span>📂</span> Collections</a>
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">Reading Performance</h3>
+            <a href="/personal/reading" style="font-size:0.8rem;font-weight:700;color:#4361EE;text-decoration:none;">Update Progress</a>
+          </div>
+          <div class="pl-insights-row">
+            <div class="pl-insight-box">
+              <div class="pl-insight-val" style="color:#10B981;"><%= books_read || 0 %></div>
+              <div class="pl-insight-lbl">Completed</div>
+            </div>
+            <div class="pl-insight-box">
+              <div class="pl-insight-val" style="color:#4361EE;"><%= completion_rate || 0 %>%</div>
+              <div class="pl-insight-lbl">Completion Rate</div>
+            </div>
+            <div class="pl-insight-box">
+              <div class="pl-insight-val" style="color:#7C3AED;"><%= pages_read || 0 %></div>
+              <div class="pl-insight-lbl">Pages Read</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Lending, Favorites & Activity -->
+    <div id="pl-panel-lending" class="pl-tab-panel" style="display:none;">
+      <div class="pl-grid-2">
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">Lending &amp; Overdue Loans</h3>
+            <a href="/personal/borrowing" style="font-size:0.8rem;font-weight:700;color:#4361EE;text-decoration:none;">Manage Lending</a>
+          </div>
+          <% if (overdue_loans && overdue_loans.length > 0) { %>
+            <div style="display:flex;flex-direction:column;gap:0.6rem;">
+              <% overdue_loans.forEach(function(loan) { %>
+                <div style="display:flex;align-items:center;justify-content:space-between;background:#FFF1F2;border:1px solid #FECDD3;border-radius:12px;padding:0.75rem 0.9rem;">
+                  <div>
+                    <div style="font-size:0.88rem;font-weight:700;color:#0F172A;"><%= loan.title %></div>
+                    <div style="font-size:0.75rem;color:#BE123C;">Borrower: <%= loan.borrower_name || 'Friend' %> — Due <%= loan.expected_return_date %></div>
+                  </div>
+                  <a href="/personal/borrowing" style="font-size:0.75rem;font-weight:700;color:#BE123C;text-decoration:none;">Review</a>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div style="display:flex;align-items:center;gap:1rem;">
+              <img src="/static/assets/illustrations/personal/lending-calendar.svg" alt="Lending calendar" style="width:84px;height:84px;flex-shrink:0;">
+              <div>
+                <div style="font-size:0.92rem;font-weight:700;color:#0F172A;">No overdue loans</div>
+                <p style="font-size:0.82rem;color:#64748B;margin:0.25rem 0 0.65rem;">All lent books are on schedule. Record a new loan anytime.</p>
+                <a href="/personal/borrowing" style="background:#4361EE;color:#fff;text-decoration:none;padding:0.45rem 0.9rem;border-radius:8px;font-size:0.78rem;font-weight:700;">Open Lending Log</a>
+              </div>
+            </div>
+          <% } %>
         </div>
 
-        <div class="dashboard-panels">
-            <div style="display: flex; flex-direction: column; gap: 30px;">
-                <div class="personal-card">
-                    <h3 style="margin-top: 0; font-size: 1.2rem; color: #ffffff;">Reading Tracker Insights</h3>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin-top: 1.5rem;">
-                        <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); padding: 1.2rem; border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.75rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Read This Month</div>
-                            <div style="font-size: 1.8rem; font-weight: 800; color: #ec4899; margin-top: 5px;"><%= read_this_month %></div>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); padding: 1.2rem; border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.75rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Completion Rate</div>
-                            <div style="font-size: 1.8rem; font-weight: 800; color: #3b82f6; margin-top: 5px;"><%= completion_rate %>%</div>
-                        </div>
-                        <div style="background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); padding: 1.2rem; border-radius: 12px; text-align: center;">
-                            <div style="font-size: 0.75rem; color: #9ca3af; font-weight: 600; text-transform: uppercase;">Total Pages Read</div>
-                            <div style="font-size: 1.8rem; font-weight: 800; color: #8b5cf6; margin-top: 5px;"><%= pages_read %></div>
-                        </div>
-                    </div>
+        <div class="pl-card">
+          <div class="pl-card-hdr">
+            <h3 class="pl-card-title">Full Activity Log</h3>
+          </div>
+          <% if (activity_logs && activity_logs.length > 0) { %>
+            <div class="pl-timeline">
+              <% activity_logs.forEach(function(log) { %>
+                <div class="pl-tl-item">
+                  <div class="pl-tl-dot">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                  </div>
+                  <div>
+                    <div style="font-size:0.84rem;font-weight:600;color:#0F172A;"><%= log.action %></div>
+                    <div style="font-size:0.72rem;color:#64748B;"><%= log.created_at %></div>
+                  </div>
                 </div>
-
-                <div class="personal-card">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <h3 style="margin: 0; font-size: 1.2rem; color: #ffffff;">Favorites Collection</h3>
-                        <a href="/personal/favorites" style="color: #8b5cf6; text-decoration: none; font-size: 0.85rem; font-weight: 600;">View All</a>
-                    </div>
-                    <% if (favorites && favorites.length > 0) { %>
-                    <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 1.5rem;">
-                        <% favorites.slice(0, 5).forEach(function(fav) { %>
-                        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); padding: 10px 16px; border-radius: 12px;">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <span style="font-size: 1.2rem;">⭐</span>
-                                <div>
-                                    <strong style="color: white; font-size: 0.9rem;"><%= fav.item_value %></strong>
-                                    <div style="font-size: 0.7rem; color: #9ca3af; text-transform: uppercase;"><%= fav.item_type %></div>
-                                </div>
-                            </div>
-                        </div>
-                        <% }) %>
-                    </div>
-                    <% } else { %>
-                    <p style="color: #9ca3af; font-size: 0.9rem; text-align: center; margin-top: 1.5rem;">No favorites saved yet. Star books, authors, or genres to see them here.</p>
-                    <% } %>
-                </div>
+              <% }) %>
             </div>
-
-            <div style="display: flex; flex-direction: column; gap: 30px;">
-                <div class="streak-counter">
-                    <div style="font-size: 0.85rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; opacity: 0.9;">Reading Streak</div>
-                    <div class="streak-num" style="margin: 10px 0;">🔥 <%= streak %></div>
-                    <div style="font-size: 0.85rem; opacity: 0.9;">Consecutive active days</div>
-                </div>
-
-                <div class="personal-card" style="flex: 1;">
-                    <h3 style="margin-top: 0; font-size: 1.2rem; color: #ffffff;">Recent Activity</h3>
-                    <% if (activity_logs && activity_logs.length > 0) { %>
-                    <div class="activity-timeline">
-                        <% activity_logs.forEach(function(log) { %>
-                        <div class="activity-item">
-                            <div class="activity-badge">📝</div>
-                            <div class="activity-details">
-                                <div style="font-size: 0.85rem; font-weight: 600; color: #ffffff;"><%= log.action %></div>
-                                <div class="activity-time"><%= log.created_at %></div>
-                            </div>
-                        </div>
-                        <% }) %>
-                    </div>
-                    <% } else { %>
-                    <p style="color: #9ca3af; font-size: 0.9rem; text-align: center; margin-top: 1.5rem;">No activities logged yet.</p>
-                    <% } %>
-                </div>
-            </div>
+          <% } else { %>
+            <p style="font-size:0.84rem;color:#64748B;">No activities logged yet.</p>
+          <% } %>
         </div>
-    </main>
+      </div>
+    </div>
+
+    <!-- Friendly Plan Upgrade Modal for Advanced Features -->
+    <div id="planUpgradeModal" style="display:none; position:fixed; inset:0; z-index:9995; background:rgba(15,23,42,0.55); backdrop-filter:blur(2px); align-items:center; justify-content:center; padding:1rem;">
+      <div style="width:100%; max-width:430px; background:#FFFFFF; border-radius:18px; padding:1.5rem; box-shadow:0 24px 48px rgba(15,23,42,0.22); border:1px solid #E2E8F0;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem;">
+          <span style="background:#FEF3C7; color:#92400E; font-size:0.75rem; font-weight:800; padding:0.25rem 0.7rem; border-radius:9999px;">Advanced Plan Utility</span>
+          <button type="button" onclick="document.getElementById('planUpgradeModal').style.display='none'" style="background:none; border:none; color:#64748B; font-size:0.9rem; font-weight:700; cursor:pointer;">Close</button>
+        </div>
+        <h3 id="upgFeatureTitle" style="margin:0 0 0.45rem; font-size:1.2rem; font-weight:800; color:#0F172A;">AI Cover Scanner</h3>
+        <p id="upgFeatureDesc" style="margin:0 0 1rem; font-size:0.9rem; color:#475569; line-height:1.5;"></p>
+        <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:10px; padding:0.75rem 0.9rem; font-size:0.82rem; color:#334155; margin-bottom:1.15rem;">
+          You are currently on the <strong>Free Plan</strong>. Upgrade to <strong>Basic</strong> or <strong>Pro</strong> to unlock this utility and higher book limits.
+        </div>
+        <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+          <a href="/personal/settings" style="flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; background:#4361EE; color:#FFFFFF; text-decoration:none; border-radius:10px; font-weight:700; font-size:0.9rem; padding:0.5rem 1rem;">Upgrade Plan</a>
+          <button type="button" onclick="document.getElementById('planUpgradeModal').style.display='none'" style="min-height:44px; padding:0.5rem 1rem; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-weight:600; cursor:pointer;">Stay on Free</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="pl-mobile-bottom" aria-label="Mobile navigation">
+    <a href="/personal/dashboard" class="pl-mb-link active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="/personal/books" class="pl-mb-link">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Books</span>
+    </a>
+    <a href="/personal/books/add" class="pl-mb-add" aria-label="Add Book">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </a>
+    <a href="/personal/wishlist" class="pl-mb-link">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Wishlist</span>
+    </a>
+    <a href="/personal/settings" class="pl-mb-link">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"/></svg>
+      <span>Settings</span>
+    </a>
+  </nav>
 </div>
+
+<script>
+  function togglePlSidebar(open) {
+    const sb = document.getElementById('plSidebar');
+    const bd = document.getElementById('plBackdrop');
+    if (sb) sb.classList.toggle('open', open);
+    if (bd) bd.classList.toggle('open', open);
+  }
+  function switchPlTab(tabId, btn) {
+    document.querySelectorAll('.pl-tab-panel').forEach(p => { p.style.display = 'none'; });
+    document.querySelectorAll('.pl-tab-btn').forEach(b => b.classList.remove('active'));
+    const target = document.getElementById('pl-panel-' + tabId);
+    if (target) target.style.display = 'block';
+    if (btn) btn.classList.add('active');
+  }
+  const QA_HINTS = {
+    add: { title: 'Add Book', desc: 'Manually add any physical book or upload a digital PDF/eBook to your personal library.', example: 'Example: Enter "Atomic Habits" by James Clear, add ISBN or shelf tag, and save.', href: '/personal/books/add', cta: 'Open Add Book' },
+    scan: { title: 'Scan Cover', desc: 'Take or upload a photo of a book cover or barcode. Librika AI reads title, author, and details automatically.', example: 'Example: Snap a photo of any book cover to add it in seconds.', href: '/personal/scan', cta: 'Open Cover Scanner' },
+    reading: { title: 'Reading Progress', desc: 'Track which books you are currently reading, update pages read, and build your monthly reading stats.', example: 'Example: Log "Page 85 of 320" today to update your Completion Rate.', href: '/personal/reading', cta: 'Open Reading Tracker' },
+    lend: { title: 'Lend Book', desc: 'Keep a record of physical books you lend to friends, classmates, or family along with expected return dates.', example: 'Example: Record "Lent Clean Code to Priya — Return by 20 Dec".', href: '/personal/borrowing', cta: 'Open Lending Log' },
+    collections: { title: 'Collections', desc: 'Create multiple custom bookshelves or topic-based collections to keep your books neatly grouped.', example: 'Example: Separate "Home Study Shelf", "Novels", and "Kids Books".', href: '/personal/libraries', cta: 'Open Collections' }
+  };
+  function showSingleHint(key, btn) {
+    const info = QA_HINTS[key];
+    if (!info) return;
+    document.getElementById('qaAllHintsCard').style.display = 'none';
+    document.querySelectorAll('.qa-info-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('qaHintTitle').textContent = info.title;
+    document.getElementById('qaHintDesc').textContent = info.desc;
+    document.getElementById('qaHintExample').textContent = info.example;
+    const cta = document.getElementById('qaHintCta');
+    cta.href = info.href;
+    cta.textContent = info.cta;
+    document.getElementById('qaSingleHintCard').style.display = 'block';
+  }
+  function toggleQuickActionHints() {
+    document.getElementById('qaSingleHintCard').style.display = 'none';
+    document.querySelectorAll('.qa-info-btn').forEach(b => b.classList.remove('active'));
+    const panel = document.getElementById('qaAllHintsCard');
+    const open = panel.style.display === 'block';
+    panel.style.display = open ? 'none' : 'block';
+    document.getElementById('toggleHintsLabel').textContent = open ? 'What do these do?' : 'Hide Guide';
+  }
+  function openUpgradeModal(featureName, featureDesc) {
+    const modal = document.getElementById('planUpgradeModal');
+    if (!modal) return;
+    document.getElementById('upgFeatureTitle').textContent = featureName || 'Advanced Plan Feature';
+    document.getElementById('upgFeatureDesc').textContent = featureDesc || 'This utility is included in our Basic & Pro plans.';
+    modal.style.display = 'flex';
+  }
+  window.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('upgrade') === 'scan') {
+      openUpgradeModal('AI Cover Scanner', 'Snap or upload a photo of any book cover or ISBN barcode—Librika AI reads title, author & metadata automatically.');
+    }
+  });
+</script>
+<%- include('partials/dashboard_tour', { tourRole: 'personal' }) %>
 <%- include('layouts/footer') %>
