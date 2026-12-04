@@ -1710,7 +1710,7 @@ router.post('/api/circulation/return', adminOnly, requirePermission('circulation
   if (!hasPerm(req, 'circulation.return')) {
     return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to return books (requires circulation.return).' });
   }
-  const { transaction_id, barcode } = req.body;
+  const { transaction_id, barcode, member_id, book_id } = req.body;
   const sCode = req.session.school_code || 'DEMO01';
   const librarianId = req.session.user_id || 0;
 
@@ -1738,8 +1738,30 @@ router.post('/api/circulation/return', adminOnly, requirePermission('circulation
         JOIN users u ON t.user_id = u.id
         WHERE (t.barcode = $1 OR b.barcode_id = $1 OR b.isbn = $1) AND t.return_date IS NULL
           AND LOWER(COALESCE(t.school_code, $2)) = LOWER($2)
-        ORDER BY t.id ASC LIMIT 1
+        ORDER BY t.id DESC LIMIT 1
       `, [cleanB, sCode]);
+      loan = lRes.rows && lRes.rows[0];
+    } else if (member_id && book_id) {
+      const lRes = await db.query(`
+        SELECT t.*, b.title as book_title, b.id as b_id, b.total_copies, u.name as user_name
+        FROM transactions t
+        JOIN books b ON t.book_id = b.id
+        JOIN users u ON t.user_id = u.id
+        WHERE t.user_id = $1 AND t.book_id = $2 AND t.return_date IS NULL
+          AND LOWER(COALESCE(t.school_code, $3)) = LOWER($3)
+        ORDER BY t.id DESC LIMIT 1
+      `, [member_id, book_id, sCode]);
+      loan = lRes.rows && lRes.rows[0];
+    } else if (book_id) {
+      const lRes = await db.query(`
+        SELECT t.*, b.title as book_title, b.id as b_id, b.total_copies, u.name as user_name
+        FROM transactions t
+        JOIN books b ON t.book_id = b.id
+        JOIN users u ON t.user_id = u.id
+        WHERE t.book_id = $1 AND t.return_date IS NULL
+          AND LOWER(COALESCE(t.school_code, $2)) = LOWER($2)
+        ORDER BY t.id DESC LIMIT 1
+      `, [book_id, sCode]);
       loan = lRes.rows && lRes.rows[0];
     }
 
@@ -1756,8 +1778,10 @@ router.post('/api/circulation/return', adminOnly, requirePermission('circulation
     await db.query(`
       UPDATE transactions
       SET return_date = $1, fine = $2, status = $3, late_days = $4
-      WHERE id = $5
-    `, [retDate, fineData.fine, returnStatus, lateDays, loan.id]);
+      WHERE id = $5`, [retDate, fineData.fine || 0, returnStatus, lateDays, loan.id]);
+    if (!isLate && loan.user_id) {
+      await db.query('UPDATE users SET overall_reader_score = COALESCE(overall_reader_score, 0) + 20 WHERE id = $1', [loan.user_id]).catch(() => {});
+    }
 
     // 1b. Update offline_book_readings and unlock quiz
     const nowTimestamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
@@ -3909,6 +3933,77 @@ router.post('/api/books/:id/edit', adminOnly, requirePermission('books.edit'), a
   } catch (err) {
     console.error('Error editing book:', err);
     res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Fast Add Copy endpoint (used by Smart Duplicate Book Scan Modal)
+router.post('/api/books/:id/add-copy', adminOnly, requirePermission('books.edit'), async (req, res) => {
+  const { id } = req.params;
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const bRes = await db.query(
+      'SELECT * FROM books WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = \'GLOBAL\' OR school_code IS NULL OR school_code = \'\')',
+      [id, sCode]
+    );
+    const book = bRes.rows && bRes.rows[0];
+    if (!book) return res.status(404).json({ success: false, error: 'Book not found' });
+
+    const newTotal = (Number(book.total_copies) || 1) + 1;
+    const newAvail = (Number(book.available_copies) || 0) + 1;
+    await db.query('UPDATE books SET total_copies = $1, available_copies = $2 WHERE id = $3', [newTotal, newAvail, book.id]);
+
+    const copyBarcode = `CP-${book.id}-${Date.now().toString().slice(-5)}`;
+    await db.query(
+      `INSERT INTO book_copies (book_id, school_code, barcode, status, book_condition, created_at)
+       VALUES ($1, $2, $3, 'AVAILABLE', 'GOOD', CURRENT_TIMESTAMP)`,
+      [book.id, sCode, copyBarcode]
+    ).catch(() => {});
+
+    return res.json({ success: true, total_copies: newTotal, available_copies: newAvail, copy_barcode: copyBarcode });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Fast Book Lookup by Barcode / ISBN / ID for Unified Circulation
+router.get('/api/books/find-by-code', adminOnly, async (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const sCode = req.session.school_code || 'DEMO01';
+  if (!q) return res.status(400).json({ status: 'error', message: 'Code required' });
+  try {
+    const numId = /^\d+$/.test(q) ? Number(q) : -1;
+    const bRes = await db.query(
+      `SELECT id, title, author, isbn, barcode_id, cover_url, total_copies, available_copies
+       FROM books
+       WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+         AND (isbn = $2 OR barcode_id = $2 OR id = $3 OR LOWER(title) LIKE $4)
+       ORDER BY id DESC LIMIT 1`,
+      [sCode, q, numId, `%${q.toLowerCase()}%`]
+    );
+    const book = bRes.rows && bRes.rows[0];
+    if (!book) return res.status(404).json({ status: 'error', message: 'No book found for "' + q + '"' });
+    return res.json({ status: 'success', book });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Book lookup failed' });
+  }
+});
+
+// Face Recognition Candidate Feed for Instant Student Lookup
+router.get('/api/circulation/face-candidates', adminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const r = await db.query(
+      `SELECT id, name, role, admission_no, class, profile_picture, avatar_id, digital_pass_token
+       FROM users
+       WHERE LOWER(COALESCE(school_code, $1)) = LOWER($1)
+         AND role IN ('student', 'parent')
+         AND profile_picture IS NOT NULL AND profile_picture != ''
+       ORDER BY id DESC LIMIT 60`,
+      [sCode]
+    ).catch(() => ({ rows: [] }));
+    return res.json({ status: 'success', candidates: r.rows || [] });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to load face candidates' });
   }
 });
 

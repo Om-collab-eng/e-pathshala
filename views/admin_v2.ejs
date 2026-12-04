@@ -2029,45 +2029,18 @@
 
           <!-- Circulation Tab 1: Rapid Issue Desk -->
           <div id="circ-pane-issue" class="lp-tab-pane active">
-            <!-- Verify Member ID Card / Badge # -->
-            <div class="lp-card" style="margin-bottom:1rem;padding:1rem 1.25rem;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
-                <strong style="font-size:0.92rem;color:#0F172A;">Verify Member ID Card / Badge #</strong>
-                <span style="font-size:0.76rem;color:#64748B;">Scan QR token or enter Admission / Employee / Badge #</span>
+            <!-- Shared Compact Camera Preview (Hidden until QR / Face / Barcode scan starts) -->
+            <div id="ucCameraWrap" style="display:none;margin-bottom:14px;background:#0F172A;border-radius:14px;padding:0.85rem;color:#FFFFFF;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
+                <span id="ucCameraLabel" style="font-size:0.82rem;font-weight:700;">Camera Ready</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;background:#10B981;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.76rem;font-weight:700;cursor:pointer;">Match Face Now</button>
+                  <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.76rem;font-weight:700;cursor:pointer;">Close</button>
+                </div>
               </div>
-              <form onsubmit="v2LookupMemberPass(event)" style="display:flex;gap:0.6rem;flex-wrap:wrap;">
-                <input id="v2IdLookupInput" type="text" class="lp-input" style="flex:1;min-width:200px;" placeholder="e.g. STD-0013, LIB-0192, ADM-0193, or User ID..." required>
-                <button type="submit" class="v2-btn-primary">Verify ID Pass</button>
-              </form>
-              <div id="v2IdLookupResult" style="margin-top:0.75rem;display:none;"></div>
+              <video id="ucVideo" autoplay playsinline muted style="width:100%;max-height:220px;border-radius:8px;object-fit:cover;background:#020617;"></video>
+              <canvas id="ucCanvas" style="display:none;"></canvas>
             </div>
-            <script>
-              async function v2LookupMemberPass(e) {
-                e.preventDefault();
-                const q = document.getElementById('v2IdLookupInput').value.trim();
-                const box = document.getElementById('v2IdLookupResult');
-                if (!q || !box) return;
-                box.style.display = 'block';
-                box.innerHTML = '<div style="font-size:0.82rem;color:#64748B;">Checking ID pass...</div>';
-                try {
-                  const res = await fetch('/api/id-card/lookup/' + encodeURIComponent(q));
-                  const data = await res.json();
-                  if (data.status === 'success' && data.member) {
-                    const m = data.member;
-                    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:0.75rem 1rem;">' +
-                      '<div style="display:flex;align-items:center;gap:10px;">' +
-                      '<img src="' + m.avatar_url + '" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid #CBD5E1;background:#fff;">' +
-                      '<div><div style="font-weight:800;color:#0F172A;">' + m.name + ' <span style="font-size:0.74rem;color:#059669;">(' + (m.active ? 'VERIFIED ACTIVE' : 'SUSPENDED') + ')</span></div>' +
-                      '<div style="font-size:0.76rem;color:#475569;">Badge # ' + m.badge_number + ' · ' + m.role_label + ' · Active Loans: ' + m.active_loans + '</div></div></div>' +
-                      '<a href="/id-verify/' + encodeURIComponent(m.pass_token) + '" target="_blank" class="btn-secondary" style="padding:5px 10px;font-size:0.76rem;text-decoration:none;">Open Pass</a></div>';
-                  } else {
-                    box.innerHTML = '<div style="background:#FFF1F2;border:1px solid #FECDD3;border-radius:10px;padding:0.65rem 0.9rem;color:#BE123C;font-size:0.82rem;font-weight:600;">' + (data.message || 'Member not found') + '</div>';
-                  }
-                } catch (err) {
-                  box.innerHTML = '<div style="color:#BE123C;font-size:0.82rem;">Lookup failed.</div>';
-                }
-              }
-            </script>
             <div class="v2-circ-grid">
               
               <!-- Left: Issue Book to Member -->
@@ -2090,9 +2063,11 @@
                     <span style="font-size:0.72rem;font-weight:600;color:#64748B;">Name, ID, admission no or class</span>
                   </label>
                   <div class="lp-search-box-wrapper">
-                    <div style="display:flex;gap:8px;">
-                      <input type="text" id="circMemberInput" class="lp-scanner-input" placeholder="Search member by Name, Admission No, Roll, Class, Section..." autocomplete="off" oninput="handleMemberSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchMembersForIssue()">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <input type="text" id="circMemberInput" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Search member by Name, Admission No, Roll, Class, Section..." autocomplete="off" oninput="handleMemberSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchMembersForIssue()">
                       <button class="v2-btn-primary" type="button" onclick="searchMembersForIssue()">Find</button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('qr', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Scan QR</button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('face', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Face Scan</button>
                     </div>
                     <div id="circMemberDropdown" class="lp-search-dropdown"></div>
                   </div>
@@ -2109,12 +2084,13 @@
                     <span style="font-size:0.72rem;font-weight:600;color:#64748B;">Title, barcode, ISBN or author</span>
                   </label>
                   <div class="lp-search-box-wrapper">
-                    <div style="display:flex;gap:8px;">
-                      <input type="text" id="circBookInput" class="lp-scanner-input" placeholder="Search by Book Title, Barcode, ISBN, Author..." autocomplete="off" oninput="handleBookSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchBooksForIssue()">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <input type="text" id="circBookInput" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Search by Book Title, Barcode, ISBN, Author..." autocomplete="off" oninput="handleBookSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchBooksForIssue()">
                       <button class="v2-btn-primary" type="button" onclick="searchBooksForIssue()" style="display:inline-flex;align-items:center;gap:5px;">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
-                        <span>Scan</span>
+                        <span>Find</span>
                       </button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('book', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Cam Scan</button>
                     </div>
                     <div id="circBookDropdown" class="lp-search-dropdown"></div>
                   </div>
@@ -2325,9 +2301,11 @@
                     <span style="font-size:0.72rem;color:#64748B;">Name, admission no, roll, class, phone</span>
                   </label>
                   <div class="lp-search-box-wrapper">
-                    <div style="display:flex;gap:8px;">
-                      <input type="text" id="circReturnMemberInput" class="lp-scanner-input" placeholder="Search member by Name, Admission No, Roll, Class, Section, Phone..." autocomplete="off" oninput="handleReturnMemberSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchMembersForReturn()">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                      <input type="text" id="circReturnMemberInput" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Search member by Name, Admission No, Roll, Class, Section, Phone..." autocomplete="off" oninput="handleReturnMemberSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchMembersForReturn()">
                       <button class="v2-btn-primary" type="button" onclick="searchMembersForReturn()">Find Member</button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('qr', 'return')" style="font-size:0.75rem;padding:6px 10px;">Scan QR</button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('face', 'return')" style="font-size:0.75rem;padding:6px 10px;">Face Scan</button>
                     </div>
                     <div id="circReturnMemberDropdown" class="lp-search-dropdown"></div>
                   </div>
@@ -11990,6 +11968,9 @@
     }
 
     function populateSmartBookForm(data) {
+      if (data && data.duplicateBook && typeof openDuplicateBookModal === 'function') {
+        openDuplicateBookModal(data.duplicateBook);
+      }
       const b = data.book || {};
       const bookId = data.bookId || b.book_id || '';
 
@@ -13966,6 +13947,191 @@
     });
   </script>
   <script src="/js/smart-hints.js" defer></script>
+
+  <!-- Smart Duplicate Book Scan Pop-up Modal -->
+  <div id="duplicateBookModal" style="display:none;position:fixed;inset:0;z-index:10010;background:rgba(15,23,42,0.58);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:#FFFFFF;border-radius:20px;padding:1.5rem;max-width:480px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.24);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+        <span style="background:#EEF2FF;color:#4361EE;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:999px;">DUPLICATE SCAN DETECTED</span>
+        <button type="button" onclick="document.getElementById('duplicateBookModal').style.display='none'" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">Close</button>
+      </div>
+      <h3 style="margin:0 0 0.35rem;font-size:1.15rem;font-weight:800;color:#0F172A;">Book already exists in the library. What would you like to do?</h3>
+      <div id="dupBookSummary" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:0.85rem;margin:0.85rem 0 1.15rem;"></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.65rem;">
+        <button type="button" onclick="dupActionDelete()" style="padding:0.65rem;border-radius:10px;border:1px solid #FECDD3;background:#FFF1F2;color:#BE123C;font-weight:800;cursor:pointer;">Delete</button>
+        <button type="button" onclick="dupActionAddCopy()" style="padding:0.65rem;border-radius:10px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;font-weight:800;cursor:pointer;">Add a Copy</button>
+        <button type="button" onclick="dupActionGoCirc('issue')" style="padding:0.65rem;border-radius:10px;border:none;background:#4361EE;color:#FFFFFF;font-weight:800;cursor:pointer;">Issue</button>
+        <button type="button" onclick="dupActionGoCirc('return')" style="padding:0.65rem;border-radius:10px;border:none;background:#7C3AED;color:#FFFFFF;font-weight:800;cursor:pointer;">Return</button>
+      </div>
+      <div id="dupActionStatus" style="margin-top:0.75rem;font-size:0.8rem;font-weight:700;display:none;"></div>
+    </div>
+  </div>
+
+  <script>
+    // ── Smart Duplicate Book Scan Pop-up Logic ─────────────────────────
+    let _currentDupBook = null;
+    function openDuplicateBookModal(book) {
+      if (!book || !book.id) return;
+      _currentDupBook = book;
+      const box = document.getElementById('dupBookSummary');
+      const st = document.getElementById('dupActionStatus');
+      if (st) st.style.display = 'none';
+      if (box) {
+        box.innerHTML = '<div style="font-weight:800;color:#0F172A;font-size:0.95rem;">' + (book.title || 'Untitled') + '</div>' +
+          '<div style="font-size:0.8rem;color:#475569;margin-top:2px;">Author: ' + (book.author || 'Unknown') + (book.isbn ? ' · ISBN: ' + book.isbn : '') + '</div>' +
+          '<div style="font-size:0.78rem;color:#4361EE;font-weight:700;margin-top:4px;">Inventory: ' + (book.available_copies ?? book.total_copies ?? 1) + ' available / ' + (book.total_copies ?? 1) + ' total copies</div>';
+      }
+      document.getElementById('duplicateBookModal').style.display = 'flex';
+    }
+
+    async function dupActionDelete() {
+      if (!_currentDupBook) return;
+      if (!confirm('Delete "' + _currentDupBook.title + '" from the library catalog?')) return;
+      const res = await fetch('/admin/api/books/' + _currentDupBook.id + '/delete', { method: 'POST', headers: { 'Accept': 'application/json' } });
+      const data = await res.json().catch(() => ({}));
+      const st = document.getElementById('dupActionStatus');
+      if (st) { st.style.display = 'block'; st.style.color = data.success ? '#047857' : '#BE123C'; st.textContent = data.success ? 'Book deleted from catalog.' : (data.error || 'Delete failed'); }
+      if (data.success) setTimeout(() => location.reload(), 700);
+    }
+
+    async function dupActionAddCopy() {
+      if (!_currentDupBook) return;
+      const res = await fetch('/admin/api/books/' + _currentDupBook.id + '/add-copy', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+      const data = await res.json().catch(() => ({}));
+      const st = document.getElementById('dupActionStatus');
+      if (data.success) {
+        _currentDupBook.total_copies = data.total_copies;
+        _currentDupBook.available_copies = data.available_copies;
+        openDuplicateBookModal(_currentDupBook);
+        if (st) { st.style.display = 'block'; st.style.color = '#047857'; st.textContent = 'Added 1 copy! Total copies: ' + data.total_copies + ' (' + data.copy_barcode + ')'; }
+      } else if (st) {
+        st.style.display = 'block'; st.style.color = '#BE123C'; st.textContent = data.error || 'Failed to add copy';
+      }
+    }
+
+    function dupActionGoCirc(mode) {
+      if (!_currentDupBook) return;
+      const bk = _currentDupBook;
+      document.getElementById('duplicateBookModal').style.display = 'none';
+      if (typeof closeModal === 'function') closeModal('addBookModal');
+      if (typeof navigateToModule === 'function') navigateToModule('circulation');
+      if (mode === 'return') {
+        if (typeof switchCirculationTab === 'function') switchCirculationTab('return', document.getElementById('circ-tab-btn-return'));
+        const retBarcode = document.getElementById('circReturnBarcodeInput') || document.getElementById('returnBarcodeInput');
+        if (retBarcode) { retBarcode.value = bk.isbn || bk.barcode_id || bk.title || ''; retBarcode.focus(); }
+      } else {
+        if (typeof switchCirculationTab === 'function') switchCirculationTab('issue', document.getElementById('circ-tab-btn-issue'));
+        const bi = document.getElementById('circBookInput');
+        if (bi) {
+          bi.value = bk.isbn || bk.title || '';
+          if (typeof searchBooksForIssue === 'function') searchBooksForIssue();
+        }
+      }
+    }
+
+    // ── Camera QR, Face Scan & Barcode Integration for Existing Issue & Return ──
+    let _ucStream = null;
+    let _ucScanTimer = null;
+    let _ucTargetMode = 'issue';
+
+    function ucApplyStudentQuery(raw, targetMode) {
+      const clean = raw.includes('/id-verify/') ? raw.split('/id-verify/').pop().split(/[?#]/)[0] : raw;
+      if (targetMode === 'return') {
+        const inp = document.getElementById('circReturnMemberInput');
+        if (inp) { inp.value = clean; if (typeof searchMembersForReturn === 'function') searchMembersForReturn(); }
+      } else {
+        const inp = document.getElementById('circMemberInput');
+        if (inp) { inp.value = clean; if (typeof searchMembersForIssue === 'function') searchMembersForIssue(); }
+      }
+    }
+
+    async function ucStartCamera(kind, targetMode) {
+      ucStopCamera();
+      _ucTargetMode = targetMode || 'issue';
+      const wrap = document.getElementById('ucCameraWrap');
+      const video = document.getElementById('ucVideo');
+      const lbl = document.getElementById('ucCameraLabel');
+      const faceBtn = document.getElementById('ucFaceCaptureBtn');
+      if (!wrap || !video) return;
+      if (_ucTargetMode === 'return') {
+        const retPane = document.getElementById('circ-pane-return');
+        if (retPane && retPane.firstElementChild) retPane.firstElementChild.prepend(wrap);
+      } else {
+        const issPane = document.getElementById('circ-pane-issue');
+        if (issPane) issPane.prepend(wrap);
+      }
+      wrap.style.display = 'block';
+      faceBtn.style.display = kind === 'face' ? 'inline-block' : 'none';
+      lbl.textContent = kind === 'face' ? 'Align student face & click Match Face Now' : (kind === 'qr' ? 'Point camera at Student QR ID Card...' : 'Point camera at Book Barcode / ISBN...');
+      try {
+        _ucStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: kind === 'face' ? 'user' : 'environment' } });
+        video.srcObject = _ucStream;
+        if (kind !== 'face' && 'BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39'] });
+          _ucScanTimer = setInterval(async () => {
+            if (!video.videoWidth) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                const raw = codes[0].rawValue.trim();
+                ucStopCamera();
+                if (kind === 'qr') ucApplyStudentQuery(raw, _ucTargetMode);
+                else {
+                  const bi = document.getElementById('circBookInput');
+                  if (bi) { bi.value = raw; if (typeof searchBooksForIssue === 'function') searchBooksForIssue(); }
+                }
+              }
+            } catch (e) {}
+          }, 250);
+        }
+      } catch (err) {
+        lbl.textContent = 'Camera unavailable (' + err.message + '). Use search input below.';
+      }
+    }
+
+    function ucStopCamera() {
+      if (_ucScanTimer) { clearInterval(_ucScanTimer); _ucScanTimer = null; }
+      if (_ucStream) { _ucStream.getTracks().forEach(t => t.stop()); _ucStream = null; }
+      const wrap = document.getElementById('ucCameraWrap');
+      if (wrap) wrap.style.display = 'none';
+    }
+
+    async function ucCaptureFaceMatch() {
+      const video = document.getElementById('ucVideo');
+      const canvas = document.getElementById('ucCanvas');
+      if (!video || !video.videoWidth) return;
+      canvas.width = 32; canvas.height = 32;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, 32, 32);
+      const frame = ctx.getImageData(0, 0, 32, 32).data;
+      const res = await fetch('/admin/api/circulation/face-candidates');
+      const data = await res.json().catch(() => ({}));
+      const list = data.candidates || [];
+      if (!list.length) {
+        alert('No student profile photos found yet.');
+        ucStopCamera();
+        return;
+      }
+      let best = null, bestScore = Infinity;
+      for (const c of list) {
+        try {
+          const img = new Image(); img.crossOrigin = 'anonymous';
+          await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = c.profile_picture; });
+          const c2 = document.createElement('canvas'); c2.width = 32; c2.height = 32;
+          const x2 = c2.getContext('2d'); x2.drawImage(img, 0, 0, 32, 32);
+          const d2 = x2.getImageData(0, 0, 32, 32).data;
+          let diff = 0;
+          for (let i = 0; i < frame.length; i += 4) {
+            diff += Math.abs(frame[i] - d2[i]) + Math.abs(frame[i+1] - d2[i+1]) + Math.abs(frame[i+2] - d2[i+2]);
+          }
+          if (diff < bestScore) { bestScore = diff; best = c; }
+        } catch (e) {}
+      }
+      ucStopCamera();
+      if (best) ucApplyStudentQuery(best.admission_no || best.name || String(best.id), _ucTargetMode);
+      else alert('Could not match face. Try QR card or search.');
+    }
+  </script>
 
   <!-- School Admin Lanyard ID Card Modal -->
   <div id="adminIdCardModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">

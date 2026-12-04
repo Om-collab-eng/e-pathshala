@@ -921,6 +921,74 @@ router.post('/api/ai/chat', async (req, res) => {
   }
 });
 
+// Gamification: Equip Avatar Frame / Theme
+router.post('/api/gamification/equip', async (req, res) => {
+  const userId = req.session.user_id;
+  const { frame, theme } = req.body || {};
+  try {
+    await pool.query('ALTER TABLE users ADD COLUMN equipped_frame VARCHAR(64)').catch(() => {});
+    if (frame) {
+      await pool.query('UPDATE users SET equipped_frame = $1 WHERE id = $2', [String(frame).slice(0, 60), userId]).catch(() => {});
+      req.session.equipped_frame = String(frame).slice(0, 60);
+    }
+    return res.json({ status: 'success', equipped_frame: frame || req.session.equipped_frame || 'default' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to equip reward' });
+  }
+});
+
+// Knowledge Battlegrounds: Fetch 1v1 Quiz Battle Arena
+router.get('/api/battlegrounds', async (req, res) => {
+  const userId = req.session.user_id;
+  const sCode = req.session.school_code || 'DEMO';
+  try {
+    const uRes = await pool.query('SELECT id, name, overall_reader_score, class FROM users WHERE id = $1', [userId]);
+    const me = (uRes.rows && uRes.rows[0]) || { id: userId, name: 'Student', overall_reader_score: 0 };
+
+    const rivalRes = await pool.query(
+      `SELECT id, name, overall_reader_score, class FROM users WHERE role = 'student' AND id != $1 AND LOWER(COALESCE(school_code, $2)) = LOWER($2) ORDER BY RANDOM() LIMIT 1`,
+      [userId, sCode]
+    ).catch(() => ({ rows: [] }));
+    const rival = (rivalRes.rows && rivalRes.rows[0]) || { id: 0, name: 'Aarav (AI Challenger)', overall_reader_score: 180, class: 'Class 9' };
+
+    const questions = [
+      { id: 'q1', q: 'Who wrote "A Brief History of Time"?', options: ['Stephen Hawking', 'Carl Sagan', 'Isaac Newton', 'Albert Einstein'], ans: 0 },
+      { id: 'q2', q: 'In "The Alchemist", what is the young shepherd boy’s name?', options: ['Santiago', 'Paulo', 'Melchizedek', 'Alonso'], ans: 0 },
+      { id: 'q3', q: 'Which system is used by libraries to classify books by subject numbers (e.g., 500 = Science)?', options: ['Dewey Decimal System', 'ASCII Table', 'Periodic Index', 'ISBN-13 Checksum'], ans: 0 },
+      { id: 'q4', q: 'What does "ISBN" stand for on the back of a book?', options: ['International Standard Book Number', 'Internal School Book Name', 'Indexed Serial Book Note', 'International Series Barcode Network'], ans: 0 },
+      { id: 'q5', q: 'Who is the author of "Clean Code: A Handbook of Agile Software Craftsmanship"?', options: ['Robert C. Martin', 'James Clear', 'Yuval Noah Harari', 'Jane Austen'], ans: 0 }
+    ];
+
+    return res.json({ status: 'success', me, rival, questions });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to load battlegrounds' });
+  }
+});
+
+// Knowledge Battlegrounds: Submit 1v1 Battle & Award Bonus XP
+router.post('/api/battlegrounds/play', async (req, res) => {
+  const userId = req.session.user_id;
+  const { answers } = req.body || {};
+  const correctKey = [0, 0, 0, 0, 0];
+  let correctCount = 0;
+  if (Array.isArray(answers)) {
+    correctKey.forEach((ans, idx) => {
+      if (Number(answers[idx]) === ans) correctCount++;
+    });
+  }
+  const rivalScore = Math.floor(Math.random() * 3) + 2; // 2..4
+  const won = correctCount >= rivalScore;
+  const xpEarned = (correctCount * 15) + (won ? 25 : 5);
+  try {
+    await pool.query('UPDATE users SET overall_reader_score = COALESCE(overall_reader_score, 0) + $1 WHERE id = $2', [xpEarned, userId]);
+    const uRes = await pool.query('SELECT overall_reader_score FROM users WHERE id = $1', [userId]);
+    const newXp = (uRes.rows && uRes.rows[0] && uRes.rows[0].overall_reader_score) || xpEarned;
+    return res.json({ status: 'success', correctCount, total: 5, rivalScore, won, xpEarned, newXp });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Failed to record battle XP' });
+  }
+});
+
 module.exports = router;
 
 
