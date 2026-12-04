@@ -374,6 +374,7 @@
 <body class="lp-body">
 <%- include('partials/demo_banner') %>
 
+  <% const isLibrarianRole = (typeof session !== 'undefined' && session && String(session.role || '').toLowerCase().trim() === 'librarian'); %>
   <!-- Mobile Bottom Navigation Dock for Librika v2 -->
   <nav class="lp-mobile-bottom-dock" aria-label="Librika Mobile Navigation">
     <% if (hasPerm('dashboard.view')) { %>
@@ -394,7 +395,7 @@
       <span>Circulation</span>
     </button>
     <% } %>
-    <% if (hasPerm('members.view') || hasPerm('users.view')) { %>
+    <% if (!isLibrarianRole && (hasPerm('members.view') || hasPerm('users.view'))) { %>
     <button class="lp-dock-item <%= currentModule === 'members' ? 'active' : '' %>" id="lpdock-members" onclick="navigateToModule('members')">
       <span class="lp-dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
       <span>Members</span>
@@ -434,7 +435,7 @@
       <div class="v2-sidebar-brand-sub" style="padding:0 6px 10px;">LIBRARY MANAGEMENT</div>
 
       <!-- School Admin / School Selector Card -->
-      <div class="v2-school-card" onclick="navigateToModule('settings')" title="School Settings & Profile">
+      <div class="v2-school-card" <% if (!isLibrarianRole) { %>onclick="navigateToModule('settings')" title="School Settings & Profile"<% } else { %>title="Assigned School Library"<% } %>>
         <div class="v2-school-role">
           <span><%= (librarian && librarian.role) ? librarian.role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()) : 'School Admin' %></span>
           <span style="font-size:0.7rem;color:#64748B;">▾</span>
@@ -462,8 +463,8 @@
         </button>
         <% } %>
 
-        <!-- 3. Members -->
-        <% if (hasPerm('members.view') || hasPerm('users.view')) { %>
+        <!-- 3. Members (School Admin only — hidden for Librarian) -->
+        <% if (!isLibrarianRole && (hasPerm('members.view') || hasPerm('users.view'))) { %>
         <button class="lp-nav-item <%= currentModule === 'members' ? 'active' : '' %>" data-module="members" onclick="navigateToModule('members')">
           <span class="lp-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
           <span>Members</span>
@@ -538,8 +539,8 @@
           <span>Community Hub</span>
         </a>
 
-        <!-- Settings -->
-        <% if (hasPerm('settings.view') || hasPerm('school.settings')) { %>
+        <!-- Settings (School Settings — Admin only, hidden for Librarian) -->
+        <% if (!isLibrarianRole && (hasPerm('settings.view') || hasPerm('school.settings'))) { %>
         <button class="lp-nav-item <%= currentModule === 'settings' ? 'active' : '' %>" data-module="settings" onclick="navigateToModule('settings')">
           <span class="lp-nav-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
           <span>Settings</span>
@@ -2028,6 +2029,45 @@
 
           <!-- Circulation Tab 1: Rapid Issue Desk -->
           <div id="circ-pane-issue" class="lp-tab-pane active">
+            <!-- Verify Member ID Card / Badge # -->
+            <div class="lp-card" style="margin-bottom:1rem;padding:1rem 1.25rem;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.65rem;">
+                <strong style="font-size:0.92rem;color:#0F172A;">Verify Member ID Card / Badge #</strong>
+                <span style="font-size:0.76rem;color:#64748B;">Scan QR token or enter Admission / Employee / Badge #</span>
+              </div>
+              <form onsubmit="v2LookupMemberPass(event)" style="display:flex;gap:0.6rem;flex-wrap:wrap;">
+                <input id="v2IdLookupInput" type="text" class="lp-input" style="flex:1;min-width:200px;" placeholder="e.g. STD-0013, LIB-0192, ADM-0193, or User ID..." required>
+                <button type="submit" class="v2-btn-primary">Verify ID Pass</button>
+              </form>
+              <div id="v2IdLookupResult" style="margin-top:0.75rem;display:none;"></div>
+            </div>
+            <script>
+              async function v2LookupMemberPass(e) {
+                e.preventDefault();
+                const q = document.getElementById('v2IdLookupInput').value.trim();
+                const box = document.getElementById('v2IdLookupResult');
+                if (!q || !box) return;
+                box.style.display = 'block';
+                box.innerHTML = '<div style="font-size:0.82rem;color:#64748B;">Checking ID pass...</div>';
+                try {
+                  const res = await fetch('/api/id-card/lookup/' + encodeURIComponent(q));
+                  const data = await res.json();
+                  if (data.status === 'success' && data.member) {
+                    const m = data.member;
+                    box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:0.75rem 1rem;">' +
+                      '<div style="display:flex;align-items:center;gap:10px;">' +
+                      '<img src="' + m.avatar_url + '" style="width:42px;height:42px;border-radius:10px;object-fit:cover;border:1px solid #CBD5E1;background:#fff;">' +
+                      '<div><div style="font-weight:800;color:#0F172A;">' + m.name + ' <span style="font-size:0.74rem;color:#059669;">(' + (m.active ? 'VERIFIED ACTIVE' : 'SUSPENDED') + ')</span></div>' +
+                      '<div style="font-size:0.76rem;color:#475569;">Badge # ' + m.badge_number + ' · ' + m.role_label + ' · Active Loans: ' + m.active_loans + '</div></div></div>' +
+                      '<a href="/id-verify/' + encodeURIComponent(m.pass_token) + '" target="_blank" class="btn-secondary" style="padding:5px 10px;font-size:0.76rem;text-decoration:none;">Open Pass</a></div>';
+                  } else {
+                    box.innerHTML = '<div style="background:#FFF1F2;border:1px solid #FECDD3;border-radius:10px;padding:0.65rem 0.9rem;color:#BE123C;font-size:0.82rem;font-weight:600;">' + (data.message || 'Member not found') + '</div>';
+                  }
+                } catch (err) {
+                  box.innerHTML = '<div style="color:#BE123C;font-size:0.82rem;">Lookup failed.</div>';
+                }
+              }
+            </script>
             <div class="v2-circ-grid">
               
               <!-- Left: Issue Book to Member -->
@@ -13931,17 +13971,18 @@
   <div id="adminIdCardModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
     <div style="background:#F8FAFC;border-radius:22px;padding:1.5rem;max-width:520px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.22);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
-        <strong style="font-size:1.02rem;color:#0F172A;">School Admin ID Card</strong>
+        <strong style="font-size:1.02rem;color:#0F172A;"><%= isLibrarianRole ? 'Librarian ID Card' : 'School Admin ID Card' %></strong>
         <button type="button" onclick="document.getElementById('adminIdCardModal').style.display='none'" style="border:1px solid #CBD5E1;background:#FFFFFF;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">Close</button>
       </div>
       <% const _admUser = (typeof librarian !== 'undefined' && librarian) ? librarian : (session || {}); %>
+      <% const _badgePrefix = isLibrarianRole ? 'LIB-' : 'ADM-'; %>
       <%- include('partials/id_card_badge', {
-        badgeName: _admUser.name || 'School Admin',
-        badgeNo: _admUser.employee_id || ('ADM-' + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0')),
-        badgeRole: 'School Administrator',
+        badgeName: _admUser.name || (isLibrarianRole ? 'Librarian' : 'School Admin'),
+        badgeNo: _admUser.employee_id || (_badgePrefix + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0')),
+        badgeRole: isLibrarianRole ? 'Librarian' : 'School Administrator',
         badgeOrg: (typeof school !== 'undefined' && school && school.name) ? school.name : 'Librika School',
         badgeAvatar: _admUser.profile_picture || ('/static/avatars/' + (_admUser.avatar_id || 'avatar_01') + '.svg'),
-        badgeToken: _admUser.digital_pass_token || _admUser.employee_id || ('ADM-' + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0'))
+        badgeToken: _admUser.digital_pass_token || _admUser.employee_id || (_badgePrefix + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0'))
       }) %>
     </div>
   </div>

@@ -729,8 +729,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
 
     const isClassic = (req.query.classic === '1' || req.query.v === '1' || req.path === '/classic' || req.path.startsWith('/classic/'));
     const sessionRole = String((req.session && req.session.role) || '').toLowerCase().trim();
-    const isLibrarianDesk = (sessionRole === 'librarian');
-    const viewTemplate = isClassic ? 'admin' : (isLibrarianDesk ? 'librarian_v2' : 'admin_v2');
+    const viewTemplate = isClassic ? 'admin' : 'admin_v2';
     res.render(viewTemplate, {
       title: 'Librika Librarian Console - Intelligent Workspace',
       currentModule: targetModule,

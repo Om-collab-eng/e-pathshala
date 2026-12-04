@@ -64,6 +64,12 @@ function buildBadgeNumber(user) {
   return `${prefix}-${String(user.id || 1).padStart(4, '0')}`;
 }
 
+function isUserActive(user) {
+  if (!user) return false;
+  const b = user.is_banned;
+  return !(b === true || b === 1 || String(b || '').toLowerCase() === 'true' || String(b || '') === '1');
+}
+
 function buildRoleLabel(role) {
   const r = String(role || 'member').toLowerCase();
   if (r === 'student' || r === 'parent') return 'Student / Parent Member';
@@ -236,7 +242,7 @@ router.get('/api/id-card/me', async (req, res) => {
         org_name: orgName,
         school_code: user.school_code || 'GLOBAL',
         avatar_url: user.profile_picture || `/static/avatars/${user.avatar_id || 'avatar_01'}.svg`,
-        active: !user.is_banned,
+        active: isUserActive(user),
         verify_url: verifyUrl,
         qr_svg: qrSvg
       }
@@ -278,7 +284,7 @@ router.get('/api/id-card/lookup/:query', async (req, res) => {
         pass_token: passToken,
         school_code: user.school_code || 'GLOBAL',
         avatar_url: user.profile_picture || `/static/avatars/${user.avatar_id || 'avatar_01'}.svg`,
-        active: !user.is_banned,
+        active: isUserActive(user),
         active_loans: Number((loansRes.rows && loansRes.rows[0] && loansRes.rows[0].c) || 0)
       }
     });
@@ -318,7 +324,7 @@ router.get('/id-verify/:token', async (req, res) => {
         pass_token: passToken,
         org_name: orgName,
         avatar_url: user.profile_picture || `/static/avatars/${user.avatar_id || 'avatar_01'}.svg`,
-        active: !user.is_banned,
+        active: isUserActive(user),
         qr_svg: qrSvg
       }
     });
