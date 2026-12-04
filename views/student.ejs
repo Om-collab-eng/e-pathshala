@@ -4388,36 +4388,18 @@
           
           <div class="sp-profile-grid">
             
-            <!-- Left: Digital Library Pass Card -->
-            <div class="sp-card" style="background:linear-gradient(135deg, #0F172A, #1E293B);color:white;position:relative;overflow:hidden;border:none;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-                <div style="display:flex;align-items:center;gap:8px;">
-                  <span class="erp-icon-lg" style="color:#60A5FA;"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/><path d="M7 16a3 3 0 0 1 4 0"/></svg></span>
-                  <span style="font-family:'Outfit',sans-serif;font-size:1.1rem;font-weight:900;letter-spacing:1px;">LIBRIKA PASS</span>
-                </div>
-                <span class="sp-pill green" style="background:#16A34A;color:white;">ACTIVE</span>
-              </div>
-
-              <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;">
-                <div style="width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,var(--primary),var(--indigo));display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;border:2px solid rgba(255,255,255,0.25);">
-                  <img id="studentPassAvatar" src="<%= student.profile_picture || ('/static/avatars/' + (student.avatar_id || 'avatar_01') + '.svg') %>" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
-                </div>
-                <div>
-                  <h3 style="margin:0;font-size:1.2rem;font-weight:800;"><%= student.name %></h3>
-                  <div style="font-size:0.85rem;color:rgba(255,255,255,0.7);"><%= student.class || 'Class 9' %> · Roll <%= student.roll_number || '24' %></div>
-                  <div style="font-family:monospace;font-size:0.8rem;color:#60A5FA;margin-top:2px;"><%= student.admission_no || ('STD-' + student.id) %></div>
-                </div>
-              </div>
-
-              <!-- Barcode Display Simulation -->
-              <div style="background:white;padding:12px;border-radius:10px;text-align:center;margin-bottom:12px;">
-                <div style="font-family:'JetBrains Mono',monospace;letter-spacing:6px;font-size:1.1rem;color:#0F172A;font-weight:900;">
-                  ||||| | |||| ||| |||| | |||||
-                </div>
-                <div style="font-size:0.72rem;font-family:monospace;color:#64748B;letter-spacing:1px;"><%= student.digital_pass_token %></div>
-              </div>
-              <div style="font-size:0.72rem;color:rgba(255,255,255,0.6);text-align:center;">
-                Scan at the circulation desk for instant physical book checkout.
+            <!-- Left: Real Working Digital Library Lanyard ID Card -->
+            <div class="sp-card" style="background:#F8FAFC;border:1px solid #E2E8F0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;">
+              <%- include('partials/id_card_badge', {
+                badgeName: student.name,
+                badgeNo: student.admission_no || ('STD-' + String(student.id || 1).padStart(4, '0')),
+                badgeRole: (student.class || 'Class 9') + ' · Student / Parent',
+                badgeOrg: (typeof school !== 'undefined' && school && school.name) ? school.name : 'Librika School Library',
+                badgeAvatar: student.profile_picture || ('/static/avatars/' + (student.avatar_id || 'avatar_01') + '.svg'),
+                badgeToken: student.digital_pass_token || student.admission_no || ('STD-' + String(student.id || 1).padStart(4, '0'))
+              }) %>
+              <div style="font-size:0.75rem;color:#64748B;text-align:center;">
+                Scan this QR code at the Librarian Circulation Desk for instant checkout or pass verification.
               </div>
             </div>
 

@@ -300,6 +300,12 @@
                 </button>
             </form>
 
+            <!-- QR Code Sign-In Trigger -->
+            <button type="button" class="login-secondary-btn" id="openQrLoginBtn" onclick="openQrLoginModal()" style="margin-top:0.75rem;cursor:pointer;border-color:#4361EE;color:#4361EE;background:#F8FAFF;">
+                <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
+                <span>Sign in with ID Card QR</span>
+            </button>
+
             <!-- Divider -->
             <div class="auth-divider">
                 <div class="auth-divider-line"></div>
@@ -466,6 +472,199 @@
                 homeLink.remove();
             }
         }
+    });
+</script>
+<!-- ID Card QR Sign-In Modal -->
+<div id="qrLoginModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.62);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:1rem;">
+    <div style="background:#FFFFFF;border-radius:18px;max-width:440px;width:100%;padding:1.35rem;box-shadow:0 24px 48px rgba(15,23,42,0.24);border:1px solid #E2E8F0;position:relative;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.85rem;">
+            <div style="display:flex;align-items:center;gap:0.5rem;">
+                <span class="material-symbols-outlined" style="color:#4361EE;font-size:1.35rem;">qr_code_scanner</span>
+                <h3 id="qrModalTitle" style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Sign in with ID Card QR</h3>
+            </div>
+            <button type="button" onclick="closeQrLoginModal()" aria-label="Close" style="border:1px solid #E2E8F0;background:#F8FAFC;color:#475569;border-radius:8px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;">&times;</button>
+        </div>
+
+        <p style="font-size:0.82rem;color:#64748B;margin:0 0 0.85rem;line-height:1.45;">
+            Scan your Librika ID Card QR using your camera or USB scanner, or enter your Badge # / Pass Token below.
+        </p>
+
+        <!-- Camera Preview -->
+        <div id="qrCamBox" style="background:#0F172A;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;margin-bottom:0.85rem;">
+            <video id="qrVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:none;"></video>
+            <div id="qrCamPlaceholder" style="color:#CBD5E1;text-align:center;padding:1rem;font-size:0.82rem;">
+                <span class="material-symbols-outlined" style="font-size:2.2rem;color:#60A5FA;display:block;margin-bottom:0.35rem;">videocam</span>
+                <span id="qrCamStatus">Camera is paused. Click "Start Camera" to scan QR.</span>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:0.5rem;margin-bottom:0.9rem;">
+            <button type="button" id="qrStartCamBtn" onclick="startQrCamera()" style="flex:1;padding:0.55rem 0.8rem;border-radius:10px;border:1px solid #4361EE;background:#EFF6FF;color:#1D4ED8;font-size:0.82rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:0.35rem;">
+                <span class="material-symbols-outlined text-[18px]">photo_camera</span>
+                <span>Start Camera</span>
+            </button>
+            <button type="button" id="qrStopCamBtn" onclick="stopQrCamera()" style="display:none;flex:1;padding:0.55rem 0.8rem;border-radius:10px;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;font-size:0.82rem;font-weight:700;cursor:pointer;">
+                Stop Camera
+            </button>
+        </div>
+
+        <div id="qrLoginAlert" style="display:none;padding:0.6rem 0.8rem;border-radius:10px;font-size:0.8rem;font-weight:600;margin-bottom:0.8rem;"></div>
+
+        <!-- Scanner Gun / Manual Token Form -->
+        <form id="qrTokenForm" onsubmit="submitQrLogin(event)">
+            <label class="lib-label" for="qrTokenInput">Badge # or Pass Token (Scanner Gun / Manual)</label>
+            <div style="display:flex;gap:0.5rem;">
+                <input type="text" id="qrTokenInput" class="lib-input" placeholder="e.g. LBR-STD-0001-1 or STD-0001" autocomplete="off" style="padding:0 0.85rem;font-size:15px;flex:1;" />
+                <button type="submit" id="qrSubmitBtn" style="padding:0 1rem;height:44px;border-radius:11px;border:none;background:#4361EE;color:#FFFFFF;font-weight:700;font-size:0.85rem;cursor:pointer;white-space:nowrap;">
+                    Sign In
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let _qrStream = null;
+    let _qrScanRaf = null;
+    let _qrBusy = false;
+
+    function showQrAlert(msg, isError) {
+        const el = document.getElementById('qrLoginAlert');
+        if (!el) return;
+        el.style.display = 'block';
+        el.style.background = isError ? '#FEF2F2' : '#ECFDF5';
+        el.style.color = isError ? '#B91C1C' : '#047857';
+        el.style.border = isError ? '1px solid #FECACA' : '1px solid #A7F3D0';
+        el.textContent = msg;
+    }
+
+    function openQrLoginModal() {
+        const modal = document.getElementById('qrLoginModal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        const alertEl = document.getElementById('qrLoginAlert');
+        if (alertEl) alertEl.style.display = 'none';
+        const inp = document.getElementById('qrTokenInput');
+        if (inp) {
+            inp.value = '';
+            setTimeout(() => inp.focus(), 80);
+        }
+    }
+
+    function closeQrLoginModal() {
+        stopQrCamera();
+        const modal = document.getElementById('qrLoginModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function stopQrCamera() {
+        if (_qrScanRaf) {
+            cancelAnimationFrame(_qrScanRaf);
+            _qrScanRaf = null;
+        }
+        if (_qrStream) {
+            _qrStream.getTracks().forEach(t => t.stop());
+            _qrStream = null;
+        }
+        const video = document.getElementById('qrVideo');
+        const placeholder = document.getElementById('qrCamPlaceholder');
+        const startBtn = document.getElementById('qrStartCamBtn');
+        const stopBtn = document.getElementById('qrStopCamBtn');
+        if (video) { video.srcObject = null; video.style.display = 'none'; }
+        if (placeholder) placeholder.style.display = 'block';
+        if (startBtn) startBtn.style.display = 'inline-flex';
+        if (stopBtn) stopBtn.style.display = 'none';
+    }
+
+    async function startQrCamera() {
+        const statusEl = document.getElementById('qrCamStatus');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showQrAlert('Camera access is not supported in this browser. Use a scanner gun or enter your Badge # below.', true);
+            return;
+        }
+        try {
+            _qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            const video = document.getElementById('qrVideo');
+            const placeholder = document.getElementById('qrCamPlaceholder');
+            const startBtn = document.getElementById('qrStartCamBtn');
+            const stopBtn = document.getElementById('qrStopCamBtn');
+            video.srcObject = _qrStream;
+            await video.play();
+            video.style.display = 'block';
+            if (placeholder) placeholder.style.display = 'none';
+            if (startBtn) startBtn.style.display = 'none';
+            if (stopBtn) stopBtn.style.display = 'inline-flex';
+
+            if (!('BarcodeDetector' in window)) {
+                showQrAlert('Live camera active, but BarcodeDetector is unavailable in this browser. Use Chrome/Edge or enter your Badge # below.', true);
+                return;
+            }
+
+            const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+            const scanLoop = async () => {
+                if (!_qrStream || _qrBusy) return;
+                if (video.readyState >= 2) {
+                    try {
+                        const codes = await detector.detect(video);
+                        if (codes && codes.length > 0 && codes[0].rawValue) {
+                            const scanned = String(codes[0].rawValue).trim();
+                            document.getElementById('qrTokenInput').value = scanned;
+                            await performQrLogin(scanned);
+                            return;
+                        }
+                    } catch (e) {}
+                }
+                _qrScanRaf = requestAnimationFrame(scanLoop);
+            };
+            _qrScanRaf = requestAnimationFrame(scanLoop);
+        } catch (err) {
+            if (statusEl) statusEl.textContent = 'Camera permission denied or unavailable.';
+            showQrAlert('Could not access camera (' + (err.message || 'Permission denied') + '). You can still type or scan with a USB scanner below.', true);
+        }
+    }
+
+    async function performQrLogin(tokenValue) {
+        if (_qrBusy) return;
+        const token = String(tokenValue || '').trim();
+        if (!token) {
+            showQrAlert('Please enter or scan a valid ID Card QR / Badge #.', true);
+            return;
+        }
+        _qrBusy = true;
+        const btn = document.getElementById('qrSubmitBtn');
+        if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+        showQrAlert('Verifying ID Card pass...', false);
+
+        try {
+            const res = await fetch('/auth/qr-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                body: JSON.stringify({ qr_token: token })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.success && data.redirect) {
+                stopQrCamera();
+                showQrAlert('Verified! Redirecting to your dashboard...', false);
+                window.location.href = data.redirect;
+                return;
+            }
+            showQrAlert(data.message || 'Invalid or unrecognized ID Card QR / Badge token.', true);
+        } catch (err) {
+            showQrAlert('Network error while verifying QR pass. Please try again.', true);
+        } finally {
+            _qrBusy = false;
+            if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+        }
+    }
+
+    function submitQrLogin(e) {
+        e.preventDefault();
+        const val = document.getElementById('qrTokenInput').value;
+        performQrLogin(val);
+    }
+
+    document.getElementById('qrLoginModal')?.addEventListener('click', function(e) {
+        if (e.target === this) closeQrLoginModal();
     });
 </script>
 </body>

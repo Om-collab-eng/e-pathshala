@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Librarian Desk — Librika' %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --lb-navy: #0F172A;
+      --lb-primary: #4361EE;
+      --lb-violet: #7C3AED;
+      --lb-canvas: #F8FAFC;
+      --lb-card: #FFFFFF;
+      --lb-border: #E2E8F0;
+      --lb-text: #0F172A;
+      --lb-muted: #64748B;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--lb-canvas);
+      color: var(--lb-text);
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    .lb-shell { display: flex; min-height: 100vh; width: 100%; max-width: 100%; overflow-x: hidden; }
+
+    /* Unified Librika Light White Sidebar */
+    .lb-sidebar {
+      width: 260px;
+      background: #FFFFFF;
+      border-right: 1px solid #E2E8F0;
+      color: #0F172A;
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem 1rem;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 200;
+      overflow-y: auto;
+      transition: transform 0.25s ease;
+    }
+    .lb-brand { display: flex; align-items: center; gap: 10px; padding-bottom: 1rem; border-bottom: 1px solid #E2E8F0; margin-bottom: 1rem; }
+    .lb-brand-logo { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #4361EE, #7C3AED); display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
+    .lb-brand-title { font-size: 1.08rem; font-weight: 800; color: #0F172A; }
+    .lb-brand-sub { font-size: 0.68rem; color: #4361EE; font-weight: 700; letter-spacing: 0.05em; }
+    .lb-school-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 0.7rem 0.85rem; margin-bottom: 1rem; }
+    .lb-school-name { font-size: 0.86rem; font-weight: 700; color: #0F172A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-school-code { font-size: 0.72rem; color: #64748B; margin-top: 2px; }
+    .lb-nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .lb-nav-btn {
+      display: flex; align-items: center; gap: 11px; width: 100%; text-align: left;
+      padding: 0.65rem 0.85rem; border-radius: 10px; border: none; background: transparent;
+      color: #475569; font-size: 0.86rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .lb-nav-btn:hover { background: #F1F5F9; color: #0F172A; }
+    .lb-nav-btn.active { background: linear-gradient(90deg, #4361EE, #7C3AED); color: #FFFFFF; font-weight: 700; box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25); }
+    .lb-nav-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .lb-sidebar-foot { border-top: 1px solid #E2E8F0; padding-top: 0.85rem; margin-top: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
+
+    /* Main Canvas */
+    .lb-main { flex: 1; margin-left: 260px; min-width: 0; max-width: 100%; padding: 1.25rem 1.75rem 3rem; }
+    .lb-topbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .lb-topbar-left { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+    .lb-menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--lb-border); background: #fff; color: var(--lb-text); align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .lb-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: #0F172A; }
+    .lb-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--lb-muted); }
+    .lb-topbar-right { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+    .lb-pill { display: inline-flex; align-items: center; gap: 6px; padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--lb-border); background: #fff; color: #0F172A; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+    .lb-theme-switch { display: inline-flex; align-items: center; background: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 999px; padding: 3px; gap: 2px; }
+    .lb-theme-switch a { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; color: #64748B; text-decoration: none; }
+    .lb-theme-switch span { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: #4361EE; color: #FFFFFF; }
+
+    /* Hero + Tabs */
+    .lb-hero { background: linear-gradient(135deg, #FFFFFF 0%, #EEF2FF 58%, #F5F3FF 100%); border: 1px solid #E0E7FF; border-radius: 20px; padding: 1.35rem 1.65rem 0; margin-bottom: 1.35rem; }
+    .lb-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .lb-hero h2 { margin: 0 0 0.35rem; font-size: 1.48rem; font-weight: 800; color: #0F172A; }
+    .lb-hero p { margin: 0; font-size: 0.9rem; color: #475569; max-width: 600px; }
+    .lb-hero-art { width: 190px; height: 120px; flex-shrink: 0; object-fit: contain; }
+    .lb-tabs { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; border-top: 1px solid rgba(67,97,238,0.12); padding-top: 0.65rem; margin-top: 0.9rem; }
+    .lb-tabs::-webkit-scrollbar { display: none; }
+    .lb-tab { display: inline-flex; align-items: center; gap: 7px; padding: 0.6rem 1rem; border: none; border-bottom: 3px solid transparent; background: transparent; color: #64748B; font-size: 0.84rem; font-weight: 700; cursor: pointer; white-space: nowrap; border-radius: 10px 10px 0 0; }
+    .lb-tab.active { color: #4361EE; background: #FFFFFF; border-bottom-color: #4361EE; }
+
+    /* KPIs */
+    .lb-kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.85rem; margin-bottom: 1.35rem; }
+    .lb-kpi { border-radius: 16px; padding: 1rem; display: flex; align-items: center; gap: 0.8rem; border: 1px solid transparent; min-width: 0; }
+    .lb-kpi-indigo { background: #EEF2FF; border-color: #C7D2FE; }
+    .lb-kpi-emerald { background: #ECFDF5; border-color: #A7F3D0; }
+    .lb-kpi-amber { background: #FFFBEB; border-color: #FDE68A; }
+    .lb-kpi-rose { background: #FFF1F2; border-color: #FECDD3; }
+    .lb-kpi-violet { background: #F5F3FF; border-color: #DDD6FE; }
+    .lb-kpi-icon { width: 40px; height: 40px; border-radius: 11px; background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .lb-kpi-val { font-size: 1.35rem; font-weight: 800; color: #0F172A; line-height: 1.1; }
+    .lb-kpi-lbl { font-size: 0.74rem; font-weight: 600; color: #475569; margin-top: 2px; }
+
+    /* Cards & Forms */
+    .lb-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.25rem; }
+    .lb-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem; }
+    .lb-card { background: #fff; border: 1px solid var(--lb-border); border-radius: 18px; padding: 1.25rem; box-shadow: 0 1px 3px rgba(15,23,42,0.04); margin-bottom: 1.25rem; min-width: 0; }
+    .lb-card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .lb-card-title { margin: 0; font-size: 1rem; font-weight: 800; color: #0F172A; display: inline-flex; align-items: center; gap: 8px; }
+    .lb-form-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.65rem; align-items: end; }
+    .lb-label { display: block; font-size: 0.74rem; font-weight: 700; color: #475569; margin-bottom: 4px; }
+    .lb-input, .lb-select { width: 100%; padding: 0.55rem 0.75rem; border-radius: 10px; border: 1px solid #CBD5E1; font-size: 0.84rem; background: #F8FAFC; color: #0F172A; min-width: 0; }
+    .lb-btn { padding: 0.58rem 1rem; border-radius: 10px; border: none; background: #4361EE; color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .lb-btn:hover { background: #3730A3; }
+    .lb-btn-violet { background: #7C3AED; }
+    .lb-btn-emerald { background: #10B981; }
+    .lb-btn-rose { background: #E11D48; }
+    .lb-btn-ghost { background: #F1F5F9; color: #0F172A; border: 1px solid #CBD5E1; }
+    .lb-btn-ghost:hover { background: #E2E8F0; }
+    .lb-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; }
+    table.lb-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    table.lb-table th { text-align: left; padding: 0.65rem 0.75rem; background: #F8FAFC; color: #475569; font-weight: 700; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+    table.lb-table td { padding: 0.7rem 0.75rem; border-bottom: 1px solid #F1F5F9; color: #0F172A; }
+    .lb-badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .lb-badge-ok { background: #ECFDF5; color: #059669; }
+    .lb-badge-warn { background: #FFFBEB; color: #D97706; }
+    .lb-badge-err { background: #FFF1F2; color: #E11D48; }
+    .lb-badge-indigo { background: #EEF2FF; color: #4361EE; }
+    .lb-toast { display: none; padding: 0.65rem 0.9rem; border-radius: 10px; font-size: 0.82rem; font-weight: 600; margin-top: 0.75rem; }
+    .lb-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 190; }
+    .lb-backdrop.open { display: block; }
+    .lb-modal-bg { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(15,23,42,0.55); backdrop-filter: blur(2px); align-items: center; justify-content: center; padding: 1rem; }
+    .lb-modal { background: #fff; border-radius: 18px; border: 1px solid #E2E8F0; max-width: 560px; width: 100%; padding: 1.35rem; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(15,23,42,0.25); }
+
+    @media (max-width: 1180px) {
+      .lb-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lb-grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 960px) {
+      .lb-sidebar { transform: translateX(-100%); }
+      .lb-sidebar.open { transform: translateX(0); }
+      .lb-main { margin-left: 0; padding: 0.9rem 0.9rem 2.5rem; }
+      .lb-menu-btn { display: inline-flex; }
+      .lb-hero { padding: 1rem 1rem 0; }
+      .lb-hero-top { flex-direction: column; align-items: flex-start; }
+      .lb-hero-art { width: 140px; height: 90px; align-self: flex-end; margin-top: -1rem; }
+      .lb-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lb-form-row, .lb-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<%
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const issuedToday = (activeLoans || []).filter(t => String(t.issue_date || '').slice(0, 10) === todayStr).length;
+  const returnedToday = (returnedLoans || []).filter(t => String(t.return_date || '').slice(0, 10) === todayStr).length;
+  const overdueLoans = (activeLoans || []).filter(t => t.due_date && new Date(t.due_date) < new Date());
+  const totalOutstandingFines = (activeLoans || []).reduce((acc, t) => acc + (Number(t.fine) || 0), 0);
+  const fineLoans = (allTransactions || []).filter(t => Number(t.fine) > 0 || (t.status === 'Issued' && t.due_date && new Date(t.due_date) < new Date()));
+  const allMembersLimited = [...(students || []), ...(teachers || []), ...(staff || [])];
+%>
+<div class="lb-shell">
+  <div id="lbBackdrop" class="lb-backdrop" onclick="toggleLbSidebar(false)"></div>
+
+  <aside id="lbSidebar" class="lb-sidebar">
+    <div class="lb-brand">
+      <div class="lb-brand-logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div>
+        <div class="lb-brand-title">Librika.in</div>
+        <div class="lb-brand-sub">LIBRARIAN DESK</div>
+      </div>
+    </div>
+
+    <div class="lb-school-box">
+      <div class="lb-school-name"><%= (school && school.name) ? school.name : 'School Library' %></div>
+      <div class="lb-school-code">Operations Manager · <%= (school && school.school_code) ? school.school_code : 'DEMO' %></div>
+    </div>
+
+    <nav class="lb-nav">
+      <button type="button" class="lb-nav-btn active" data-nav="desk" onclick="switchLbTab('desk', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Today's Desk
+      </button>
+      <button type="button" class="lb-nav-btn" data-nav="catalog" onclick="switchLbTab('catalog', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        Catalog &amp; Inventory
+      </button>
+      <button type="button" class="lb-nav-btn" data-nav="holds" onclick="switchLbTab('holds', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        Circulation &amp; Holds
+      </button>
+      <button type="button" class="lb-nav-btn" data-nav="members" onclick="switchLbTab('members', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        Member Profiles
+      </button>
+      <button type="button" class="lb-nav-btn" data-nav="reports" onclick="switchLbTab('reports', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Fines &amp; Reports
+      </button>
+      <button type="button" class="lb-nav-btn" data-nav="idcard" onclick="switchLbTab('idcard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/></svg>
+        My ID Card
+      </button>
+    </nav>
+
+    <div class="lb-sidebar-foot">
+      <a href="/logout" class="lb-nav-btn" style="color:#DC2626;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </a>
+    </div>
+  </aside>
+
+  <main class="lb-main">
+    <div class="lb-topbar">
+      <div class="lb-topbar-left">
+        <button type="button" class="lb-menu-btn" onclick="toggleLbSidebar(true)" aria-label="Open menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 class="lb-title">Librarian Operations Desk</h1>
+          <p class="lb-sub">Daily circulation, barcode scanning, catalog stock &amp; member ID verification</p>
+        </div>
+      </div>
+      <div class="lb-topbar-right">
+        <div class="lb-theme-switch" title="Switch Console Theme">
+          <a href="/admin?classic=1" target="_self" onclick="window.location.href='/admin?classic=1'; return false;">Classic</a>
+          <span>Modern</span>
+        </div>
+        <button type="button" class="lb-pill" style="cursor:pointer;" onclick="switchLbTab('idcard', document.querySelector('[data-nav=idcard]'))">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/></svg>
+          <%= (librarian && librarian.name) ? librarian.name : 'Librarian' %>
+        </button>
+      </div>
+    </div>
+
+    <section class="lb-hero">
+      <div class="lb-hero-top">
+        <div>
+          <h2>Good day, <%= (librarian && librarian.name) ? librarian.name.split(' ')[0] : 'Librarian' %></h2>
+          <p>Issue and return books, verify student and staff ID cards, manage Dewey shelf inventory, and clear pending holds.</p>
+        </div>
+        <img src="/static/assets/illustrations/librarian/hero-desk.svg" alt="Librarian circulation desk" class="lb-hero-art" onerror="this.style.display='none'">
+      </div>
+      <div class="lb-tabs" role="tablist">
+        <button type="button" class="lb-tab active" data-tab="desk" onclick="switchLbTab('desk', this)">Today's Desk</button>
+        <button type="button" class="lb-tab" data-tab="catalog" onclick="switchLbTab('catalog', this)">Catalog &amp; Inventory</button>
+        <button type="button" class="lb-tab" data-tab="holds" onclick="switchLbTab('holds', this)">Circulation &amp; Holds</button>
+        <button type="button" class="lb-tab" data-tab="members" onclick="switchLbTab('members', this)">Member Profiles</button>
+        <button type="button" class="lb-tab" data-tab="reports" onclick="switchLbTab('reports', this)">Fines &amp; Reports</button>
+        <button type="button" class="lb-tab" data-tab="idcard" onclick="switchLbTab('idcard', this)">My ID Card</button>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="lb-kpi-grid">
+      <div class="lb-kpi lb-kpi-indigo">
+        <div class="lb-kpi-icon" style="color:#4361EE;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/></svg></div>
+        <div><div class="lb-kpi-val"><%= issuedToday %> / <%= returnedToday %></div><div class="lb-kpi-lbl">Today Issued / Ret</div></div>
+      </div>
+      <div class="lb-kpi lb-kpi-rose">
+        <div class="lb-kpi-icon" style="color:#E11D48;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div><div class="lb-kpi-val"><%= overdueLoans.length %></div><div class="lb-kpi-lbl">Overdue Alerts</div></div>
+      </div>
+      <div class="lb-kpi lb-kpi-amber">
+        <div class="lb-kpi-icon" style="color:#D97706;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+        <div><div class="lb-kpi-val"><%= stats.pending_reservations || 0 %></div><div class="lb-kpi-lbl">Pending Holds</div></div>
+      </div>
+      <div class="lb-kpi lb-kpi-emerald">
+        <div class="lb-kpi-icon" style="color:#10B981;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+        <div><div class="lb-kpi-val"><%= stats.available_copies || 0 %></div><div class="lb-kpi-lbl">Available Copies</div></div>
+      </div>
+      <div class="lb-kpi lb-kpi-violet">
+        <div class="lb-kpi-icon" style="color:#7C3AED;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="lb-kpi-val">Rs. <%= totalOutstandingFines %></div><div class="lb-kpi-lbl">Outstanding Fines</div></div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Today's Desk -->
+    <div id="lb-panel-desk" class="lb-panel">
+      <div class="lb-grid-2">
+        <!-- Quick Issue -->
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr">
+            <h3 class="lb-card-title">Quick Issue Book</h3>
+            <span class="lb-badge lb-badge-indigo">Desk Checkout</span>
+          </div>
+          <form onsubmit="submitQuickIssue(event)" class="lb-form-row">
+            <div>
+              <label class="lb-label">Student / Staff Member</label>
+              <select id="qiMember" class="lb-select" required>
+                <option value="">Select member...</option>
+                <% allMembersLimited.slice(0, 100).forEach(function(s) { %>
+                  <option value="<%= s.id %>"><%= s.name %> (<%= s.admission_no || s.employee_id || s.role || s.id %>)</option>
+                <% }) %>
+              </select>
+            </div>
+            <div>
+              <label class="lb-label">Book Title</label>
+              <select id="qiBook" class="lb-select" required>
+                <option value="">Select book...</option>
+                <% (books || []).slice(0, 100).forEach(function(b) { %>
+                  <option value="<%= b.id %>"><%= b.title %> (<%= b.available_copies ?? b.total_copies ?? 1 %> avail)</option>
+                <% }) %>
+              </select>
+            </div>
+            <button type="submit" class="lb-btn">Issue Book</button>
+          </form>
+          <div id="qiToast" class="lb-toast"></div>
+        </div>
+
+        <!-- Quick Return & Barcode/QR Scan -->
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr">
+            <h3 class="lb-card-title">Quick Return &amp; Barcode Scan</h3>
+            <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.35rem 0.7rem;font-size:0.74rem;" onclick="openBarcodeScanner('qrInput')">Camera Scan</button>
+          </div>
+          <form onsubmit="submitQuickReturn(event)" class="lb-form-row" style="grid-template-columns: 1fr auto;">
+            <div>
+              <label class="lb-label">Copy Barcode or Loan ID</label>
+              <input id="qrInput" type="text" class="lb-input" placeholder="Scan barcode or enter Loan ID..." required>
+            </div>
+            <button type="submit" class="lb-btn lb-btn-emerald">Return Book</button>
+          </form>
+          <div id="qrToast" class="lb-toast"></div>
+        </div>
+      </div>
+
+      <!-- Verify Member ID Card -->
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <h3 class="lb-card-title">Verify Member ID Card / QR Token</h3>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span style="font-size:0.78rem;color:#64748B;">Scan QR token or enter Badge / Admission / Employee #</span>
+            <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.35rem 0.7rem;font-size:0.74rem;" onclick="openBarcodeScanner('idLookupInput')">Scan ID QR</button>
+          </div>
+        </div>
+        <form onsubmit="lookupMemberPass(event)" class="lb-form-row" style="grid-template-columns: 1fr auto;">
+          <input id="idLookupInput" type="text" class="lb-input" placeholder="e.g. LBR-STD-0001, STD001, or User ID..." required>
+          <button type="submit" class="lb-btn">Verify ID Pass</button>
+        </form>
+        <div id="idLookupResult" style="margin-top:0.85rem;display:none;"></div>
+      </div>
+
+      <!-- Overdue Alerts & Active Queue -->
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <h3 class="lb-card-title">Overdue Alerts &amp; Active Circulation (<%= (activeLoans || []).length %>)</h3>
+          <span class="lb-badge <%= overdueLoans.length > 0 ? 'lb-badge-err' : 'lb-badge-ok' %>"><%= overdueLoans.length %> Overdue</span>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead>
+              <tr><th>Loan ID</th><th>Book</th><th>Borrower</th><th>Due Date</th><th>Fine</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              <% if (activeLoans && activeLoans.length > 0) { %>
+                <% activeLoans.slice(0, 20).forEach(function(loan) { %>
+                  <% const isOverdue = loan.due_date && new Date(loan.due_date) < new Date(); %>
+                  <tr>
+                    <td>#<%= loan.id %></td>
+                    <td><strong><%= loan.book_title || loan.title || ('Book #' + loan.book_id) %></strong></td>
+                    <td><%= loan.user_name || loan.student_name || ('User #' + loan.user_id) %></td>
+                    <td><%= renderDate(loan.due_date) %></td>
+                    <td><%= Number(loan.fine || 0) > 0 ? ('Rs. ' + loan.fine) : '—' %></td>
+                    <td><span class="lb-badge <%= isOverdue ? 'lb-badge-err' : 'lb-badge-ok' %>"><%= isOverdue ? 'Overdue' : 'Issued' %></span></td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.32rem 0.65rem;font-size:0.74rem;" onclick="renewById(<%= loan.id %>)">Renew</button>
+                      <button type="button" class="lb-btn lb-btn-emerald" style="padding:0.32rem 0.65rem;font-size:0.74rem;" onclick="returnById(<%= loan.id %>)">Return</button>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr><td colspan="7" style="text-align:center;color:#64748B;padding:1.5rem;">No active loans in queue right now.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: Catalog & Inventory -->
+    <div id="lb-panel-catalog" class="lb-panel" style="display:none;">
+      <div class="lb-grid-2">
+        <!-- Add Book (ISBN Lookup or Manual) -->
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr">
+            <h3 class="lb-card-title">Add Book (ISBN or Manual)</h3>
+            <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.35rem 0.7rem;font-size:0.74rem;" onclick="lookupIsbn()">Fetch ISBN</button>
+          </div>
+          <form onsubmit="submitAddBook(event)">
+            <div class="lb-grid-3" style="margin-bottom:0.65rem;">
+              <div><label class="lb-label">ISBN (Optional)</label><input id="abIsbn" class="lb-input" placeholder="978-..."></div>
+              <div><label class="lb-label">Title *</label><input id="abTitle" class="lb-input" required placeholder="Book title"></div>
+              <div><label class="lb-label">Author</label><input id="abAuthor" class="lb-input" placeholder="Author name"></div>
+            </div>
+            <div class="lb-grid-3" style="margin-bottom:0.75rem;">
+              <div><label class="lb-label">Category / Dewey</label><input id="abGenre" class="lb-input" placeholder="e.g. Science / 500"></div>
+              <div><label class="lb-label">Shelf / Rack</label><input id="abShelf" class="lb-input" placeholder="e.g. A-1"></div>
+              <div><label class="lb-label">Physical Copies</label><input id="abCopies" type="number" min="1" value="1" class="lb-input"></div>
+            </div>
+            <button type="submit" class="lb-btn">Add to Catalog</button>
+          </form>
+          <div id="abToast" class="lb-toast"></div>
+        </div>
+
+        <!-- Stock Verification & Copy Barcode Lookup -->
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr">
+            <h3 class="lb-card-title">Stock Verification &amp; Copy Check</h3>
+            <a href="/admin/api/barcodes/pdf?all=1" target="_blank" class="lb-btn lb-btn-ghost" style="padding:0.35rem 0.7rem;font-size:0.74rem;">Print All Barcodes</a>
+          </div>
+          <form onsubmit="verifyCopyStock(event)" class="lb-form-row" style="grid-template-columns:1fr auto;">
+            <div>
+              <label class="lb-label">Scan or Enter Copy Barcode</label>
+              <input id="stockBarcodeInput" class="lb-input" placeholder="e.g. LIB-0001-C1" required>
+            </div>
+            <button type="submit" class="lb-btn lb-btn-violet">Verify Copy</button>
+          </form>
+          <div id="stockVerifyResult" style="margin-top:0.75rem;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Catalog Table -->
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <div>
+            <h3 class="lb-card-title">Catalog &amp; Physical Copies (<%= stats.total_books || 0 %> Titles / <%= stats.total_copies || 0 %> Copies)</h3>
+            <div style="font-size:0.76rem;color:#64748B;">Available: <%= stats.available_copies || 0 %> · Damaged: <%= stats.damaged_copies || 0 %> · Lost: <%= stats.lost_copies || 0 %></div>
+          </div>
+          <input type="text" id="catSearch" class="lb-input" style="max-width:260px;" placeholder="Filter title, author, shelf..." oninput="filterCatalogRows()">
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table" id="catTable">
+            <thead><tr><th>Title</th><th>Author</th><th>Dewey / Category</th><th>Shelf</th><th>Copies (Avail/Total)</th><th>Actions</th></tr></thead>
+            <tbody>
+              <% (books || []).slice(0, 60).forEach(function(b) { %>
+                <tr class="cat-row">
+                  <td><strong><%= b.title %></strong></td>
+                  <td><%= b.author || '—' %></td>
+                  <td><%= b.genre || b.category || 'General' %></td>
+                  <td><%= b.shelf_location || '—' %></td>
+                  <td><span class="lb-badge lb-badge-ok"><%= b.available_copies ?? b.total_copies ?? 1 %> / <%= b.total_copies ?? 1 %></span></td>
+                  <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.3rem 0.6rem;font-size:0.74rem;" onclick="openEditBookModal(<%= b.id %>, `<%= String(b.title || '').replace(/`/g, '') %>`, `<%= String(b.author || '').replace(/`/g, '') %>`, `<%= String(b.genre || b.category || '').replace(/`/g, '') %>`, `<%= String(b.shelf_location || '').replace(/`/g, '') %>`)">Edit</button>
+                    <button type="button" class="lb-btn" style="padding:0.3rem 0.6rem;font-size:0.74rem;" onclick="quickAddCopy(<%= b.id %>)">+1 Copy</button>
+                    <a href="/admin/api/barcodes/pdf?book_id=<%= b.id %>" target="_blank" class="lb-btn lb-btn-ghost" style="padding:0.3rem 0.6rem;font-size:0.74rem;">Labels</a>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Circulation & Holds -->
+    <div id="lb-panel-holds" class="lb-panel" style="display:none;">
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <h3 class="lb-card-title">Reservation &amp; Hold Fulfillment Queue (<%= (reservations || []).length %>)</h3>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead><tr><th>ID</th><th>Book</th><th>Member</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              <% if (reservations && reservations.length > 0) { %>
+                <% reservations.slice(0, 30).forEach(function(r) { %>
+                  <tr>
+                    <td>#<%= r.id %></td>
+                    <td><strong><%= r.book_title || ('Book #' + r.book_id) %></strong></td>
+                    <td><%= r.user_name || ('User #' + r.user_id) %></td>
+                    <td><span class="lb-badge lb-badge-warn"><%= r.status %></span></td>
+                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                      <button type="button" class="lb-btn" style="padding:0.3rem 0.6rem;font-size:0.74rem;" onclick="resAction(<%= r.id %>, 'approve')">Approve</button>
+                      <button type="button" class="lb-btn lb-btn-emerald" style="padding:0.3rem 0.6rem;font-size:0.74rem;" onclick="resAction(<%= r.id %>, 'fulfil')">Fulfil</button>
+                      <button type="button" class="lb-btn lb-btn-rose" style="padding:0.3rem 0.6rem;font-size:0.74rem;" onclick="resAction(<%= r.id %>, 'reject')">Reject</button>
+                    </td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr><td colspan="5" style="text-align:center;color:#64748B;padding:1.5rem;">No reservations in queue.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <h3 class="lb-card-title">Recent Returns &amp; History (<%= (returnedLoans || []).length %>)</h3>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead><tr><th>Loan ID</th><th>Book</th><th>Borrower</th><th>Returned</th><th>Fine</th></tr></thead>
+            <tbody>
+              <% if (returnedLoans && returnedLoans.length > 0) { %>
+                <% returnedLoans.slice(0, 15).forEach(function(loan) { %>
+                  <tr>
+                    <td>#<%= loan.id %></td>
+                    <td><strong><%= loan.book_title || loan.title || ('Book #' + loan.book_id) %></strong></td>
+                    <td><%= loan.user_name || ('User #' + loan.user_id) %></td>
+                    <td><%= renderDate(loan.return_date) %></td>
+                    <td><%= Number(loan.fine || 0) > 0 ? ('Rs. ' + loan.fine) : '—' %></td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr><td colspan="5" style="text-align:center;color:#64748B;padding:1.5rem;">No recent returns.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: Student / Staff Library Profiles (Limited View + ID Card) -->
+    <div id="lb-panel-members" class="lb-panel" style="display:none;">
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <div>
+            <h3 class="lb-card-title">Student &amp; Staff Library Profiles (<%= allMembersLimited.length %>)</h3>
+            <div style="font-size:0.76rem;color:#64748B;">Read-only library profile lookup and library ID card printing. Account &amp; role changes are managed by School Admin.</div>
+          </div>
+          <input type="text" id="memSearch" class="lb-input" style="max-width:260px;" placeholder="Search name, ID, class..." oninput="filterMemberRows()">
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table" id="memTable">
+            <thead><tr><th>Name</th><th>Role</th><th>Admission / Emp ID</th><th>Class / Dept</th><th>Status</th><th>Library ID Card</th></tr></thead>
+            <tbody>
+              <% allMembersLimited.slice(0, 60).forEach(function(m) { %>
+                <tr class="mem-row">
+                  <td><strong><%= m.name %></strong></td>
+                  <td><span class="lb-badge lb-badge-indigo"><%= (m.role || 'student').toUpperCase() %></span></td>
+                  <td><%= m.admission_no || m.employee_id || ('USR-' + m.id) %></td>
+                  <td><%= m.class || m.department || '—' %></td>
+                  <td><span class="lb-badge <%= m.status === 'suspended' ? 'lb-badge-err' : 'lb-badge-ok' %>"><%= m.status || 'active' %></span></td>
+                  <td>
+                    <button type="button" class="lb-btn lb-btn-ghost" style="padding:0.3rem 0.65rem;font-size:0.74rem;" onclick="openMemberIdCard('<%= m.digital_pass_token || m.admission_no || m.employee_id || m.id %>')">View / Print ID Card</button>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: Operational Fines & Reports -->
+    <div id="lb-panel-reports" class="lb-panel" style="display:none;">
+      <div class="lb-grid-2">
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr">
+            <h3 class="lb-card-title">Operational Exports</h3>
+          </div>
+          <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+            <a href="/data/export/books" class="lb-btn">Export Books CSV</a>
+            <a href="/data/export/transactions" class="lb-btn lb-btn-ghost">Export Loans CSV</a>
+            <a href="/data/export/students" class="lb-btn lb-btn-ghost">Export Students CSV</a>
+          </div>
+        </div>
+        <div class="lb-card" style="margin-bottom:0;">
+          <div class="lb-card-hdr"><h3 class="lb-card-title">Patron Support Tickets (<%= (patronTickets || []).length %>)</h3></div>
+          <p style="font-size:0.84rem;color:#64748B;margin:0;">Student reading events tracked: <strong><%= stats.student_progress_count || 0 %></strong> · Open support tickets: <strong><%= (patronTickets || []).length %></strong>.</p>
+        </div>
+      </div>
+
+      <div class="lb-card">
+        <div class="lb-card-hdr">
+          <h3 class="lb-card-title">Operational Fines Ledger</h3>
+          <span class="lb-badge lb-badge-amber">Total Active Fines: Rs. <%= totalOutstandingFines %></span>
+        </div>
+        <div class="lb-table-wrap">
+          <table class="lb-table">
+            <thead><tr><th>Loan ID</th><th>Borrower</th><th>Book</th><th>Due Date</th><th>Fine</th><th>Status</th></tr></thead>
+            <tbody>
+              <% if (fineLoans.length > 0) { %>
+                <% fineLoans.slice(0, 25).forEach(function(f) { %>
+                  <tr>
+                    <td>#<%= f.id %></td>
+                    <td><%= f.user_name || ('User #' + f.user_id) %></td>
+                    <td><%= f.book_title || f.title || ('Book #' + f.book_id) %></td>
+                    <td><%= renderDate(f.due_date) %></td>
+                    <td><strong>Rs. <%= f.fine || 0 %></strong></td>
+                    <td><span class="lb-badge <%= f.status === 'Returned' ? 'lb-badge-ok' : 'lb-badge-err' %>"><%= f.status %></span></td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr><td colspan="6" style="text-align:center;color:#64748B;padding:1.5rem;">No overdue or fine records.</td></tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: My ID Card -->
+    <div id="lb-panel-idcard" class="lb-panel" style="display:none;">
+      <div class="lb-card" style="background:#F8FAFC;text-align:center;">
+        <h3 class="lb-card-title" style="margin-bottom:1rem;">My Official Librarian ID Card</h3>
+        <%- include('partials/id_card_badge', {
+          badgeName: (librarian && librarian.name) ? librarian.name : 'Librarian',
+          badgeNo: (librarian && librarian.employee_id) ? librarian.employee_id : ('LIB-' + String((librarian && librarian.id) || 1).padStart(4, '0')),
+          badgeRole: 'Librarian',
+          badgeOrg: (school && school.name) ? school.name : 'Librika School Library',
+          badgeAvatar: (librarian && librarian.profile_picture) ? librarian.profile_picture : ('/static/avatars/' + ((librarian && librarian.avatar_id) || 'avatar_01') + '.svg'),
+          badgeToken: (librarian && (librarian.digital_pass_token || librarian.employee_id)) || ('LIB-' + String((librarian && librarian.id) || 1).padStart(4, '0'))
+        }) %>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Edit Book Modal -->
+<div id="editBookModal" class="lb-modal-bg" onclick="if(event.target===this)this.style.display='none'">
+  <div class="lb-modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Edit Catalog Book</h3>
+      <button type="button" class="lb-btn lb-btn-ghost" style="padding:4px 10px;" onclick="document.getElementById('editBookModal').style.display='none'">Close</button>
+    </div>
+    <form onsubmit="submitEditBook(event)">
+      <input type="hidden" id="ebId">
+      <div style="margin-bottom:0.65rem;"><label class="lb-label">Title</label><input id="ebTitle" class="lb-input" required></div>
+      <div style="margin-bottom:0.65rem;"><label class="lb-label">Author</label><input id="ebAuthor" class="lb-input"></div>
+      <div class="lb-grid-2" style="gap:0.65rem;margin-bottom:1rem;">
+        <div><label class="lb-label">Category / Dewey</label><input id="ebGenre" class="lb-input"></div>
+        <div><label class="lb-label">Shelf / Rack</label><input id="ebShelf" class="lb-input"></div>
+      </div>
+      <button type="submit" class="lb-btn" style="width:100%;justify-content:center;">Save Book Changes</button>
+    </form>
+  </div>
+</div>
+
+<!-- Member ID Card Modal -->
+<div id="memberIdModal" class="lb-modal-bg" onclick="if(event.target===this)this.style.display='none'">
+  <div class="lb-modal" style="text-align:center;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Member Library ID Card</h3>
+      <button type="button" class="lb-btn lb-btn-ghost" style="padding:4px 10px;" onclick="document.getElementById('memberIdModal').style.display='none'">Close</button>
+    </div>
+    <div id="memberIdModalBody" style="padding:0.5rem;">Loading...</div>
+  </div>
+</div>
+
+<script>
+  function toggleLbSidebar(open) {
+    document.getElementById('lbSidebar').classList.toggle('open', open);
+    document.getElementById('lbBackdrop').classList.toggle('open', open);
+  }
+  function switchLbTab(id, el) {
+    document.querySelectorAll('.lb-panel').forEach(p => { p.style.display = 'none'; });
+    const target = document.getElementById('lb-panel-' + id);
+    if (target) target.style.display = 'block';
+    document.querySelectorAll('.lb-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.lb-nav-btn').forEach(n => n.classList.remove('active'));
+    const tabBtn = document.querySelector('.lb-tab[data-tab="' + id + '"]');
+    if (tabBtn) tabBtn.classList.add('active');
+    const navBtn = document.querySelector('.lb-nav-btn[data-nav="' + id + '"]');
+    if (navBtn) navBtn.classList.add('active');
+    toggleLbSidebar(false);
+  }
+  function showToast(id, msg, ok) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    el.style.background = ok ? '#ECFDF5' : '#FFF1F2';
+    el.style.color = ok ? '#065F46' : '#9F1239';
+  }
+  async function submitQuickIssue(e) {
+    e.preventDefault();
+    const member_id = document.getElementById('qiMember').value;
+    const book_id = document.getElementById('qiBook').value;
+    const res = await fetch('/admin/api/circulation/issue', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ member_id, book_id })
+    });
+    const data = await res.json();
+    showToast('qiToast', data.message || (data.status === 'success' ? 'Book issued!' : 'Failed'), data.status === 'success');
+    if (data.status === 'success') setTimeout(() => location.reload(), 900);
+  }
+  async function submitQuickReturn(e) {
+    e.preventDefault();
+    const val = document.getElementById('qrInput').value.trim();
+    const payload = /^\d+$/.test(val) ? { transaction_id: Number(val) } : { barcode: val };
+    const res = await fetch('/admin/api/circulation/return', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    showToast('qrToast', data.message || (data.status === 'success' ? 'Book returned!' : 'Failed'), data.status === 'success');
+    if (data.status === 'success') setTimeout(() => location.reload(), 900);
+  }
+  async function returnById(id) {
+    const res = await fetch('/admin/api/circulation/return', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transaction_id: id })
+    });
+    const data = await res.json();
+    showToast('qrToast', data.message || 'Returned', data.status === 'success');
+    if (data.status === 'success') setTimeout(() => location.reload(), 700);
+  }
+  async function renewById(id) {
+    const res = await fetch('/admin/api/circulation/renew', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transaction_id: id })
+    });
+    const data = await res.json();
+    showToast('qrToast', data.message || 'Loan renewed', data.status === 'success' || data.success);
+    if (data.status === 'success' || data.success) setTimeout(() => location.reload(), 700);
+  }
+  async function resAction(id, action) {
+    const res = await fetch('/admin/api/reservation/' + id + '/' + action, { method: 'POST' });
+    if (res.ok) location.reload();
+  }
+  async function lookupIsbn() {
+    const isbn = document.getElementById('abIsbn').value.trim();
+    if (!isbn) return showToast('abToast', 'Enter an ISBN first.', false);
+    const res = await fetch('/admin/api/books/lookup?isbn=' + encodeURIComponent(isbn));
+    const d = await res.json();
+    if (d && (d.title || (d.book && d.book.title))) {
+      const b = d.book || d;
+      document.getElementById('abTitle').value = b.title || '';
+      document.getElementById('abAuthor').value = b.author || '';
+      document.getElementById('abGenre').value = b.genre || b.category || '';
+      showToast('abToast', 'Book metadata fetched from ISBN.', true);
+    } else {
+      showToast('abToast', 'ISBN not found. Enter details manually.', false);
+    }
+  }
+  async function submitAddBook(e) {
+    e.preventDefault();
+    const payload = {
+      books: [{
+        isbn: document.getElementById('abIsbn').value.trim(),
+        title: document.getElementById('abTitle').value.trim(),
+        author: document.getElementById('abAuthor').value.trim() || 'Unknown',
+        genre: document.getElementById('abGenre').value.trim() || 'General',
+        shelf: document.getElementById('abShelf').value.trim() || '1',
+        copies: Number(document.getElementById('abCopies').value) || 1
+      }]
+    };
+    const res = await fetch('/admin/api/books/batch-register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await res.json();
+    showToast('abToast', d.success ? 'Book added to catalog!' : (d.error || 'Failed to add book'), !!d.success);
+    if (d.success) setTimeout(() => location.reload(), 900);
+  }
+  function openEditBookModal(id, title, author, genre, shelf) {
+    document.getElementById('ebId').value = id;
+    document.getElementById('ebTitle').value = title;
+    document.getElementById('ebAuthor').value = author;
+    document.getElementById('ebGenre').value = genre;
+    document.getElementById('ebShelf').value = shelf;
+    document.getElementById('editBookModal').style.display = 'flex';
+  }
+  async function submitEditBook(e) {
+    e.preventDefault();
+    const id = document.getElementById('ebId').value;
+    const res = await fetch('/admin/api/books/' + encodeURIComponent(id) + '/edit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('ebTitle').value.trim(),
+        author: document.getElementById('ebAuthor').value.trim(),
+        genre: document.getElementById('ebGenre').value.trim(),
+        shelf_location: document.getElementById('ebShelf').value.trim()
+      })
+    });
+    if (res.ok) location.reload();
+  }
+  async function quickAddCopy(bookId) {
+    const res = await fetch('/admin/api/books/' + encodeURIComponent(bookId) + '/quick-copies', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ count: 1 })
+    });
+    if (res.ok) location.reload();
+  }
+  async function verifyCopyStock(e) {
+    e.preventDefault();
+    const bc = document.getElementById('stockBarcodeInput').value.trim();
+    const box = document.getElementById('stockVerifyResult');
+    box.style.display = 'block';
+    box.innerHTML = '<div style="font-size:0.82rem;color:#64748B;">Checking copy...</div>';
+    const res = await fetch('/admin/api/copy/lookup/' + encodeURIComponent(bc));
+    const d = await res.json();
+    if (d && (d.copy || d.book)) {
+      const c = d.copy || d;
+      box.innerHTML = '<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:0.75rem;font-size:0.82rem;">' +
+        '<div><strong>' + (c.book_title || c.title || bc) + '</strong> (' + (c.status || 'Available') + ')</div>' +
+        '<div style="color:#64748B;margin-top:4px;">Barcode: ' + (c.barcode || bc) + ' · Condition: ' + (c.condition_status || 'Good') + '</div></div>';
+    } else {
+      box.innerHTML = '<div style="color:#BE123C;font-size:0.82rem;">Copy barcode not found.</div>';
+    }
+  }
+  function filterCatalogRows() {
+    const q = (document.getElementById('catSearch').value || '').toLowerCase();
+    document.querySelectorAll('#catTable .cat-row').forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+  function filterMemberRows() {
+    const q = (document.getElementById('memSearch').value || '').toLowerCase();
+    document.querySelectorAll('#memTable .mem-row').forEach(tr => {
+      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  }
+  async function lookupMemberPass(e) {
+    e.preventDefault();
+    const q = document.getElementById('idLookupInput').value.trim();
+    const box = document.getElementById('idLookupResult');
+    if (!q || !box) return;
+    box.style.display = 'block';
+    box.innerHTML = '<div style="font-size:0.84rem;color:#64748B;">Checking pass...</div>';
+    try {
+      const res = await fetch('/api/id-card/lookup/' + encodeURIComponent(q));
+      const data = await res.json();
+      if (data.status === 'success' && data.member) {
+        const m = data.member;
+        box.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:0.85rem 1rem;">' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+          '<img src="' + m.avatar_url + '" style="width:46px;height:46px;border-radius:10px;object-fit:cover;border:1px solid #CBD5E1;background:#fff;">' +
+          '<div><div style="font-weight:800;color:#0F172A;">' + m.name + ' <span style="font-size:0.74rem;color:#059669;">(' + (m.active ? 'VERIFIED ACTIVE' : 'SUSPENDED') + ')</span></div>' +
+          '<div style="font-size:0.78rem;color:#475569;">Badge # ' + m.badge_number + ' · ' + m.role_label + ' · Active Loans: ' + m.active_loans + '</div></div></div>' +
+          '<button type="button" class="lb-btn" onclick="selectMemberForIssue(' + m.id + ')">Select for Quick Issue</button></div>';
+      } else {
+        box.innerHTML = '<div style="background:#FFF1F2;border:1px solid #FECDD3;border-radius:10px;padding:0.75rem 1rem;color:#BE123C;font-size:0.84rem;font-weight:600;">' + (data.message || 'Member not found') + '</div>';
+      }
+    } catch (err) {
+      box.innerHTML = '<div style="color:#BE123C;font-size:0.84rem;">Lookup failed.</div>';
+    }
+  }
+  function selectMemberForIssue(id) {
+    const sel = document.getElementById('qiMember');
+    if (sel) {
+      sel.value = String(id);
+      sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+  async function openMemberIdCard(query) {
+    const modal = document.getElementById('memberIdModal');
+    const body = document.getElementById('memberIdModalBody');
+    modal.style.display = 'flex';
+    body.innerHTML = '<div style="color:#64748B;font-size:0.85rem;">Loading ID card...</div>';
+    try {
+      const res = await fetch('/api/id-card/lookup/' + encodeURIComponent(query));
+      const d = await res.json();
+      if (d.status === 'success' && d.member) {
+        const m = d.member;
+        body.innerHTML = '<div style="border:1px solid #E2E8F0;border-radius:16px;padding:1.25rem;background:#F8FAFC;">' +
+          '<img src="' + m.avatar_url + '" style="width:64px;height:64px;border-radius:14px;border:1px solid #CBD5E1;background:#fff;margin-bottom:8px;">' +
+          '<div style="font-size:1.08rem;font-weight:800;color:#0F172A;">' + m.name + '</div>' +
+          '<div style="font-size:0.8rem;color:#4361EE;font-weight:700;margin-bottom:6px;">' + m.role_label + ' · ' + m.badge_number + '</div>' +
+          '<div style="font-size:0.78rem;color:#64748B;margin-bottom:12px;">Status: ' + (m.active ? 'Active' : 'Suspended') + ' · Active Loans: ' + m.active_loans + '</div>' +
+          '<a href="/id-verify/' + encodeURIComponent(m.token || m.badge_number) + '" target="_blank" class="lb-btn" style="justify-content:center;">Open Printable Verification Card</a>' +
+          '</div>';
+      } else {
+        body.innerHTML = '<div style="color:#BE123C;">Unable to load member card.</div>';
+      }
+    } catch (e) {
+      body.innerHTML = '<div style="color:#BE123C;">Error loading member card.</div>';
+    }
+  }
+  function openBarcodeScanner(targetInputId) {
+    const code = prompt('Scan barcode/QR with USB scanner or enter code manually:');
+    if (code && document.getElementById(targetInputId)) {
+      document.getElementById(targetInputId).value = code.trim();
+    }
+  }
+</script>
+</body>
+</html>

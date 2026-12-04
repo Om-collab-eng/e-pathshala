@@ -15,6 +15,33 @@
   <link rel="stylesheet" href="/mobile-first.css">
   <link rel="stylesheet" href="/css/admin_v2.css">
   <style>
+    /* Unified Librika Light White SaaS Theme */
+    :root {
+      --v2-bg: #F8FAFC;
+      --v2-surface: #FFFFFF;
+      --v2-border: #E2E8F0;
+      --v2-text: #0F172A;
+      --v2-purple: #4361EE;
+      --v2-purple-dark: #4361EE;
+      --v2-violet: #7C3AED;
+    }
+    html, body, .v2-shell, .lp-main {
+      background: #F8FAFC !important;
+      overflow-x: hidden !important;
+      max-width: 100% !important;
+    }
+    .v2-shell .lp-sidebar {
+      background: #FFFFFF !important;
+      border-right: 1px solid #E2E8F0 !important;
+    }
+    .v2-shell .lp-nav-item.active {
+      background: linear-gradient(90deg, #4361EE, #7C3AED) !important;
+      color: #FFFFFF !important;
+      box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25) !important;
+    }
+    h1, h2, h3, h4, .v2-card-title, .v2-hero-title {
+      color: #0F172A;
+    }
     /* Ensure Member Drawer is always crystal clear on top of blurry backdrop */
     .lp-drawer-overlay {
       position: fixed !important;
@@ -533,7 +560,7 @@
 
       <!-- Classic View + Logout Footer -->
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--v2-border);">
-        <a href="/admin/classic" style="font-size:0.74rem;font-weight:700;color:#64748B;text-decoration:none;">&larr; Classic UI</a>
+        <a href="/admin?classic=1" target="_self" onclick="window.location.href='/admin?classic=1'; return false;" style="font-size:0.74rem;font-weight:700;color:#64748B;text-decoration:none;">&larr; Classic UI</a>
         <a href="/logout" class="lp-logout-btn" title="Sign Out">
           <span>Logout</span>
         </a>
@@ -564,9 +591,13 @@
 
         <div class="lp-topbar-right" style="display:flex;align-items:center;gap:10px;">
           <div style="display:inline-flex;align-items:center;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:999px;padding:3px;gap:2px;" title="Switch Admin Theme">
-            <a href="/admin/classic" style="padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;color:#64748B;text-decoration:none;">Classic</a>
-            <span style="padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:800;background:#4F46E5;color:#FFFFFF;">Modern</span>
+            <a href="/admin?classic=1" target="_self" onclick="window.location.href='/admin?classic=1'; return false;" style="padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:700;color:#64748B;text-decoration:none;">Classic</a>
+            <span style="padding:4px 10px;border-radius:999px;font-size:0.74rem;font-weight:800;background:#4361EE;color:#FFFFFF;">Modern</span>
           </div>
+          <button type="button" class="btn-secondary" onclick="document.getElementById('adminIdCardModal').style.display='flex'" style="padding:6px 12px;border-radius:999px;font-size:0.78rem;font-weight:700;border:1px solid #E2E8F0;background:#FFFFFF;color:#0F172A;display:inline-flex;align-items:center;gap:6px;cursor:pointer;" title="My ID Card">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/></svg>
+            <span>ID Card</span>
+          </button>
           <button class="v2-btn-ai v2-desktop-only-btn" onclick="toggleAiCopilot()">
             <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg></span>
             <span>Librika AI</span>
@@ -715,8 +746,49 @@
               <img src="/images/admin_v2/kpi-overdue.png" alt="Overdue Books" class="v2-kpi-icon">
               <div style="min-width:0;">
                 <div class="v2-kpi-label">Overdue Books</div>
-                <div class="v2-kpi-value" style="color:<%= stats.overdue_count > 0 ? '#DC2626' : '#111827' %>;"><%= stats.overdue_count %></div>
+                <div class="v2-kpi-value" style="color:<%= stats.overdue_count > 0 ? '#DC2626' : '#0F172A' %>;"><%= stats.overdue_count %></div>
                 <div class="v2-kpi-sub" style="color:<%= stats.overdue_count > 0 ? '#DC2626' : '#10B981' %>;"><%= stats.due_today %> due today</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2B: School Admin Governance & Oversight Strip -->
+          <%
+            const _govFinesTotal = (allTransactions || []).reduce((acc, t) => acc + (Number(t.fine) || 0), 0);
+            const _govPendingApprovals = (stats.pending_reservations || 0) + ((bookRequests || []).filter(r => r.status === 'Pending' || r.status === 'pending').length);
+          %>
+          <div class="v2-card" style="margin-bottom:16px;padding:14px 18px;border:1px solid #E2E8F0;background:#FFFFFF;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:10px;">
+              <div>
+                <div style="font-size:0.92rem;font-weight:800;color:#0F172A;">School Governance &amp; Oversight</div>
+                <div style="font-size:0.74rem;color:#64748B;">Institution-wide utilization, financial collections, pending approvals &amp; librarian activity</div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" style="padding:5px 11px;font-size:0.75rem;" onclick="navigateToModule('members')">User &amp; Role Management</button>
+                <button type="button" class="btn-secondary" style="padding:5px 11px;font-size:0.75rem;" onclick="navigateToModule('settings'); if(typeof switchSettingsTab==='function') switchSettingsTab('rules', document.getElementById('btn-tab-settings-rules'));">Policy &amp; Fine Config</button>
+                <button type="button" class="btn-secondary" style="padding:5px 11px;font-size:0.75rem;" onclick="navigateToModule('settings'); if(typeof switchSettingsTab==='function') switchSettingsTab('audit', document.getElementById('btn-tab-settings-audit'));">Financial &amp; Audit</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;">
+                <div style="font-size:0.7rem;font-weight:700;color:#64748B;text-transform:uppercase;">Users Breakdown</div>
+                <div style="font-size:0.95rem;font-weight:800;color:#0F172A;margin-top:2px;"><%= stats.total_students %> Std · <%= stats.total_teachers %> Tch · <%= (librarians || []).length %> Lib</div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;">
+                <div style="font-size:0.7rem;font-weight:700;color:#64748B;text-transform:uppercase;">Catalog Utilization</div>
+                <div style="font-size:0.95rem;font-weight:800;color:#4361EE;margin-top:2px;"><%= stats.total_books %> Titles · <%= stats.total_copies %> Copies (<%= circPct %>%)</div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;">
+                <div style="font-size:0.7rem;font-weight:700;color:#64748B;text-transform:uppercase;">Fines Recorded</div>
+                <div style="font-size:0.95rem;font-weight:800;color:#059669;margin-top:2px;">Rs. <%= _govFinesTotal.toLocaleString() %></div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;">
+                <div style="font-size:0.7rem;font-weight:700;color:#64748B;text-transform:uppercase;">Pending Approvals</div>
+                <div style="font-size:0.95rem;font-weight:800;color:#D97706;margin-top:2px;"><%= _govPendingApprovals %> Items</div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 12px;">
+                <div style="font-size:0.7rem;font-weight:700;color:#64748B;text-transform:uppercase;">Recent Staff Logs</div>
+                <div style="font-size:0.95rem;font-weight:800;color:#7C3AED;margin-top:2px;"><%= (auditLogs || []).length %> Audit Events</div>
               </div>
             </div>
           </div>
@@ -4306,7 +4378,7 @@
                     </div>
                   </div>
 
-                  <div class="v2-set-grid-3" style="gap:14px;margin-bottom:18px;">
+                  <div class="v2-set-grid-3" style="gap:14px;margin-bottom:14px;">
                     <div>
                       <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:6px;">Fine Rate per Day (&#8377;)</label>
                       <input type="number" min="0" name="fine_per_day" class="lp-search-input" style="width:100%;" value="<%= settings.fine_per_day || 5 %>">
@@ -4318,6 +4390,17 @@
                     <div>
                       <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:6px;">Lost Book Charge (&#8377;)</label>
                       <input type="number" min="0" name="lost_book_charge" class="lp-search-input" style="width:100%;" value="<%= settings.lost_book_charge || 150 %>">
+                    </div>
+                  </div>
+
+                  <div class="v2-set-grid-2" style="gap:14px;margin-bottom:18px;">
+                    <div>
+                      <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:6px;">Max Fine Cap per Loan (&#8377;)</label>
+                      <input type="number" min="0" name="max_fine_cap" class="lp-search-input" style="width:100%;" value="<%= settings.max_fine_cap || 500 %>">
+                    </div>
+                    <div>
+                      <label style="font-size:0.8rem;font-weight:700;display:block;margin-bottom:6px;">Librarian Waiver Limit (&#8377;)</label>
+                      <input type="number" min="0" name="librarian_waiver_limit" class="lp-search-input" style="width:100%;" value="<%= settings.librarian_waiver_limit || 50 %>">
                     </div>
                   </div>
 
@@ -4339,14 +4422,12 @@
                 </div>
 
                 <div class="card" style="background:#F8FAFC;border:1px solid #E2E8F0;">
-                  <h4 style="font-weight:800;margin:0 0 8px 0;font-size:0.95rem;display:flex;align-items:center;gap:6px;">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#F59E0B" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                    Review Moderation
-                  </h4>
-                  <p style="font-size:0.82rem;color:#64748B;margin-bottom:12px;">Student book reviews and ratings have been consolidated under <strong>E-Library</strong> for convenient content management.</p>
-                  <button type="button" class="v2-btn-primary" style="padding:7px 14px;font-size:0.8rem;" onclick="switchModule('e-library'); switchElibraryTab('reviews', document.getElementById('btn-tab-elib-reviews'));">
-                    Open Review Moderation &rarr;
-                  </button>
+                  <h4 style="font-weight:800;margin:0 0 8px 0;font-size:0.95rem;color:#0F172A;">Academic Year Rollover &amp; Security</h4>
+                  <p style="font-size:0.82rem;color:#64748B;margin-bottom:12px;">Archive graduated cohorts, reset annual borrow counters, and export full school snapshots before rollover.</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" style="padding:7px 14px;font-size:0.8rem;" onclick="if(confirm('Export a backup snapshot before starting academic year rollover?')) exportBooksCSV();">Pre-Rollover Backup</button>
+                    <button type="button" class="v2-btn-primary" style="padding:7px 14px;font-size:0.8rem;" onclick="switchSettingsTab('audit', document.getElementById('btn-tab-settings-audit'))">Financial &amp; Audit Trail &rarr;</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -4468,8 +4549,34 @@
             </div>
           </div>
 
-          <!-- Settings Tab 4: Audit Trail -->
+          <!-- Settings Tab 4: Financial & Security Audit Trail -->
           <div id="settings-pane-audit" class="lp-tab-pane">
+            <%
+              const _auditTotalFines = (allTransactions || []).reduce((acc, t) => acc + (Number(t.fine) || 0), 0);
+              const _auditCollected = (returnedLoans || []).reduce((acc, t) => acc + (Number(t.fine) || 0), 0);
+              const _auditOutstanding = (activeLoans || []).reduce((acc, t) => acc + (Number(t.fine) || 0), 0);
+            %>
+            <div class="v2-card" style="margin-bottom:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+              <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:10px 14px;">
+                <div style="font-size:0.72rem;font-weight:700;color:#065F46;text-transform:uppercase;">Fines Collected</div>
+                <div style="font-size:1.15rem;font-weight:800;color:#0F172A;margin-top:2px;">Rs. <%= _auditCollected.toLocaleString() %></div>
+              </div>
+              <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:12px;padding:10px 14px;">
+                <div style="font-size:0.72rem;font-weight:700;color:#92400E;text-transform:uppercase;">Outstanding Fines</div>
+                <div style="font-size:1.15rem;font-weight:800;color:#0F172A;margin-top:2px;">Rs. <%= _auditOutstanding.toLocaleString() %></div>
+              </div>
+              <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:10px 14px;">
+                <div style="font-size:0.72rem;font-weight:700;color:#3730A3;text-transform:uppercase;">Total Fine Volume</div>
+                <div style="font-size:1.15rem;font-weight:800;color:#0F172A;margin-top:2px;">Rs. <%= _auditTotalFines.toLocaleString() %></div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                <div>
+                  <div style="font-size:0.72rem;font-weight:700;color:#475569;text-transform:uppercase;">Write-Off Policy</div>
+                  <div style="font-size:0.82rem;font-weight:700;color:#0F172A;margin-top:2px;">Max Librarian Waiver: Rs. <%= settings.librarian_waiver_limit || 50 %></div>
+                </div>
+                <button type="button" class="btn-secondary" style="padding:5px 10px;font-size:0.74rem;" onclick="exportCirculationCSV()">Audit CSV</button>
+              </div>
+            </div>
             <div class="v2-card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
               <div style="display:flex;align-items:center;gap:12px;">
                 <img src="/assets/illustrations/settings/security-audit-trail.svg" alt="Audit Trail" style="height:48px;object-fit:contain;">
@@ -13819,5 +13926,24 @@
     });
   </script>
   <script src="/js/smart-hints.js" defer></script>
+
+  <!-- School Admin Lanyard ID Card Modal -->
+  <div id="adminIdCardModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:#F8FAFC;border-radius:22px;padding:1.5rem;max-width:520px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.22);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <strong style="font-size:1.02rem;color:#0F172A;">School Admin ID Card</strong>
+        <button type="button" onclick="document.getElementById('adminIdCardModal').style.display='none'" style="border:1px solid #CBD5E1;background:#FFFFFF;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">Close</button>
+      </div>
+      <% const _admUser = (typeof librarian !== 'undefined' && librarian) ? librarian : (session || {}); %>
+      <%- include('partials/id_card_badge', {
+        badgeName: _admUser.name || 'School Admin',
+        badgeNo: _admUser.employee_id || ('ADM-' + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0')),
+        badgeRole: 'School Administrator',
+        badgeOrg: (typeof school !== 'undefined' && school && school.name) ? school.name : 'Librika School',
+        badgeAvatar: _admUser.profile_picture || ('/static/avatars/' + (_admUser.avatar_id || 'avatar_01') + '.svg'),
+        badgeToken: _admUser.digital_pass_token || _admUser.employee_id || ('ADM-' + String(_admUser.id || _admUser.user_id || 1).padStart(4, '0'))
+      }) %>
+    </div>
+  </div>
 </body>
 </html>

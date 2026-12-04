@@ -1,4 +1,5 @@
 <%- include('layouts/header', { title: 'Lending System - Personal Library' }) %>
+<link rel="stylesheet" href="/librika-design-system.css">
 <link rel="stylesheet" href="/static/personal.css">
 <style>
 .badge-returned { background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2); padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
@@ -8,50 +9,7 @@
 </style>
 
 <div class="personal-layout">
-    <aside class="personal-sidebar">
-        <div class="personal-brand"><span>📚</span><span>Librika Personal</span></div>
-        <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 12px;">
-            <label style="display: block; font-size: 0.7rem; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Active Collection</label>
-            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #0f0f15; color: white; border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
-                <optgroup label="My Libraries">
-                    <% (locals.personal_my_libraries || []).forEach(function(l) { %>
-                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %></option>
-                    <% }) %>
-                </optgroup>
-                <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
-                <optgroup label="Shared with Me">
-                    <% locals.personal_shared_libraries.forEach(function(l) { %>
-                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>>🤝 <%= l.library_name %> (<%= l.owner_name %>)</option>
-                    <% }) %>
-                </optgroup>
-                <% } %>
-                <optgroup label="Actions">
-                    <option value="manage_collections">📂 Manage Collections (+)</option>
-                </optgroup>
-            </select>
-        </div>
-        <nav class="personal-nav">
-            <a href="/personal/dashboard" class="personal-nav-link"><span>🏠</span> Dashboard</a>
-            <a href="/personal/books" class="personal-nav-link"><span>📖</span> My Books</a>
-            <a href="/personal/reading" class="personal-nav-link"><span>⏱️</span> Reading Tracker</a>
-            <a href="/personal/borrowing" class="personal-nav-link active"><span>🤝</span> Lending System</a>
-            <a href="/personal/wishlist" class="personal-nav-link"><span>✨</span> Wishlist</a>
-            <a href="/personal/favorites" class="personal-nav-link"><span>⭐</span> Favorites</a>
-            <a href="/personal/libraries" class="personal-nav-link"><span>📂</span> Collections</a>
-            <a href="/personal/elibrary" class="personal-nav-link"><span>🌐</span> E-Library</a>
-            <a href="/personal/scan" class="personal-nav-link"><span>📷</span> AI Scanner</a>
-            <a href="/personal/settings" class="personal-nav-link"><span>⚙️</span> Settings & Plan</a>
-            <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span>🚪</span> Sign Out</a>
-        </nav>
-        <div class="personal-sidebar-profile">
-            <img src="<%= lib.profile_photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' %>" class="personal-profile-pic" alt="Profile">
-            <div style="flex: 1; overflow: hidden;">
-                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= session.user_name %></div>
-                <div style="font-size: 0.75rem; color: #9ca3af; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
-            </div>
-        </div>
-    </aside>
+    <%- include('personal_sidebar', { activePage: 'borrowing' }) %>
 
     <main class="personal-content">
         <% if (locals.messages && messages.success) { %><div style="padding: 12px; margin-bottom: 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);"><%= messages.success %></div><% } %>
@@ -59,14 +17,14 @@
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 15px;">
             <div>
-                <h1 style="margin: 0; font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Book Lending</h1>
-                <p style="color: #9ca3af; margin: 4px 0 0 0;">Lend books to friends and track return status / overdue records</p>
+                <h1 style="margin: 0; font-size: 2rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">Book Lending</h1>
+                <p style="color: #64748B; margin: 4px 0 0 0; font-size: 0.9rem;">Lend books to friends and track return status / overdue records</p>
             </div>
-            <button class="btn-neon" onclick="document.getElementById('lendBookModal').style.display='flex'">🤝 Lend a Book</button>
+            <button class="btn-neon" style="background: #4361EE; color: #FFFFFF; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.875rem; font-weight: 500; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;" onclick="document.getElementById('lendBookModal').style.display='flex'"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Lend a Book</button>
         </div>
 
         <div class="personal-card" style="margin-bottom: 30px;">
-            <h3 style="margin-top: 0; color: white;">Active Loans</h3>
+            <h3 style="margin-top: 0; color: var(--lib-text-primary);">Active Loans</h3>
             <% if (active_loans && active_loans.length > 0) { %>
             <div style="overflow-x: auto;">
                 <table class="responsive-table">
@@ -74,7 +32,7 @@
                     <tbody>
                         <% active_loans.forEach(function(loan) { %>
                         <tr>
-                            <td style="color: white; font-weight: 600;"><%= loan.title %></td>
+                            <td style="color: var(--lib-text-primary); font-weight: 600;"><%= loan.title %></td>
                             <td><%= loan.borrower_name %></td>
                             <td><%= loan.phone_number || 'N/A' %></td>
                             <td><%= loan.issue_date %></td>
@@ -96,7 +54,7 @@
         </div>
 
         <div class="personal-card">
-            <h3 style="margin-top: 0; color: white;">Lending History (Returned Books)</h3>
+            <h3 style="margin-top: 0; color: var(--lib-text-primary);">Lending History (Returned Books)</h3>
             <% if (returned_loans && returned_loans.length > 0) { %>
             <div style="overflow-x: auto;">
                 <table class="responsive-table">
@@ -104,7 +62,7 @@
                     <tbody>
                         <% returned_loans.forEach(function(loan) { %>
                         <tr>
-                            <td style="color: white; font-weight: 600;"><%= loan.title %></td>
+                            <td style="color: var(--lib-text-primary); font-weight: 600;"><%= loan.title %></td>
                             <td><%= loan.borrower_name %></td>
                             <td><%= loan.issue_date %></td>
                             <td><%= loan.expected_return_date %></td>
@@ -123,11 +81,11 @@
         <!-- Lend Book Modal -->
         <div id="lendBookModal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.35); z-index: 10000; display: none; align-items: center; justify-content: center; ">
             <div class="personal-card" style="width: 450px;">
-                <h2 style="margin-top: 0; color: white;">Lend a Book</h2>
+                <h2 style="margin-top: 0; color: var(--lib-text-primary);">Lend a Book</h2>
                 <form action="/personal/borrowing/lend" method="POST" style="margin-top: 1.5rem;">
                     <div class="input-group">
                         <label for="book_id">Select Available Book</label>
-                        <select id="book_id" name="book_id" required style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); color: white;">
+                        <select id="book_id" name="book_id" required style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); color: var(--lib-text-primary);">
                             <% (available_books || []).forEach(function(b) { %>
                             <option value="<%= b.id %>"><%= b.title %></option>
                             <% }) %>

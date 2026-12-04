@@ -1,0 +1,372 @@
+<%
+  const _bName = typeof badgeName !== 'undefined' ? badgeName : 'Librika Member';
+  const _bNo = typeof badgeNo !== 'undefined' ? badgeNo : 'LBR-0001';
+  const _bRole = typeof badgeRole !== 'undefined' ? badgeRole : 'Member';
+  const _bOrg = typeof badgeOrg !== 'undefined' ? badgeOrg : 'Librika.in';
+  const _bAvatar = typeof badgeAvatar !== 'undefined' ? badgeAvatar : '/static/avatars/avatar_01.svg';
+  const _bToken = typeof badgeToken !== 'undefined' ? badgeToken : _bNo;
+  const _bQrSvg = typeof badgeQrSvg !== 'undefined' ? badgeQrSvg : '';
+  const _bQrText = '/id-verify/' + encodeURIComponent(_bToken);
+  const _bId = 'lbCard_' + Math.random().toString(36).slice(2, 8);
+%>
+<style>
+  .lbr-badge-card {
+    width: 100%;
+    max-width: 470px;
+    margin: 0 auto;
+    background: #FFFFFF;
+    border-radius: 20px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+    position: relative;
+    padding: 18px 0 16px;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    text-align: left;
+  }
+  .lbr-badge-slot {
+    width: 58px;
+    height: 12px;
+    border-radius: 999px;
+    background: #E2E8F0;
+    box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2);
+    margin: 0 auto 14px;
+  }
+  .lbr-badge-top {
+    display: grid;
+    grid-template-columns: 122px 1fr;
+    gap: 16px;
+    padding: 0 20px;
+    align-items: end;
+  }
+  .lbr-badge-photo-wrap {
+    width: 122px;
+    height: 138px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #E2E8F0;
+    background: #F1F5F9;
+    position: relative;
+    z-index: 2;
+    margin-bottom: -44px;
+    box-shadow: 0 4px 12px rgba(15,23,42,0.08);
+  }
+  .lbr-badge-photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .lbr-badge-meta-top {
+    padding-bottom: 8px;
+  }
+  .lbr-badge-no {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: 0.01em;
+  }
+  .lbr-badge-role {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #4361EE;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-top: 2px;
+  }
+  .lbr-badge-stripe {
+    background: #0B2545;
+    color: #FFFFFF;
+    padding: 9px 20px 9px 158px;
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lbr-badge-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 20px 2px 158px;
+  }
+  .lbr-badge-org-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+  }
+  .lbr-badge-org-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4361EE, #7C3AED);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lbr-badge-org-name {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #0F172A;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+  .lbr-badge-qr {
+    width: 88px;
+    height: 88px;
+    flex-shrink: 0;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 4px;
+    background: #FFFFFF;
+  }
+  .lbr-badge-qr img,
+  .lbr-badge-qr svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .lbr-badge-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .lbr-badge-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0.48rem 0.9rem;
+    border-radius: 10px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .lbr-badge-btn-primary {
+    background: #4361EE;
+    border-color: #4361EE;
+    color: #FFFFFF;
+  }
+  @media (max-width: 480px) {
+    .lbr-badge-top { grid-template-columns: 92px 1fr; gap: 12px; padding: 0 14px; }
+    .lbr-badge-photo-wrap { width: 92px; height: 108px; margin-bottom: -36px; }
+    .lbr-badge-stripe { padding: 8px 14px 8px 118px; font-size: 1.05rem; }
+    .lbr-badge-bottom { padding: 12px 14px 2px 118px; }
+    .lbr-badge-qr { width: 72px; height: 72px; }
+  }
+</style>
+
+<div id="<%= _bId %>">
+  <div class="lbr-badge-card">
+    <div class="lbr-badge-slot" aria-hidden="true"></div>
+    <div class="lbr-badge-top">
+      <div class="lbr-badge-photo-wrap">
+        <img src="<%= _bAvatar %>" alt="<%= _bName %>" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
+      </div>
+      <div class="lbr-badge-meta-top">
+        <div class="lbr-badge-role"><%= _bRole %></div>
+        <div class="lbr-badge-no">Badge # <%= _bNo %></div>
+      </div>
+    </div>
+    <div class="lbr-badge-stripe"><%= _bName %></div>
+    <div class="lbr-badge-bottom">
+      <div class="lbr-badge-org-box">
+        <div class="lbr-badge-org-mark">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </div>
+        <div class="lbr-badge-org-name"><%= _bOrg %></div>
+      </div>
+      <div class="lbr-badge-qr" data-qr-text="<%= _bQrText %>">
+        <% if (_bQrSvg) { %>
+          <%- _bQrSvg %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+  <div class="lbr-badge-actions">
+    <button type="button" class="lbr-badge-btn lbr-badge-btn-primary" onclick="printLbrBadge('<%= _bId %>')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Print ID Card
+    </button>
+    <a href="/id-verify/<%= encodeURIComponent(_bToken) %>" target="_blank" class="lbr-badge-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      Verify Pass
+    </a>
+  </div>
+</div>
+
+<script>
+  if (!window.buildLbrQrSvg) {
+    (function() {
+      const QR_CAP_L = [0, 17, 32, 53, 78, 106, 134];
+      const QR_EC_L  = [0, 7, 10, 15, 20, 26, 18];
+      const QR_BLK_L = [0, 1, 1, 1, 1, 1, 2];
+      const TOTAL_CW = [0, 26, 44, 70, 100, 134, 172];
+      const ALIGN_POS = [[], [], [6,18], [6,22], [6,26], [6,30], [6,34]];
+      const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) { GF_EXP[i] = x; GF_LOG[x] = i; x <<= 1; if (x & 256) x ^= 285; }
+      for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+      function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+      function rsPoly(deg) {
+        let p = [1];
+        for (let i = 0; i < deg; i++) {
+          const n = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], GF_EXP[i]); }
+          p = n;
+        }
+        return p;
+      }
+      function rsRem(data, ecLen) {
+        const gen = rsPoly(ecLen), res = data.slice();
+        for (let i = 0; i < ecLen; i++) res.push(0);
+        for (let i = 0; i < data.length; i++) {
+          const f = res[i];
+          if (f !== 0) for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+        }
+        return res.slice(data.length);
+      }
+
+      window.buildLbrQrSvg = function(text) {
+        try {
+          const bytes = Array.from(new TextEncoder().encode(String(text || 'https://librika.in')));
+          let ver = 1;
+          while (ver < QR_CAP_L.length && bytes.length > QR_CAP_L[ver]) ver++;
+          if (bytes.length > QR_CAP_L[QR_CAP_L.length - 1]) return '';
+          const size = ver * 4 + 17;
+          const totalCw = TOTAL_CW[ver], ecPerBlk = QR_EC_L[ver], blocks = QR_BLK_L[ver];
+          const dataCw = totalCw - ecPerBlk * blocks;
+          const bits = [];
+          const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+          pushBits(4, 4);
+          pushBits(bytes.length, 8);
+          for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+          if (bits.length + 4 <= dataCw * 8) pushBits(0, 4);
+          while (bits.length % 8 !== 0) bits.push(0);
+          const cw = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j]; cw.push(v);
+          }
+          let pad = 0;
+          while (cw.length < dataCw) { cw.push(pad % 2 === 0 ? 0xEC : 0x11); pad++; }
+          const blkSize = Math.floor(dataCw / blocks), extra = dataCw % blocks;
+          const dBlks = [], eBlks = [];
+          let off = 0;
+          for (let b = 0; b < blocks; b++) {
+            const len = blkSize + (b >= blocks - extra ? 1 : 0);
+            const slice = cw.slice(off, off + len); off += len;
+            dBlks.push(slice); eBlks.push(rsRem(slice, ecPerBlk));
+          }
+          const finalCw = [];
+          for (let i = 0; i < blkSize + 1; i++) for (let b = 0; b < dBlks.length; b++) if (i < dBlks[b].length) finalCw.push(dBlks[b][i]);
+          for (let i = 0; i < ecPerBlk; i++) for (let b = 0; b < eBlks.length; b++) finalCw.push(eBlks[b][i]);
+
+          const m = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+          const fn = Array.from({ length: size }, () => new Uint8Array(size));
+          const setFn = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { m[r][c] = v ? 1 : 0; fn[r][c] = 1; } };
+          const finder = (r, c) => {
+            for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+              if (r + dr < 0 || r + dr >= size || c + dc < 0 || c + dc >= size) continue;
+              const on = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6 && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+              setFn(r + dr, c + dc, on);
+            }
+          };
+          finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+          for (let i = 8; i < size - 8; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+          const ap = ALIGN_POS[ver];
+          for (let ri = 0; ri < ap.length; ri++) for (let ci = 0; ci < ap.length; ci++) {
+            const r = ap[ri], c = ap[ci];
+            if (fn[r][c]) continue;
+            for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+              setFn(r + dr, c + dc, Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0));
+            }
+          }
+          setFn(size - 8, 8, 1);
+          for (let i = 0; i < 9; i++) { if (i !== 6) { fn[8][i] = 1; fn[i][8] = 1; } }
+          for (let i = 0; i < 8; i++) { fn[8][size - 1 - i] = 1; fn[size - 1 - i][8] = 1; }
+
+          let bitIdx = 0, up = true;
+          const totalBits = finalCw.length * 8;
+          for (let col = size - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            for (let i = 0; i < size; i++) {
+              const r = up ? size - 1 - i : i;
+              for (let dc = 0; dc < 2; dc++) {
+                const c = col - dc;
+                if (!fn[r][c]) {
+                  const bit = bitIdx < totalBits ? (finalCw[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1 : 0;
+                  m[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+                  bitIdx++;
+                }
+              }
+            }
+            up = !up;
+          }
+          const fmt = 0b111011111000100;
+          for (let i = 0; i < 15; i++) {
+            const b = (fmt >> (14 - i)) & 1;
+            if (i < 6) m[8][i] = b; else if (i < 8) m[8][i + 1] = b; else m[8][size - 15 + i] = b;
+            if (i < 8) m[size - 1 - i][8] = b; else if (i < 9) m[7][8] = b; else m[14 - i][8] = b;
+          }
+          let paths = '';
+          for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+            if (m[r][c] === 1) paths += 'M' + c + ',' + r + 'h1v1h-1z';
+          }
+          return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ' + (size + 4) + ' ' + (size + 4) + '" shape-rendering="crispEdges" role="img" aria-label="ID Pass QR Code"><rect x="-2" y="-2" width="' + (size + 4) + '" height="' + (size + 4) + '" fill="#FFFFFF"/><path d="' + paths + '" fill="#0B2545"/></svg>';
+        } catch (e) {
+          return '';
+        }
+      };
+
+      window.renderLbrQrCodes = function(root) {
+        const scope = root || document;
+        const nodes = scope.querySelectorAll('.lbr-badge-qr[data-qr-text]');
+        nodes.forEach(function(box) {
+          if (box.querySelector('svg')) return;
+          const txt = box.getAttribute('data-qr-text');
+          if (!txt) return;
+          const svg = window.buildLbrQrSvg(txt);
+          if (svg) {
+            box.innerHTML = svg;
+          } else {
+            fetch('/api/id-card/qr?text=' + encodeURIComponent(txt))
+              .then(function(r) { return r.ok ? r.text() : ''; })
+              .then(function(s) { if (s && s.indexOf('<svg') !== -1) box.innerHTML = s; })
+              .catch(function() {});
+          }
+        });
+      };
+    })();
+  }
+  if (window.renderLbrQrCodes) {
+    window.renderLbrQrCodes(document.getElementById('<%= _bId %>'));
+  }
+  if (!window.printLbrBadge) {
+    window.printLbrBadge = function(wrapperId) {
+      const wrap = document.getElementById(wrapperId);
+      if (!wrap) return;
+      if (window.renderLbrQrCodes) window.renderLbrQrCodes(wrap);
+      const card = wrap.querySelector('.lbr-badge-card');
+      if (!card) return;
+      const w = window.open('', '_blank', 'width=600,height=420');
+      if (!w) { window.print(); return; }
+      w.document.write('<!DOCTYPE html><html><head><title>Print Librika ID Card</title><style>body{margin:30px;font-family:Inter,sans-serif;display:flex;justify-content:center;} .lbr-badge-card{width:470px;background:#fff;border-radius:20px;border:1px solid #E2E8F0;padding:18px 0 16px;overflow:hidden;} .lbr-badge-slot{width:58px;height:12px;border-radius:999px;background:#E2E8F0;margin:0 auto 14px;} .lbr-badge-top{display:grid;grid-template-columns:122px 1fr;gap:16px;padding:0 20px;align-items:end;} .lbr-badge-photo-wrap{width:122px;height:138px;border-radius:10px;overflow:hidden;border:2px solid #E2E8F0;margin-bottom:-44px;background:#F1F5F9;position:relative;z-index:2;} .lbr-badge-photo-wrap img{width:100%;height:100%;object-fit:cover;} .lbr-badge-role{font-size:12px;font-weight:700;color:#4361EE;text-transform:uppercase;} .lbr-badge-no{font-size:15px;font-weight:700;color:#0F172A;} .lbr-badge-stripe{background:#0B2545;color:#fff;padding:9px 20px 9px 158px;font-size:20px;font-weight:800;-webkit-print-color-adjust:exact;print-color-adjust:exact;} .lbr-badge-bottom{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 2px 158px;} .lbr-badge-org-box{display:flex;flex-direction:column;align-items:center;text-align:center;flex:1;} .lbr-badge-org-mark{width:42px;height:42px;border-radius:12px;background:#4361EE;color:#fff;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;} .lbr-badge-org-name{font-size:11px;font-weight:800;margin-top:4px;text-transform:uppercase;} .lbr-badge-qr{width:88px;height:88px;border:1px solid #E2E8F0;border-radius:8px;padding:4px;background:#fff;} .lbr-badge-qr img,.lbr-badge-qr svg{width:100%;height:100%;display:block;}</style></head><body>' + card.outerHTML + '<script>setTimeout(function(){window.print();},400);<\/script></body></html>');
+      w.document.close();
+    };
+  }
+</script>

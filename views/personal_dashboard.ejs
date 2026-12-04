@@ -22,11 +22,12 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     overflow-x: hidden;
   }
-  /* Navy Sidebar */
+  /* Unified Light White Sidebar (Matches Student, Librarian & Admin Theme) */
   .pl-sidebar {
     width: 260px;
-    background: linear-gradient(180deg, #0F172A 0%, #131B3A 100%);
-    color: #E2E8F0;
+    background: #FFFFFF;
+    border-right: 1px solid #E2E8F0;
+    color: #0F172A;
     display: flex;
     flex-direction: column;
     padding: 1.25rem 1rem;
@@ -43,7 +44,7 @@
     align-items: center;
     gap: 10px;
     padding: 0.25rem 0.5rem 1.15rem;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid #E2E8F0;
     margin-bottom: 1rem;
   }
   .pl-brand-logo {
@@ -57,12 +58,12 @@
     color: #fff;
     flex-shrink: 0;
   }
-  .pl-brand-title { font-size: 1.08rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; }
-  .pl-brand-sub { font-size: 0.68rem; color: #94A3B8; letter-spacing: 0.04em; }
+  .pl-brand-title { font-size: 1.08rem; font-weight: 800; color: #0F172A; line-height: 1.1; }
+  .pl-brand-sub { font-size: 0.68rem; color: #4361EE; font-weight: 700; letter-spacing: 0.04em; }
 
   .pl-col-box {
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.1);
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
     border-radius: 12px;
     padding: 0.7rem 0.75rem;
     margin-bottom: 0.75rem;
@@ -72,15 +73,15 @@
     font-size: 0.68rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    color: #94A3B8;
+    color: #64748B;
     font-weight: 700;
     margin-bottom: 0.4rem;
   }
   .pl-col-select {
     width: 100%;
-    background: #1E293B;
-    color: #F8FAFC;
-    border: 1px solid rgba(255,255,255,0.14);
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
     border-radius: 8px;
     padding: 0.45rem 0.55rem;
     font-size: 0.82rem;
@@ -92,8 +93,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    background: rgba(67, 97, 238, 0.14);
-    border: 1px solid rgba(99, 102, 241, 0.35);
+    background: #EEF2FF;
+    border: 1px solid #C7D2FE;
     border-radius: 10px;
     padding: 0.5rem 0.75rem;
     margin-bottom: 1rem;
@@ -101,7 +102,7 @@
   .pl-plan-name {
     font-size: 0.75rem;
     font-weight: 800;
-    color: #FDE68A;
+    color: #4361EE;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -122,18 +123,18 @@
     gap: 11px;
     padding: 0.62rem 0.85rem;
     border-radius: 10px;
-    color: #CBD5E1;
+    color: #475569;
     text-decoration: none;
     font-size: 0.86rem;
-    font-weight: 500;
+    font-weight: 600;
     transition: all 0.18s ease;
   }
-  .pl-nav-link:hover { background: rgba(255,255,255,0.08); color: #FFFFFF; }
+  .pl-nav-link:hover { background: #F1F5F9; color: #0F172A; }
   .pl-nav-link.active {
-    background: linear-gradient(90deg, #4361EE, #6D28D9);
+    background: linear-gradient(90deg, #4361EE, #7C3AED);
     color: #FFFFFF;
     font-weight: 700;
-    box-shadow: 0 6px 16px rgba(67, 97, 238, 0.28);
+    box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25);
   }
   .pl-nav-link svg { width: 17px; height: 17px; flex-shrink: 0; }
 
@@ -647,6 +648,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" name="q" placeholder="Search books or authors...">
         </form>
+        <button type="button" onclick="document.getElementById('plIdCardModal').style.display='flex'" style="display:inline-flex;align-items:center;gap:6px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:999px;padding:0.42rem 0.85rem;font-size:0.8rem;font-weight:700;color:#0F172A;cursor:pointer;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/></svg>
+          ID Card
+        </button>
         <a href="/personal/settings" class="pl-avatar-pill">
           <span class="pl-avatar-circle"><%= ((locals.session && locals.session.user_name) ? locals.session.user_name : 'Owner').slice(0, 2).toUpperCase() %></span>
           <span><%= (locals.session && locals.session.user_name) ? locals.session.user_name : 'Library Owner' %></span>
@@ -1048,6 +1053,25 @@
       </div>
     </div>
   </main>
+
+  <!-- Personal Library Owner Lanyard ID Card Modal -->
+  <div id="plIdCardModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.55);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
+    <div style="background:#F8FAFC;border-radius:22px;padding:1.5rem;max-width:520px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.22);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+        <strong style="font-size:1.02rem;color:#0F172A;">Personal Library ID Card</strong>
+        <button type="button" onclick="document.getElementById('plIdCardModal').style.display='none'" style="border:1px solid #CBD5E1;background:#FFFFFF;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">Close</button>
+      </div>
+      <% const _plSess = locals.session || {}; %>
+      <%- include('partials/id_card_badge', {
+        badgeName: _plSess.user_name || 'Personal Library Owner',
+        badgeNo: 'PER-' + String(_plSess.user_id || 1).padStart(4, '0'),
+        badgeRole: 'Personal Library Owner',
+        badgeOrg: (lib && lib.library_name) ? lib.library_name : 'My Private Library',
+        badgeAvatar: _plSess.profile_picture || '/static/avatars/avatar_01.svg',
+        badgeToken: 'LBR-PER-' + String(_plSess.user_id || 1).padStart(4, '0')
+      }) %>
+    </div>
+  </div>
 
   <!-- Mobile Bottom Navigation -->
   <nav class="pl-mobile-bottom" aria-label="Mobile navigation">

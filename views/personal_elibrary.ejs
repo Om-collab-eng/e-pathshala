@@ -1,4 +1,5 @@
 <%- include('layouts/header', { title: 'E-Library - Personal Library' }) %>
+<link rel="stylesheet" href="/librika-design-system.css">
 <link rel="stylesheet" href="/static/personal.css">
 <style>
 .elibrary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; }
@@ -6,20 +7,20 @@
 .ebook-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(0,0,0,0.3); }
 .ebook-cover { width: 100%; height: 260px; object-fit: cover; border-bottom: 1px solid var(--glass-border); }
 .ebook-info { padding: 1rem; }
-.ebook-title { font-size: 0.95rem; font-weight: 700; color: white; margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ebook-title { font-size: 0.95rem; font-weight: 700; color: var(--lib-text-primary); margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ebook-author { font-size: 0.8rem; color: #9ca3af; margin: 0; }
 .ebook-badge { display: inline-block; font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; margin-top: 6px; }
 .tab-bar { display: flex; gap: 0; margin-bottom: 2rem; border: 1px solid var(--glass-border); border-radius: 12px; overflow: hidden; }
 .tab { flex: 1; padding: 12px; text-align: center; cursor: pointer; font-weight: 700; font-size: 0.9rem; color: #9ca3af; background: transparent; transition: all 0.3s ease; border: none; }
-.tab.active { background: var(--premium-gradient); color: white; }
+.tab.active { background: var(--premium-gradient); color: var(--lib-text-primary); }
 </style>
 
 <div class="personal-layout">
     <aside class="personal-sidebar">
-        <div class="personal-brand"><span>📚</span><span>Librika Personal</span></div>
+        <div class="personal-brand"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Librika Personal</span></div>
         <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 12px;">
             <label style="display: block; font-size: 0.7rem; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Active Collection</label>
-            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #0f0f15; color: white; border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
+            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #ffffff; color: var(--lib-text-primary); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
                 <optgroup label="My Libraries">
                     <% (locals.personal_my_libraries || []).forEach(function(l) { %>
                     <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %></option>
@@ -28,34 +29,34 @@
                 <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
                 <optgroup label="Shared with Me">
                     <% locals.personal_shared_libraries.forEach(function(l) { %>
-                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>>🤝 <%= l.library_name %> (<%= l.owner_name %>)</option>
+                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>> <%= l.library_name %> (<%= l.owner_name %>)</option>
                     <% }) %>
                 </optgroup>
                 <% } %>
                 <optgroup label="Actions">
-                    <option value="manage_collections">📂 Manage Collections (+)</option>
+                    <option value="manage_collections"> Manage Collections (+)</option>
                 </optgroup>
             </select>
         </div>
         <nav class="personal-nav">
-            <a href="/personal/dashboard" class="personal-nav-link"><span>🏠</span> Dashboard</a>
-            <a href="/personal/books" class="personal-nav-link"><span>📖</span> My Books</a>
-            <a href="/personal/reading" class="personal-nav-link"><span>⏱️</span> Reading Tracker</a>
-            <a href="/personal/borrowing" class="personal-nav-link"><span>🤝</span> Lending System</a>
-            <a href="/personal/wishlist" class="personal-nav-link"><span>✨</span> Wishlist</a>
+            <a href="/personal/dashboard" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Dashboard</a>
+            <a href="/personal/books" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> My Books</a>
+            <a href="/personal/reading" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> Reading Tracker</a>
+            <a href="/personal/borrowing" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Lending System</a>
+            <a href="/personal/wishlist" class="personal-nav-link"><span>⭐</span> Wishlist</a>
             <a href="/personal/favorites" class="personal-nav-link"><span>⭐</span> Favorites</a>
-            <a href="/personal/libraries" class="personal-nav-link"><span>📂</span> Collections</a>
-            <a href="/personal/elibrary" class="personal-nav-link active"><span>🌐</span> E-Library</a>
-            <a href="/personal/scan" class="personal-nav-link"><span>📷</span> AI Scanner</a>
-            <a href="/personal/settings" class="personal-nav-link"><span>⚙️</span> Settings & Plan</a>
+            <a href="/personal/libraries" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Collections</a>
+            <a href="/personal/elibrary" class="personal-nav-link active"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span> E-Library</a>
+            <a href="/personal/scan" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span> AI Scanner</a>
+            <a href="/personal/settings" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Settings & Plan</a>
             <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span>🚪</span> Sign Out</a>
+            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Sign Out</a>
         </nav>
         <div class="personal-sidebar-profile">
-            <img src="<%= lib.profile_photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' %>" class="personal-profile-pic" alt="Profile">
+            <img src="<%= (typeof lib !== 'undefined' && lib && lib.profile_photo) ? lib.profile_photo : '/static/avatars/avatar_01.svg' %>" class="personal-profile-pic" alt="Profile" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
             <div style="flex: 1; overflow: hidden;">
-                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= session.user_name %></div>
-                <div style="font-size: 0.75rem; color: #9ca3af; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
+                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0F172A;"><%= session.user_name %></div>
+                <div style="font-size: 0.75rem; color: #64748B; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
             </div>
         </div>
     </aside>
@@ -66,25 +67,25 @@
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 15px;">
             <div>
-                <h1 style="margin: 0; font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">E-Library Browser</h1>
-                <p style="color: #9ca3af; margin: 4px 0 0 0;">Browse published digital books from the personal community.</p>
+                <h1 style="margin: 0; font-size: 2rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">E-Library Browser</h1>
+                <p style="color: #64748B; margin: 4px 0 0 0; font-size: 0.9rem;">Browse published digital books from the personal community.</p>
             </div>
             <% if (lib.plan_name === 'PRO') { %>
-            <a href="/personal/elibrary/publish" class="btn-neon">✍️ Publish Your Book</a>
+            <a href="/personal/elibrary/publish" class="btn-neon" style="background: #4361EE; color: #FFFFFF; padding: 0.5rem 1rem; border-radius: 8px; font-size: 0.875rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Publish Your Book</a>
             <% } %>
         </div>
 
         <div style="margin-bottom: 2rem;">
             <form method="GET" action="/personal/elibrary" style="display: flex; gap: 10px;">
-                <input type="text" name="q" value="<%= query || '' %>" placeholder="Search by title, author, category, or tags..." style="flex: 1; padding: 12px 16px; border-radius: 20px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.02); color: white;">
-                <button type="submit" class="btn-alt" style="border-color: #3b82f6; color: #3b82f6;">🔍 Search</button>
+                <input type="text" name="q" value="<%= query || '' %>" placeholder="Search by title, author, category, or tags..." style="flex: 1; padding: 12px 16px; border-radius: 20px; border: 1px solid var(--glass-border); background: rgba(255,255,255,0.02); color: var(--lib-text-primary);">
+                <button type="submit" class="btn-alt" style="border-color: #3b82f6; color: #3b82f6;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search</button>
             </form>
         </div>
 
         <div class="tab-bar">
-            <button class="tab active" onclick="switchTab('browse', this)">📚 Browse</button>
+            <button class="tab active" onclick="switchTab('browse', this)"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Browse</button>
             <% if (lib.plan_name === 'PRO') { %>
-            <button class="tab" onclick="switchTab('my', this)">📝 My Publications (<%= my_publications.length %>)</button>
+            <button class="tab" onclick="switchTab('my', this)"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> My Publications (<%= my_publications.length %>)</button>
             <% } %>
         </div>
 
@@ -100,7 +101,7 @@
                         <% if (book.category) { %><span class="ebook-badge" style="background: rgba(139,92,246,0.1); color: #8b5cf6;"><%= book.category %></span><% } %>
                         <% if (book.featured) { %><span class="ebook-badge" style="background: rgba(245,158,11,0.1); color: #f59e0b; margin-left: 4px;">⭐ Featured</span><% } %>
                         <div style="margin-top: 10px;">
-                            <a href="<%= book.file_url %>" target="_blank" class="btn-alt" style="font-size: 0.75rem; padding: 6px 12px; width: 100%; box-sizing: border-box; text-align: center; display: block;">📥 Read / Download</a>
+                            <a href="<%= book.file_url %>" target="_blank" class="btn-alt" style="font-size: 0.75rem; padding: 6px 12px; width: 100%; box-sizing: border-box; text-align: center; display: block;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Read / Download</a>
                         </div>
                     </div>
                 </div>
@@ -108,8 +109,8 @@
             </div>
             <% } else { %>
             <div class="personal-card" style="text-align: center; padding: 3rem 2rem;">
-                <span style="font-size: 4rem;">📚</span>
-                <h3 style="color: white;">No Books Found</h3>
+                <span style="font-size: 4rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                <h3 style="color: var(--lib-text-primary);">No Books Found</h3>
                 <p style="color: #9ca3af;"><%= query ? 'No results match your search query.' : 'The E-Library is empty. Be the first to publish!' %></p>
                 <% if (lib.plan_name === 'PRO') { %>
                 <a href="/personal/elibrary/publish" class="btn-neon">Publish Your First Book</a>
@@ -140,8 +141,8 @@
             </div>
             <% } else { %>
             <div class="personal-card" style="text-align: center; padding: 3rem 2rem;">
-                <span style="font-size: 4rem;">✍️</span>
-                <h3 style="color: white;">No Publications Yet</h3>
+                <span style="font-size: 4rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></span>
+                <h3 style="color: var(--lib-text-primary);">No Publications Yet</h3>
                 <p style="color: #9ca3af;">Publish your first digital book to share with the community.</p>
                 <a href="/personal/elibrary/publish" class="btn-neon">Publish Book</a>
             </div>

@@ -1,4 +1,5 @@
 <%- include('layouts/header', { title: 'Manage Collections - Personal Library' }) %>
+<link rel="stylesheet" href="/librika-design-system.css">
 <link rel="stylesheet" href="/static/personal.css">
 <style>
 .lib-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 30px; }
@@ -6,16 +7,16 @@
 .collection-card { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border); border-radius: 16px; padding: 1.5rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; transition: all 0.3s ease; }
 .collection-card.active { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.04); }
 .collection-info { flex: 1; }
-.collection-name { font-size: 1.15rem; font-weight: 700; color: white; margin: 0; }
+.collection-name { font-size: 1.15rem; font-weight: 700; color: var(--lib-text-primary); margin: 0; }
 .collection-meta { font-size: 0.8rem; color: #9ca3af; margin-top: 5px; }
 </style>
 
 <div class="personal-layout">
     <aside class="personal-sidebar">
-        <div class="personal-brand"><span>📚</span><span>Librika Personal</span></div>
+        <div class="personal-brand"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span><span>Librika Personal</span></div>
         <div style="margin-bottom: 1.5rem; background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 12px;">
             <label style="display: block; font-size: 0.7rem; color: #9ca3af; text-transform: uppercase; font-weight: bold; margin-bottom: 4px;">Active Collection</label>
-            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #0f0f15; color: white; border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
+            <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #ffffff; color: var(--lib-text-primary); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; font-size: 0.85rem; cursor: pointer;">
                 <optgroup label="My Libraries">
                     <% (locals.personal_my_libraries || []).forEach(function(l) { %>
                     <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>><%= l.library_name %></option>
@@ -24,42 +25,42 @@
                 <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
                 <optgroup label="Shared with Me">
                     <% locals.personal_shared_libraries.forEach(function(l) { %>
-                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>>🤝 <%= l.library_name %> (<%= l.owner_name %>)</option>
+                    <option value="<%= l.id %>" <%= locals.personal_active_library && locals.personal_active_library.id === l.id ? 'selected' : '' %>> <%= l.library_name %> (<%= l.owner_name %>)</option>
                     <% }) %>
                 </optgroup>
                 <% } %>
                 <optgroup label="Actions">
-                    <option value="manage_collections">📂 Manage Collections (+)</option>
+                    <option value="manage_collections"> Manage Collections (+)</option>
                 </optgroup>
             </select>
         </div>
         <nav class="personal-nav">
-            <a href="/personal/dashboard" class="personal-nav-link"><span>🏠</span> Dashboard</a>
-            <a href="/personal/books" class="personal-nav-link"><span>📖</span> My Books</a>
-            <a href="/personal/reading" class="personal-nav-link"><span>⏱️</span> Reading Tracker</a>
-            <a href="/personal/borrowing" class="personal-nav-link"><span>🤝</span> Lending System</a>
-            <a href="/personal/wishlist" class="personal-nav-link"><span>✨</span> Wishlist</a>
+            <a href="/personal/dashboard" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> Dashboard</a>
+            <a href="/personal/books" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span> My Books</a>
+            <a href="/personal/reading" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> Reading Tracker</a>
+            <a href="/personal/borrowing" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Lending System</a>
+            <a href="/personal/wishlist" class="personal-nav-link"><span>⭐</span> Wishlist</a>
             <a href="/personal/favorites" class="personal-nav-link"><span>⭐</span> Favorites</a>
-            <a href="/personal/libraries" class="personal-nav-link active"><span>📂</span> Collections</a>
-            <a href="/personal/elibrary" class="personal-nav-link"><span>🌐</span> E-Library</a>
-            <a href="/personal/scan" class="personal-nav-link"><span>📷</span> AI Scanner</a>
-            <a href="/personal/settings" class="personal-nav-link"><span>⚙️</span> Settings & Plan</a>
+            <a href="/personal/libraries" class="personal-nav-link active"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span> Collections</a>
+            <a href="/personal/elibrary" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span> E-Library</a>
+            <a href="/personal/scan" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span> AI Scanner</a>
+            <a href="/personal/settings" class="personal-nav-link"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Settings & Plan</a>
             <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span>🚪</span> Sign Out</a>
+            <a href="/logout" class="personal-nav-link" style="color: #f43f5e;"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Sign Out</a>
         </nav>
         <div class="personal-sidebar-profile">
-            <img src="<%= lib.profile_photo || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&q=80' %>" class="personal-profile-pic" alt="Profile">
+            <img src="<%= (typeof lib !== 'undefined' && lib && lib.profile_photo) ? lib.profile_photo : '/static/avatars/avatar_01.svg' %>" class="personal-profile-pic" alt="Profile" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
             <div style="flex: 1; overflow: hidden;">
-                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= session.user_name %></div>
-                <div style="font-size: 0.75rem; color: #9ca3af; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
+                <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0F172A;"><%= session.user_name %></div>
+                <div style="font-size: 0.75rem; color: #64748B; text-transform: uppercase;"><%= lib.plan_name %> PLAN</div>
             </div>
         </div>
     </aside>
 
     <main class="personal-content">
         <div style="margin-bottom: 2rem;">
-            <h1 style="margin: 0; font-size: 2.2rem; background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Manage Collections</h1>
-            <p style="color: #9ca3af; margin: 4px 0 0 0;">Create and organize multiple collections, or share them with friends.</p>
+            <h1 style="margin: 0; font-size: 2rem; font-weight: 700; color: #0F172A; letter-spacing: -0.02em;">Manage Collections</h1>
+            <p style="color: #64748B; margin: 4px 0 0 0; font-size: 0.9rem;">Create and organize multiple collections, or share them with friends.</p>
         </div>
 
         <% if (locals.messages && messages.success) { %><div style="padding: 12px; margin-bottom: 20px; border-radius: 8px; font-weight: 500; font-size: 0.9rem; background: rgba(16, 185, 129, 0.1); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.2);"><%= messages.success %></div><% } %>
@@ -69,7 +70,7 @@
             <div>
                 <div class="personal-card" style="margin-bottom: 25px;">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-                        <h2 style="margin: 0; color: white; font-size: 1.3rem;">My Book Collections</h2>
+                        <h2 style="margin: 0; color: var(--lib-text-primary); font-size: 1.3rem;">My Book Collections</h2>
                         <span style="font-size: 0.8rem; background: rgba(255,255,255,0.05); padding: 4px 12px; border-radius: 12px; border: 1px solid var(--glass-border);">
                             Used: <strong><%= my_libraries.length %></strong> / <%= max_libraries %>
                         </span>
@@ -84,7 +85,7 @@
                                 <span style="font-size: 0.7rem; background: rgba(139, 92, 246, 0.2); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.3); padding: 2px 8px; border-radius: 10px; font-weight: bold;">ACTIVE</span>
                                 <% } %>
                             </div>
-                            <div class="collection-meta">📅 Created on <%= item.created_at %> | 📚 <%= item.book_count %> Books</div>
+                            <div class="collection-meta"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Created on <%= item.created_at %> | <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <%= item.book_count %> Books</div>
                         </div>
                         <div style="display: flex; gap: 10px; align-items: center;">
                             <% if (!locals.personal_active_library || locals.personal_active_library.id !== item.id) { %>
@@ -102,8 +103,8 @@
                     <div id="renameForm-<%= item.id %>" class="personal-card" style="display: none; margin-bottom: 15px; padding: 1.2rem; background: rgba(255,255,255,0.01);">
                         <form method="POST" action="/personal/libraries/rename/<%= item.id %>">
                             <div style="display: flex; gap: 10px; align-items: center;">
-                                <input type="text" name="library_name" value="<%= item.library_name %>" required style="flex:1; background:#0f0f15; color:white; border:1px solid var(--glass-border); border-radius:8px; padding:8px;">
-                                <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; padding:8px 16px; border-radius:8px; color:white; font-weight:bold;">Save</button>
+                                <input type="text" name="library_name" value="<%= item.library_name %>" required style="flex:1; background: #ffffff; color: var(--lib-text-primary); border:1px solid var(--glass-border); border-radius:8px; padding:8px;">
+                                <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; padding:8px 16px; border-radius:8px; color: var(--lib-text-primary); font-weight:bold;">Save</button>
                                 <button type="button" class="btn-alt" onclick="toggleRenameForm(<%= item.id %>)" style="padding:8px 12px; border-radius:8px;">Cancel</button>
                             </div>
                         </form>
@@ -112,13 +113,13 @@
                 </div>
 
                 <div class="personal-card">
-                    <h2 style="margin-top: 0; margin-bottom: 1.5rem; color: white; font-size: 1.3rem;">Libraries Shared With Me</h2>
+                    <h2 style="margin-top: 0; margin-bottom: 1.5rem; color: var(--lib-text-primary); font-size: 1.3rem;">Libraries Shared With Me</h2>
                     <% if (shared_libraries && shared_libraries.length > 0) { %>
                     <% shared_libraries.forEach(function(item) { %>
                     <div class="collection-card <%= locals.personal_active_library && locals.personal_active_library.id === item.id ? 'active' : '' %>">
                         <div class="collection-info">
-                            <h3 class="collection-name">🤝 <%= item.library_name %></h3>
-                            <div class="collection-meta">Owned by <strong><%= item.owner_name %></strong> | 📚 <%= item.book_count %> Books</div>
+                            <h3 class="collection-name"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> <%= item.library_name %></h3>
+                            <div class="collection-meta">Owned by <strong><%= item.owner_name %></strong> | <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <%= item.book_count %> Books</div>
                         </div>
                         <div>
                             <% if (!locals.personal_active_library || locals.personal_active_library.id !== item.id) { %>
@@ -138,29 +139,29 @@
             <div style="display: flex; flex-direction: column; gap: 25px;">
                 <% if (my_libraries.length < max_libraries) { %>
                 <div class="personal-card">
-                    <h3 style="margin-top: 0; color: white;">Add New Collection</h3>
+                    <h3 style="margin-top: 0; color: var(--lib-text-primary);">Add New Collection</h3>
                     <form method="POST" action="/personal/libraries/create">
                         <div class="input-group" style="margin-bottom: 15px;">
                             <label for="new_library_name">Collection Name</label>
                             <input type="text" id="new_library_name" name="library_name" required placeholder="E.g. Research Papers">
                         </div>
-                        <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; width:100%; padding:10px; border-radius:10px; color:white; font-weight:bold; cursor:pointer;">➕ Create Collection</button>
+                        <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; width:100%; padding:10px; border-radius:10px; color: var(--lib-text-primary); font-weight:bold; cursor:pointer;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Create Collection</button>
                     </form>
                 </div>
                 <% } else { %>
                 <div class="personal-card" style="border-color: rgba(245, 158, 11, 0.2); background: rgba(245, 158, 11, 0.02);">
                     <h3 style="margin-top: 0; color: #f59e0b;">Collection Limit Reached</h3>
                     <p style="font-size: 0.8rem; color: #9ca3af; line-height: 1.4; margin-bottom: 1.5rem;">You have reached the maximum collections limit (<%= max_libraries %>) for the <strong><%= lib.plan_name %> Plan</strong>.</p>
-                    <a href="/personal/settings" class="btn-primary" style="background: var(--premium-gradient); text-align:center; display:block; text-decoration:none; padding:10px; border-radius:10px; color:white; font-weight:bold;">Upgrade Plan</a>
+                    <a href="/personal/settings" class="btn-primary" style="background: var(--premium-gradient); text-align:center; display:block; text-decoration:none; padding:10px; border-radius:10px; color: var(--lib-text-primary); font-weight:bold;">Upgrade Plan</a>
                 </div>
                 <% } %>
 
                 <div class="personal-card">
-                    <h3 style="margin-top: 0; color: white;">Share a Collection</h3>
+                    <h3 style="margin-top: 0; color: var(--lib-text-primary);">Share a Collection</h3>
                     <% if (lib.plan_name === 'FREE') { %>
                     <div style="background: rgba(244, 63, 94, 0.05); border: 1px solid rgba(244, 63, 94, 0.15); padding: 15px; border-radius: 12px; text-align: center;">
-                        <span style="font-size: 1.8rem; display:block; margin-bottom: 8px;">🔒</span>
-                        <strong style="color: white; font-size: 0.9rem;">Sharing Locked</strong>
+                        <span style="font-size: 1.8rem; display:block; margin-bottom: 8px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                        <strong style="color: var(--lib-text-primary); font-size: 0.9rem;">Sharing Locked</strong>
                         <p style="font-size: 0.75rem; color: #9ca3af; margin-top: 4px; line-height: 1.4;">Upgrade to Basic or Pro plan to share your collections and collaborate with friends!</p>
                         <a href="/personal/settings" class="btn-alt" style="border-color: #f59e0b; color: #f59e0b; width:100%; box-sizing:border-box; margin-top: 10px; display:inline-block; text-decoration:none; padding:6px; font-size:0.8rem; text-align:center;">View Pricing</a>
                     </div>
@@ -168,7 +169,7 @@
                     <form method="POST" action="/personal/libraries/share">
                         <div class="input-group" style="margin-bottom: 12px;">
                             <label for="share_library_id">Select Collection</label>
-                            <select id="share_library_id" name="library_id" required style="width:100%; background:#0f0f15; color:white; border:1px solid var(--glass-border); border-radius:8px; padding:8px;">
+                            <select id="share_library_id" name="library_id" required style="width:100%; background: #ffffff; color: var(--lib-text-primary); border:1px solid var(--glass-border); border-radius:8px; padding:8px;">
                                 <% my_libraries.forEach(function(item) { %>
                                 <option value="<%= item.id %>"><%= item.library_name %></option>
                                 <% }) %>
@@ -179,16 +180,16 @@
                             <input type="text" id="share_phone" name="share_identity" required placeholder="E.g. phone or email">
                             <div style="font-size:0.7rem; color:#9ca3af; margin-top:4px;">Enter the login phone or email of the friend.</div>
                         </div>
-                        <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; width:100%; padding:10px; border-radius:10px; color:white; font-weight:bold; cursor:pointer;">📤 Share Collection</button>
+                        <button type="submit" class="btn-primary" style="background: var(--premium-gradient); border:none; width:100%; padding:10px; border-radius:10px; color: var(--lib-text-primary); font-weight:bold; cursor:pointer;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Share Collection</button>
                     </form>
                     <% if (shared_out_records && shared_out_records.length > 0) { %>
                     <hr style="border: 0; border-top: 1px solid var(--glass-border); margin: 1.5rem 0;">
-                    <h4 style="color: white; margin-top: 0; margin-bottom: 10px;">Active Shares</h4>
+                    <h4 style="color: var(--lib-text-primary); margin-top: 0; margin-bottom: 10px;">Active Shares</h4>
                     <div style="display: flex; flex-direction: column; gap: 8px;">
                         <% shared_out_records.forEach(function(s) { %>
                         <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); padding: 8px 12px; border-radius: 10px; font-size: 0.8rem;">
                             <div>
-                                <strong style="color:white;"><%= s.library_name %></strong>
+                                <strong style="color: var(--lib-text-primary);"><%= s.library_name %></strong>
                                 <div style="font-size:0.7rem; color:#9ca3af;">Shared with <%= s.friend_name %></div>
                             </div>
                             <form method="POST" action="/personal/libraries/revoke/<%= s.share_id %>" style="margin:0;">

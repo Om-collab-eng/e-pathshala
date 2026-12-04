@@ -58,8 +58,31 @@ router.use(async (req, res, next) => {
   next();
 });
 
-const { getUserEffectivePermissions } = require('../services/rbacService');
+const {
+  getUserEffectivePermissions,
+  recordAuditLog,
+  getLibrarianFineWaiverLimit,
+  setLibrarianFineWaiverLimit,
+  getAllRoles,
+  getAllPermissions,
+  getRoleById,
+  createRole,
+  updateRole,
+  cloneRole,
+  deleteRole,
+  assignUserRole
+} = require('../services/rbacService');
+const { requirePermission, enforceTenantIsolation, getTenantSchoolCode } = require('../middleware/rbacMiddleware');
 const { isDemoSchool, isDemoUser } = require('../services/demoProtectionService');
+
+function isApiReq(req) {
+  return Boolean(
+    (req.path && req.path.startsWith('/api/')) ||
+    (req.originalUrl && req.originalUrl.includes('/api/')) ||
+    req.xhr ||
+    (req.headers.accept && req.headers.accept.includes('json'))
+  );
+}
 
 function isDemoSession(req) {
   const s = req.session || {};
@@ -82,16 +105,36 @@ async function refreshLiveRolePermissions(req) {
 }
 
 async function adminOnly(req, res, next) {
+  if (!req.session || !req.session.user_id) {
+    if (isApiReq(req)) {
+      return res.status(401).json({ success: false, status: 'error', error: 'Authentication required. Please log in.', message: 'Authentication required. Please log in.' });
+    }
+    req.flash('error', 'Please log in to access this page.');
+    return res.redirect('/login');
+  }
   const r = String((req.session && req.session.role) || '').toLowerCase();
   const sCode = String((req.session && req.session.school_code) || '');
   if (r === 'owner' || r === 'personal' || sCode.startsWith('PERS_')) {
+    if (isApiReq(req)) {
+      return res.status(403).json({ success: false, status: 'error', error: 'Access denied. Personal accounts belong in the Personal Library.' });
+    }
     req.flash('error', 'Access denied. Personal accounts belong in the Personal Library.');
     return res.redirect('/personal/dashboard');
+  }
+  // Strict tenant isolation check on body/query school_code for non-super-admins
+  if (!['super_admin', 'superadmin'].includes(r)) {
+    const requestedSchool = (req.body && req.body.school_code) || (req.query && req.query.school_code);
+    if (requestedSchool && sCode && String(requestedSchool).trim().toUpperCase() !== sCode.trim().toUpperCase()) {
+      return res.status(403).json({ success: false, status: 'error', error: 'Tenant Isolation Violation: Cross-school access is forbidden.' });
+    }
   }
   await refreshLiveRolePermissions(req);
   if (['admin', 'librarian', 'school_admin', 'super_admin', 'superadmin', 'quiz_manager', 'content_manager', 'ad_manager'].includes(r)) return next();
   const perms = req.session && req.session.permissions;
   if (Array.isArray(perms) && perms.length > 0) return next();
+  if (isApiReq(req)) {
+    return res.status(403).json({ success: false, status: 'error', error: 'Access denied. Staff permissions required.' });
+  }
   req.flash('error', 'Access denied. Staff permissions required.');
   return res.redirect('/login');
 }
@@ -135,24 +178,41 @@ function getFirstPermittedModule(req) {
   return 'dashboard';
 }
 
-function schoolAdminOnly(req, res, next) {
+async function schoolAdminOnly(req, res, next) {
+  if (!req.session || !req.session.user_id) {
+    if (isApiReq(req)) {
+      return res.status(401).json({ success: false, status: 'error', error: 'Authentication required. Please log in.' });
+    }
+    req.flash('error', 'Please log in to access this page.');
+    return res.redirect('/login');
+  }
   const r = String((req.session && req.session.role) || '').toLowerCase();
   const sCode = String((req.session && req.session.school_code) || '');
   if (r === 'owner' || r === 'personal' || sCode.startsWith('PERS_')) {
+    if (isApiReq(req)) {
+      return res.status(403).json({ success: false, status: 'error', error: 'Access denied. Personal accounts belong in the Personal Library.' });
+    }
     req.flash('error', 'Access denied. Personal accounts belong in the Personal Library.');
     return res.redirect('/personal/dashboard');
   }
-  if (['admin', 'school_admin', 'super_admin', 'superadmin', 'principal', 'management', 'librarian'].includes(r)) {
+  if (!['super_admin', 'superadmin'].includes(r)) {
+    const requestedSchool = (req.body && req.body.school_code) || (req.query && req.query.school_code);
+    if (requestedSchool && sCode && String(requestedSchool).trim().toUpperCase() !== sCode.trim().toUpperCase()) {
+      return res.status(403).json({ success: false, status: 'error', error: 'Tenant Isolation Violation: Cross-school access is forbidden.' });
+    }
+  }
+  await refreshLiveRolePermissions(req);
+  if (['admin', 'school_admin', 'super_admin', 'superadmin', 'principal', 'management'].includes(r)) {
     return next();
   }
   const perms = Array.isArray(req.session && req.session.permissions) ? req.session.permissions : [];
   if (perms.includes('*') || perms.includes('users.manage') || perms.includes('users.import') || perms.includes('users.export') || perms.includes('admin.access')) {
     return next();
   }
-  if (req.xhr || (req.headers.accept && req.headers.accept.includes('application/json')) || (req.path && req.path.startsWith('/api/'))) {
-    return res.status(403).json({ status: 'error', message: 'Access denied: Only School Administrators and Librarians have authorization to perform approvals or add/modify members.' });
+  if (isApiReq(req)) {
+    return res.status(403).json({ success: false, status: 'error', error: 'Access denied: Only School Administrators have authorization for governance and user account management.', message: 'Access denied: Only School Administrators have authorization for governance and user account management.' });
   }
-  req.flash('error', 'Access denied: Only School Administrators and Librarians have authorization to perform approvals or add/modify members.');
+  req.flash('error', 'Access denied: Only School Administrators have authorization for governance and user account management.');
   return res.redirect('/admin');
 }
 
@@ -667,7 +727,10 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     `, [sCode]).catch(() => ({ rows: [] }));
     const patronTickets = patronTicketsRes.rows || [];
 
-    const viewTemplate = (req.query.classic === '1' || req.query.v === '1' || req.path === '/classic' || req.path.startsWith('/classic/')) ? 'admin' : 'admin_v2';
+    const isClassic = (req.query.classic === '1' || req.query.v === '1' || req.path === '/classic' || req.path.startsWith('/classic/'));
+    const sessionRole = String((req.session && req.session.role) || '').toLowerCase().trim();
+    const isLibrarianDesk = (sessionRole === 'librarian');
+    const viewTemplate = isClassic ? 'admin' : (isLibrarianDesk ? 'librarian_v2' : 'admin_v2');
     res.render(viewTemplate, {
       title: 'Librika Librarian Console - Intelligent Workspace',
       currentModule: targetModule,
@@ -1350,17 +1413,18 @@ router.all('/api/circulation/student-active-loans', adminOnly, async (req, res) 
 });
 
 // Circulation Lending Rules API (GET & POST)
-router.get('/api/circulation/settings', adminOnly, async (req, res) => {
+router.get('/api/circulation/settings', adminOnly, requirePermission(['settings.view', 'settings.school', 'fines.policy']), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const settings = await getCirculationSettings(sCode);
+    settings.librarian_fine_waiver_limit = await getLibrarianFineWaiverLimit(sCode);
     return res.json({ status: 'success', settings });
   } catch (err) {
     return res.json({ status: 'error', message: err.message });
   }
 });
 
-router.post('/api/circulation/settings', adminOnly, async (req, res) => {
+router.post('/api/circulation/settings', adminOnly, requirePermission(['settings.school', 'fines.policy', 'settings.edit']), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   const {
     student_max_books,
@@ -1371,7 +1435,8 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
     fine_per_day,
     grace_period_days,
     lost_book_charge,
-    disable_shelf_tracking
+    disable_shelf_tracking,
+    librarian_fine_waiver_limit
   } = req.body;
 
   try {
@@ -1385,6 +1450,7 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
     if (grace_period_days !== undefined) toSave['grace_period_days'] = Math.max(0, parseInt(grace_period_days, 10) || 0);
     if (lost_book_charge !== undefined) toSave['lost_book_charge'] = Math.max(0, parseInt(lost_book_charge, 10) || 0);
     if (disable_shelf_tracking !== undefined) toSave['disable_shelf_tracking'] = (disable_shelf_tracking === '1' || disable_shelf_tracking === 1 || disable_shelf_tracking === 'true' || disable_shelf_tracking === true) ? '1' : '0';
+    if (librarian_fine_waiver_limit !== undefined) toSave['librarian_fine_waiver_limit'] = Math.max(0, Number(librarian_fine_waiver_limit) || 0);
 
     for (const [key, val] of Object.entries(toSave)) {
       const ex = await db.query('SELECT id FROM library_settings WHERE school_code = $1 AND setting_key = $2', [sCode, key]);
@@ -1399,7 +1465,16 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
       }
     }
 
+    await recordAuditLog(req, {
+      action: 'UPDATE_CIRCULATION_POLICY',
+      entityType: 'library_settings',
+      description: `Updated circulation & fine policy for ${sCode}: ${JSON.stringify(toSave)}`,
+      schoolCode: sCode,
+      module: 'settings'
+    });
+
     const updatedSettings = await getCirculationSettings(sCode);
+    updatedSettings.librarian_fine_waiver_limit = await getLibrarianFineWaiverLimit(sCode);
     return res.json({
       status: 'success',
       message: 'Circulation lending rules saved and activated across the system!',
@@ -1412,7 +1487,7 @@ router.post('/api/circulation/settings', adminOnly, async (req, res) => {
 });
 
 // Issue Book Transaction (Strictly Enforces Rules & Records Barcode)
-router.post('/api/circulation/issue', adminOnly, async (req, res) => {
+router.post('/api/circulation/issue', adminOnly, requirePermission('circulation.issue'), async (req, res) => {
   if (!hasPerm(req, 'circulation.issue')) {
     return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to issue books (requires circulation.issue).' });
   }
@@ -1632,7 +1707,7 @@ router.post('/api/circulation/issue', adminOnly, async (req, res) => {
 });
 
 // Return Book Transaction (Calculates Fines & Restores Inventory)
-router.post('/api/circulation/return', adminOnly, async (req, res) => {
+router.post('/api/circulation/return', adminOnly, requirePermission('circulation.return'), async (req, res) => {
   if (!hasPerm(req, 'circulation.return')) {
     return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to return books (requires circulation.return).' });
   }
@@ -1652,8 +1727,8 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
         FROM transactions t
         JOIN books b ON t.book_id = b.id
         JOIN users u ON t.user_id = u.id
-        WHERE t.id = $1 AND t.return_date IS NULL
-      `, [transaction_id]);
+        WHERE t.id = $1 AND t.return_date IS NULL AND LOWER(COALESCE(t.school_code, $2)) = LOWER($2)
+      `, [transaction_id, sCode]);
       loan = lRes.rows && lRes.rows[0];
     } else if (barcode) {
       const cleanB = barcode.trim();
@@ -1663,8 +1738,9 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
         JOIN books b ON t.book_id = b.id
         JOIN users u ON t.user_id = u.id
         WHERE (t.barcode = $1 OR b.barcode_id = $1 OR b.isbn = $1) AND t.return_date IS NULL
+          AND LOWER(COALESCE(t.school_code, $2)) = LOWER($2)
         ORDER BY t.id ASC LIMIT 1
-      `, [cleanB]);
+      `, [cleanB, sCode]);
       loan = lRes.rows && lRes.rows[0];
     }
 
@@ -1803,7 +1879,7 @@ router.post('/api/circulation/return', adminOnly, async (req, res) => {
 });
 
 // Loan Renewal Action
-router.post('/api/circulation/renew', adminOnly, async (req, res) => {
+router.post('/api/circulation/renew', adminOnly, requirePermission('circulation.renew'), async (req, res) => {
   if (!hasPerm(req, 'circulation.renew')) {
     return res.status(403).json({ status: 'error', message: 'Forbidden: You do not have permission to renew loans (requires circulation.renew).' });
   }
@@ -1933,7 +2009,7 @@ router.post('/api/ai/chat', adminOnly, requireEntitlement('ai_copilot'), async (
 // ─────────────────────────────────────────────────────────────────────────────
 // 5. SETTINGS & LENDING RULES APIS
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/api/settings', adminOnly, async (req, res) => {
+router.post('/api/settings', adminOnly, requirePermission(['settings.school', 'fines.policy', 'settings.edit']), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   const {
     loan_duration_days,
@@ -2017,7 +2093,7 @@ router.post('/api/profile/update', adminOnly, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // 6. MEMBER PROFILE DRAWER API
 // ─────────────────────────────────────────────────────────────────────────────
-router.get('/api/member/:id', adminOnly, async (req, res) => {
+router.get('/api/member/:id', adminOnly, requirePermission(['users.view', 'users.view_library_profile']), async (req, res) => {
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
 
@@ -2027,7 +2103,10 @@ router.get('/api/member/:id', adminOnly, async (req, res) => {
     const graceDays = Number(settings.grace_period_days) || 2;
 
     const userRes = await db.query(`
-      SELECT * FROM users 
+      SELECT id, name, email, phone, role, school_code, student_id, admission_no, employee_id,
+             class, section, department, designation, status, is_banned, avatar_id, profile_picture,
+             badge_number, digital_pass_token, academic_year, created_at
+      FROM users 
       WHERE id = $1 AND LOWER(school_code) = LOWER($2)
     `, [id, sCode]);
     if (!userRes.rows || userRes.rows.length === 0) return res.status(404).json({ error: 'Member not found or unauthorized' });
@@ -2076,8 +2155,8 @@ router.get('/api/member/:id', adminOnly, async (req, res) => {
   }
 });
 
-// Member Profile Update API (Allows Admins to edit member info)
-router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
+// Member Profile Update API (Allows School Admins to edit member info)
+router.post('/api/member/:id/update', schoolAdminOnly, requirePermission('users.edit'), async (req, res) => {
   if (!hasPerm(req, 'users.edit')) {
     return res.status(403).json({ error: 'Forbidden: You do not have permission to edit members (requires users.edit).' });
   }
@@ -2088,7 +2167,7 @@ router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
   try {
     const userRes = await db.query(`
       SELECT * FROM users 
-      WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      WHERE id = $1 AND LOWER(school_code) = LOWER($2)
     `, [id, sCode]);
 
     if (!userRes.rows || userRes.rows.length === 0) {
@@ -2105,6 +2184,15 @@ router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
     const newSection = section !== undefined ? section.trim() : cur.section;
     const newRole = role !== undefined ? role.trim() : cur.role;
 
+    if (newRole && newRole !== cur.role) {
+      if (!hasPerm(req, 'users.change_role')) {
+        return res.status(403).json({ error: 'Forbidden: Changing user role requires users.change_role permission.' });
+      }
+      if (String(newRole).toLowerCase().includes('super')) {
+        return res.status(403).json({ error: 'Security Violation: Cannot escalate user to Super Admin.' });
+      }
+    }
+
     if (!newName) {
       return res.status(400).json({ error: 'Member name is required' });
     }
@@ -2112,8 +2200,17 @@ router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
     await db.query(`
       UPDATE users 
       SET name = $1, phone = $2, email = $3, admission_no = $4, student_id = $5, class = $6, section = $7, role = $8
-      WHERE id = $9
-    `, [newName, newPhone, newEmail, newAdm, newStuId, newClass, newSection, newRole, id]);
+      WHERE id = $9 AND LOWER(school_code) = LOWER($10)
+    `, [newName, newPhone, newEmail, newAdm, newStuId, newClass, newSection, newRole, id, sCode]);
+
+    await recordAuditLog(req, {
+      action: 'UPDATE_MEMBER',
+      entityType: 'users',
+      entityId: id,
+      description: `Updated member #${id} (${newName}, role=${newRole})`,
+      schoolCode: sCode,
+      module: 'users'
+    });
 
     return res.json({
       success: true,
@@ -2143,7 +2240,7 @@ router.post('/api/member/:id/update', schoolAdminOnly, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // 1. Download CSV Template
-router.get('/api/members/template', schoolAdminOnly, (req, res) => {
+router.get('/api/members/template', schoolAdminOnly, requirePermission('users.import'), (req, res) => {
   try {
     const csvContent = memberCsvService.getMemberCsvTemplate();
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
@@ -2155,7 +2252,7 @@ router.get('/api/members/template', schoolAdminOnly, (req, res) => {
 });
 
 // 2. Export Members to CSV (School Scoped & Filtered)
-router.get('/api/members/export', schoolAdminOnly, async (req, res) => {
+router.get('/api/members/export', schoolAdminOnly, requirePermission('users.export'), async (req, res) => {
   if (!hasPerm(req, 'users.export')) {
     return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to export members (requires users.export).' });
   }
@@ -2179,7 +2276,7 @@ router.get('/api/members/export', schoolAdminOnly, async (req, res) => {
 });
 
 // 3. Staged Import Preview & Validation (No DB modification yet)
-router.post('/api/members/import/preview', schoolAdminOnly, csvUpload.single('file'), async (req, res) => {
+router.post('/api/members/import/preview', schoolAdminOnly, requirePermission('users.import'), csvUpload.single('file'), async (req, res) => {
   if (!hasPerm(req, 'users.import')) {
     return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to import members (requires users.import).' });
   }
@@ -2223,7 +2320,7 @@ router.post('/api/members/import/preview', schoolAdminOnly, csvUpload.single('fi
 });
 
 // 4. Transactional Import Execution (Admin Confirmed)
-router.post('/api/members/import/commit', schoolAdminOnly, async (req, res) => {
+router.post('/api/members/import/commit', schoolAdminOnly, requirePermission('users.import'), async (req, res) => {
   if (!hasPerm(req, 'users.import')) {
     return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to import members (requires users.import).' });
   }
@@ -2253,7 +2350,7 @@ router.post('/api/members/import/commit', schoolAdminOnly, async (req, res) => {
 });
 
 // 5. Download Error Report CSV for Staged Batch
-router.get('/api/members/import/:batchId/error-report', schoolAdminOnly, (req, res) => {
+router.get('/api/members/import/:batchId/error-report', schoolAdminOnly, requirePermission('users.import'), (req, res) => {
   const { batchId } = req.params;
   try {
     const csvContent = memberCsvService.generateErrorReportCsv(batchId);
@@ -2294,7 +2391,7 @@ async function logAdminAudit(req, moduleName, action, details) {
   } catch (e) { /* non-blocking audit */ }
 }
 
-router.post('/api/e-library/create', schoolAdminOnly, async (req, res) => {
+router.post('/api/e-library/create', adminOnly, requirePermission('digital.upload'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO';
   const { title, category, subject, class_name, description, file_url, cover_url, format } = req.body || {};
   if (!title || !title.trim()) {
@@ -2316,7 +2413,7 @@ router.post('/api/e-library/create', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/e-library/:id/delete', schoolAdminOnly, async (req, res) => {
+router.post('/api/e-library/:id/delete', adminOnly, requirePermission('digital.delete'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO';
   try {
     await db.query(`DELETE FROM digital_content WHERE id = $1 AND school_code = $2`, [req.params.id, sCode]);
@@ -3236,7 +3333,7 @@ router.post('/api/books/batch-register', adminOnly, async (req, res) => {
 });
 
 // Member Status Toggle (Synchronously updates is_banned and status)
-router.post('/api/member/:id/toggle-status', schoolAdminOnly, async (req, res) => {
+router.post('/api/member/:id/toggle-status', schoolAdminOnly, requirePermission('users.disable'), async (req, res) => {
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
   try {
@@ -3250,7 +3347,15 @@ router.post('/api/member/:id/toggle-status', schoolAdminOnly, async (req, res) =
     const isSuspended = (member.is_banned == 1 || member.is_banned === '1' || member.is_banned === true || String(member.status || '').toLowerCase() === 'suspended');
     const newBan = isSuspended ? '0' : '1';
     const newStatus = isSuspended ? 'active' : 'suspended';
-    await db.query('UPDATE users SET is_banned = $1, status = $2 WHERE id = $3', [newBan, newStatus, id]);
+    await db.query('UPDATE users SET is_banned = $1, status = $2 WHERE id = $3 AND LOWER(school_code) = LOWER($4)', [newBan, newStatus, id, sCode]);
+    await recordAuditLog(req, {
+      action: newStatus === 'suspended' ? 'SUSPEND_MEMBER' : 'ACTIVATE_MEMBER',
+      entityType: 'users',
+      entityId: id,
+      description: `Changed status of ${member.name} (#${id}) to ${newStatus}`,
+      schoolCode: sCode,
+      module: 'users'
+    });
     res.json({ success: true, is_banned: newBan === '1', status: newStatus, message: `Member ${member.name} is now ${newStatus}.` });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -3575,7 +3680,7 @@ router.get('/api/students/search', adminOnly, async (req, res) => {
   }
 });
 
-router.post('/student/add', schoolAdminOnly, async (req, res) => {
+router.post('/student/add', schoolAdminOnly, requirePermission('users.create'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO01';
   let { 
     name, 
@@ -3714,7 +3819,7 @@ router.post('/student/add', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/review/:id/approve', schoolAdminOnly, async (req, res) => {
+router.post('/api/review/:id/approve', adminOnly, requirePermission('books.reviews'), async (req, res) => {
   const { id } = req.params;
   try {
     await db.query("UPDATE book_reviews SET status = 'approved' WHERE id = $1", [id]);
@@ -3724,7 +3829,7 @@ router.post('/api/review/:id/approve', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/review/:id/reject', schoolAdminOnly, async (req, res) => {
+router.post('/api/review/:id/reject', adminOnly, requirePermission('books.reviews'), async (req, res) => {
   const { id } = req.params;
   try {
     await db.query("UPDATE book_reviews SET status = 'rejected' WHERE id = $1", [id]);
@@ -3734,7 +3839,7 @@ router.post('/api/review/:id/reject', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/books/:id/edit', adminOnly, async (req, res) => {
+router.post('/api/books/:id/edit', adminOnly, requirePermission('books.edit'), async (req, res) => {
   if (!hasPerm(req, 'books.edit')) {
     return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to edit books (requires books.edit).' });
   }
@@ -3809,7 +3914,7 @@ router.post('/api/books/:id/edit', adminOnly, async (req, res) => {
 });
 
 // Remove / Delete Book endpoint with books.delete permission gating
-router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:id'], adminOnly, async (req, res) => {
+router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:id'], adminOnly, requirePermission('books.delete'), async (req, res) => {
   if (!hasPerm(req, 'books.delete')) {
     if (req.is('json') || req.headers.accept?.includes('application/json')) {
       return res.status(403).json({ success: false, error: 'Forbidden: You do not have permission to remove books (requires books.delete).' });
@@ -3969,7 +4074,7 @@ router.post('/api/books/:id/quick-copies', adminOnly, async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 // RESERVATION APPROVAL & DEVICE-SPECIFIC NOTIFICATION DISPATCH
 // ─────────────────────────────────────────────────────────────────────────────
-router.post('/api/reservation/:id/approve', schoolAdminOnly, async (req, res) => {
+router.post('/api/reservation/:id/approve', adminOnly, requirePermission('reservations.manage'), async (req, res) => {
   const resvId = req.params.id;
   const sCode = req.session.school_code || 'GLOBAL';
   try {
@@ -4034,7 +4139,7 @@ router.post('/api/reservation/:id/approve', schoolAdminOnly, async (req, res) =>
   }
 });
 
-router.post('/api/reservation/:id/reject', schoolAdminOnly, async (req, res) => {
+router.post('/api/reservation/:id/reject', adminOnly, requirePermission('reservations.manage'), async (req, res) => {
   const resvId = req.params.id;
   const reason = (req.body && req.body.reason) ? String(req.body.reason).trim() : '';
   try {
@@ -4049,7 +4154,7 @@ router.post('/api/reservation/:id/reject', schoolAdminOnly, async (req, res) => 
   }
 });
 
-router.post('/api/reservation/:id/fulfil', schoolAdminOnly, async (req, res) => {
+router.post('/api/reservation/:id/fulfil', adminOnly, requirePermission('reservations.manage'), async (req, res) => {
   const resvId = req.params.id;
   try {
     await db.query(
@@ -4063,7 +4168,7 @@ router.post('/api/reservation/:id/fulfil', schoolAdminOnly, async (req, res) => 
   }
 });
 
-router.post('/api/reservation/create', schoolAdminOnly, async (req, res) => {
+router.post('/api/reservation/create', adminOnly, requirePermission('reservations.manage'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO';
   const { user_id, book_id, notes } = req.body || {};
   if (!user_id || !book_id) {
@@ -4090,7 +4195,7 @@ router.post('/api/reservation/create', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/book-request/create', schoolAdminOnly, async (req, res) => {
+router.post('/api/book-request/create', adminOnly, requirePermission('requests.manage'), async (req, res) => {
   const sCode = req.session.school_code || 'DEMO';
   const { title, author, isbn, genre, reason, request_type } = req.body || {};
   if (!title || !title.trim()) {
@@ -4109,7 +4214,7 @@ router.post('/api/book-request/create', schoolAdminOnly, async (req, res) => {
   }
 });
 
-router.post('/api/book-request/:id/status', schoolAdminOnly, async (req, res) => {
+router.post('/api/book-request/:id/status', adminOnly, requirePermission('requests.manage'), async (req, res) => {
   const { id } = req.params;
   const { status, reason } = req.body || {};
   const allowed = ['PENDING', 'APPROVED', 'ORDERED', 'RECEIVED', 'DECLINED', 'ADDED_TO_CATALOG'];

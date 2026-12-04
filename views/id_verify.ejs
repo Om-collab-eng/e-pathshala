@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Librika ID Verification</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #F8FAFC; font-family: 'Inter', sans-serif; padding: 1.25rem; color: #0F172A; }
+    .v-wrap { max-width: 560px; width: 100%; text-align: center; }
+    .v-status { display: inline-flex; align-items: center; gap: 8px; padding: 0.45rem 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; margin-bottom: 1rem; }
+    .v-ok { background: #DCFCE7; color: #15803D; border: 1px solid #86EFAC; }
+    .v-err { background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; }
+  </style>
+</head>
+<body>
+  <div class="v-wrap">
+    <% if (found && card) { %>
+      <div class="v-status <%= card.active ? 'v-ok' : 'v-err' %>">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        <%= card.active ? 'VERIFIED ACTIVE LIBRIKA PASS' : 'SUSPENDED PASS' %>
+      </div>
+      <%- include('partials/id_card_badge', {
+        badgeName: card.name,
+        badgeNo: card.badge_number,
+        badgeRole: card.role_label,
+        badgeOrg: card.org_name,
+        badgeAvatar: card.avatar_url,
+        badgeToken: card.pass_token,
+        badgeQrSvg: card.qr_svg
+      }) %>
+    <% } else { %>
+      <div class="v-status v-err">INVALID OR UNKNOWN ID PASS</div>
+      <p style="color:#64748B;">No active Librika member was found for token <code><%= token %></code>.</p>
+    <% } %>
+  </div>
+</body>
+</html>

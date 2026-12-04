@@ -1,0 +1,139 @@
+<%
+  const activeKey = typeof activePage !== 'undefined' ? activePage : '';
+  const safeLib = (typeof lib !== 'undefined' && lib) ? lib : (locals.personal_active_library || { plan_name: 'FREE', profile_photo: '' });
+  const pOwnerName = (typeof session !== 'undefined' && session && (session.user_name || session.name)) ? (session.user_name || session.name) : 'Personal Reader';
+  const pOwnerInitial = pOwnerName.trim() ? pOwnerName.trim()[0].toUpperCase() : 'P';
+  const pPlanName = String(safeLib.plan_name || 'FREE').toUpperCase();
+%>
+<header class="personal-mobile-topbar">
+  <button type="button" class="personal-mobile-menu-btn" onclick="togglePersonalSidebar(true)" aria-label="Open navigation">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <div class="personal-mobile-title">
+    <span>Librika Personal</span>
+    <span class="personal-badge-plan"><%= pPlanName %></span>
+  </div>
+  <a href="/personal/settings" class="personal-mobile-avatar" aria-label="Settings"><%= pOwnerInitial %></a>
+</header>
+
+<div class="personal-sidebar-backdrop" id="personalSidebarBackdrop" onclick="togglePersonalSidebar(false)"></div>
+
+<aside class="personal-sidebar" id="personalSidebar">
+  <div class="personal-brand" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1.25rem;">
+    <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+      <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4361EE,#7C3AED);color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <svg class="lb-svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </span>
+      <span style="font-size:1.05rem;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Librika Personal</span>
+    </div>
+  </div>
+
+  <div style="margin-bottom: 1.25rem; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 8px 12px; border-radius: 10px;">
+    <label style="display: block; font-size: 0.68rem; color: #64748B; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 4px;">Active Collection</label>
+    <select onchange="if(this.value === 'manage_collections') { window.location.href='/personal/libraries'; } else { window.location.href='/personal/libraries/switch/' + this.value; }" style="width: 100%; background: #FFFFFF; color: #0F172A; border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+      <optgroup label="My Libraries">
+        <% (locals.personal_my_libraries || []).forEach(function(l) { %>
+        <option value="<%= l.id %>" <%= locals.personal_active_library && String(locals.personal_active_library.id) === String(l.id) ? 'selected' : '' %>><%= l.library_name %></option>
+        <% }) %>
+      </optgroup>
+      <% if (locals.personal_shared_libraries && locals.personal_shared_libraries.length > 0) { %>
+      <optgroup label="Shared with Me">
+        <% locals.personal_shared_libraries.forEach(function(l) { %>
+        <option value="<%= l.id %>" <%= locals.personal_active_library && String(locals.personal_active_library.id) === String(l.id) ? 'selected' : '' %>><%= l.library_name %> (<%= l.owner_name %>)</option>
+        <% }) %>
+      </optgroup>
+      <% } %>
+      <optgroup label="Actions">
+        <option value="manage_collections">Manage Collections (+)</option>
+      </optgroup>
+    </select>
+  </div>
+
+  <nav class="personal-nav">
+    <a href="/personal/dashboard" class="personal-nav-link <%= activeKey === 'dashboard' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="/personal/books" class="personal-nav-link <%= activeKey === 'books' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>My Books</span>
+    </a>
+    <a href="/personal/reading" class="personal-nav-link <%= activeKey === 'reading' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Reading Tracker</span>
+    </a>
+    <a href="/personal/borrowing" class="personal-nav-link <%= activeKey === 'borrowing' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Lending System</span>
+    </a>
+    <a href="/personal/wishlist" class="personal-nav-link <%= activeKey === 'wishlist' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Wishlist</span>
+    </a>
+    <a href="/personal/favorites" class="personal-nav-link <%= activeKey === 'favorites' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      <span>Favorites</span>
+    </a>
+    <a href="/personal/libraries" class="personal-nav-link <%= activeKey === 'libraries' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <span>Collections</span>
+    </a>
+    <a href="/personal/elibrary" class="personal-nav-link <%= activeKey === 'elibrary' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+      <span>E-Library</span>
+    </a>
+    <a href="/personal/scan" class="personal-nav-link <%= activeKey === 'scan' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span>AI Scanner</span>
+    </a>
+    <a href="/personal/settings" class="personal-nav-link <%= activeKey === 'settings' ? 'active' : '' %>">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings & Plan</span>
+    </a>
+    <hr style="border: 0; border-top: 1px solid #E2E8F0; margin: 1rem 0;">
+    <a href="/logout" class="personal-nav-link" style="color: #E11D48;">
+      <svg class="lb-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Sign Out</span>
+    </a>
+  </nav>
+
+  <div class="personal-sidebar-profile">
+    <img src="<%= (safeLib && safeLib.profile_photo && safeLib.profile_photo !== 'null') ? safeLib.profile_photo : '/static/avatars/avatar_01.svg' %>" class="personal-profile-pic" alt="Profile" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
+    <div style="flex: 1; overflow: hidden;">
+      <div style="font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0F172A;"><%= pOwnerName %></div>
+      <div style="font-size: 0.75rem; color: #64748B; text-transform: uppercase;"><%= pPlanName %> PLAN</div>
+    </div>
+  </div>
+</aside>
+
+<nav class="personal-mobile-bottom-dock" aria-label="Quick navigation">
+  <a href="/personal/dashboard" class="personal-dock-item <%= activeKey === 'dashboard' ? 'active' : '' %>">
+    <span class="personal-dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+    <span>Home</span>
+  </a>
+  <a href="/personal/books" class="personal-dock-item <%= activeKey === 'books' ? 'active' : '' %>">
+    <span class="personal-dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+    <span>Books</span>
+  </a>
+  <a href="/personal/books/add" class="personal-dock-item" style="color:#4361EE;">
+    <span class="personal-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></span>
+    <span>Add</span>
+  </a>
+  <a href="/personal/wishlist" class="personal-dock-item <%= activeKey === 'wishlist' ? 'active' : '' %>">
+    <span class="personal-dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+    <span>Wishlist</span>
+  </a>
+  <a href="/personal/settings" class="personal-dock-item <%= activeKey === 'settings' ? 'active' : '' %>">
+    <span class="personal-dock-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"/></svg></span>
+    <span>Settings</span>
+  </a>
+</nav>
+
+<script>
+  function togglePersonalSidebar(open) {
+    const sb = document.getElementById('personalSidebar');
+    const bd = document.getElementById('personalSidebarBackdrop');
+    if (sb) sb.classList.toggle('open', open);
+    if (bd) bd.classList.toggle('active', open);
+  }
+</script>

@@ -36,19 +36,75 @@ function renderDt(d) {
 }
 
 async function ensureActiveLibrary(req) {
-  if (!req.session.active_library_id) {
-    const result = await pool.query('SELECT id FROM personal_libraries WHERE owner_id = $1 AND id IS NOT NULL ORDER BY CAST(id AS UNSIGNED) ASC LIMIT 1', [req.session.user_id]);
-    if (result.rows.length > 0 && result.rows[0].id) {
-      req.session.active_library_id = result.rows[0].id;
-    } else {
-      const maxIdRes = await pool.query('SELECT MAX(CAST(id AS UNSIGNED)) as max_id FROM personal_libraries');
-      const nextId = (parseInt(maxIdRes.rows[0]?.max_id) || 0) + 1;
-      const ins = await pool.query("INSERT INTO personal_libraries (id, owner_id, library_name, plan_name, created_at) VALUES ($1, $2, 'My Private Library', 'FREE', $3)",
-        [nextId, req.session.user_id, nowStr()]);
-      req.session.active_library_id = (ins.rows && ins.rows.length > 0) ? ins.rows[0].id : (ins.lastId || nextId);
+  const ownerId = req.session.user_id;
+  if (!ownerId) return;
+
+  if (req.session.active_library_id) {
+    const check = await pool.query('SELECT id FROM personal_libraries WHERE id = $1', [req.session.active_library_id]);
+    if (check.rows.length > 0 && check.rows[0].id) {
+      return;
+    }
+    delete req.session.active_library_id;
+  }
+
+  const result = await pool.query(
+    'SELECT id FROM personal_libraries WHERE (owner_id = $1 OR CAST(owner_id AS CHAR) = CAST($1 AS CHAR)) AND id IS NOT NULL ORDER BY CAST(id AS UNSIGNED) ASC LIMIT 1',
+    [ownerId]
+  );
+  if (result.rows.length > 0 && result.rows[0].id) {
+    req.session.active_library_id = result.rows[0].id;
+    return;
+  }
+
+  const maxIdRes = await pool.query('SELECT MAX(CAST(id AS UNSIGNED)) as max_id FROM personal_libraries');
+  const nextId = (parseInt(maxIdRes.rows[0]?.max_id) || 0) + 1;
+
+  const nullIdRes = await pool.query(
+    'SELECT owner_id FROM personal_libraries WHERE (owner_id = $1 OR CAST(owner_id AS CHAR) = CAST($1 AS CHAR)) AND id IS NULL LIMIT 1',
+    [ownerId]
+  );
+  if (nullIdRes.rows.length > 0) {
+    await pool.query(
+      'UPDATE personal_libraries SET id = $1 WHERE (owner_id = $2 OR CAST(owner_id AS CHAR) = CAST($2 AS CHAR)) AND id IS NULL',
+      [nextId, ownerId]
+    );
+    req.session.active_library_id = nextId;
+    return;
+  }
+
+  const libName = req.session.user_name ? `${req.session.user_name}'s Library` : 'My Private Library';
+  const ins = await pool.query(
+    "INSERT INTO personal_libraries (id, owner_id, library_name, plan_name, subscription_status, created_at) VALUES ($1, $2, $3, 'FREE', 'active', $4)",
+    [nextId, ownerId, libName, nowStr()]
+  );
+  req.session.active_library_id = (ins.rows && ins.rows.length > 0 && ins.rows[0].id) ? ins.rows[0].id : nextId;
+}
+
+router.use(async (req, res, next) => {
+  if (req.session && req.session.user_id && (req.session.role === 'personal' || req.session.role === 'owner')) {
+    try {
+      await ensureActiveLibrary(req);
+      const ownerId = req.session.user_id;
+      const myLibs = (await pool.query(
+        'SELECT id, library_name, plan_name, profile_photo FROM personal_libraries WHERE owner_id = $1 ORDER BY CAST(id AS UNSIGNED) ASC',
+        [ownerId]
+      )).rows;
+      const sharedLibs = (await pool.query(
+        'SELECT pl.id, pl.library_name, u.name as owner_name FROM personal_libraries pl JOIN personal_library_shares pls ON pl.id = pls.library_id JOIN users u ON pl.owner_id = u.id WHERE pls.shared_with_user_id = $1 ORDER BY CAST(pl.id AS UNSIGNED) ASC',
+        [ownerId]
+      )).rows;
+      res.locals.personal_my_libraries = myLibs;
+      res.locals.personal_shared_libraries = sharedLibs;
+      res.locals.personal_active_library = myLibs.find(l => String(l.id) === String(req.session.active_library_id))
+        || sharedLibs.find(l => String(l.id) === String(req.session.active_library_id))
+        || myLibs[0]
+        || null;
+    } catch (e) {
+      console.error('Personal locals middleware error:', e);
     }
   }
-}
+  next();
+});
 
 function getPlanLimit(planName) {
   const p = (planName || 'FREE').toUpperCase();
@@ -82,12 +138,11 @@ router.get('/dashboard', ownerOnly, async (req, res) => {
   const ownerId = req.session.user_id;
   await ensureActiveLibrary(req);
   try {
-    const libRes = await pool.query('SELECT * FROM personal_libraries WHERE owner_id = $1', [ownerId]);
+    const libRes = await pool.query('SELECT * FROM personal_libraries WHERE id = $1', [req.session.active_library_id]);
     let lib = libRes.rows[0];
     if (!lib) {
-      const ins = await pool.query("INSERT INTO personal_libraries (owner_id, library_name, plan_name, subscription_status, created_at) VALUES ($1, $2, 'FREE', 'active', $3) RETURNING *",
-        [ownerId, `${req.session.user_name}'s Library`, nowStr()]);
-      lib = ins.rows[0];
+      const fallbackRes = await pool.query('SELECT * FROM personal_libraries WHERE owner_id = $1 LIMIT 1', [ownerId]);
+      lib = fallbackRes.rows[0];
     }
 
     const totalBooks = (await pool.query("SELECT COUNT(*) as c FROM personal_books WHERE owner_id = $1 AND status != 'Archived'", [ownerId])).rows[0].c;
@@ -170,7 +225,7 @@ router.get('/books', ownerOnly, async (req, res) => {
     const lib = libRes.rows[0];
     let isShared = false;
     if (lib) {
-      if (lib.owner_id !== ownerId) {
+      if (String(lib.owner_id) !== String(ownerId)) {
         const share = await pool.query('SELECT id FROM personal_library_shares WHERE library_id = $1 AND shared_with_user_id = $2', [activeId, ownerId]);
         if (share.rows.length === 0) {
           delete req.session.active_library_id;
@@ -183,7 +238,7 @@ router.get('/books', ownerOnly, async (req, res) => {
     }
 
     const booksRes = await pool.query(
-      `SELECT pb.*, (SELECT 1 FROM personal_favorites pf WHERE pf.owner_id = $1 AND pf.item_type = 'book' AND pf.item_value = CAST(pb.id AS CHAR)) as is_fav
+      `SELECT pb.*, (SELECT 1 FROM personal_favorites pf WHERE pf.owner_id = $1 AND pf.item_type = 'book' AND CAST(pf.item_value AS SIGNED) = pb.id) as is_fav
        FROM personal_books pb WHERE pb.library_id = $2 ORDER BY pb.id DESC`,
       [ownerId, activeId]);
 
@@ -203,7 +258,7 @@ router.get('/books/add', ownerOnly, async (req, res) => {
     const activeId = req.session.active_library_id;
     const libRes = await pool.query('SELECT * FROM personal_libraries WHERE id = $1', [activeId]);
     const lib = libRes.rows[0];
-    if (!lib || lib.owner_id !== ownerId) {
+    if (!lib || String(lib.owner_id) !== String(ownerId)) {
       req.flash('error', 'Unauthorized: Shared collections are read-only.');
       return res.redirect('/personal/books');
     }
@@ -237,7 +292,7 @@ router.post('/books/add', ownerOnly, async (req, res) => {
     const activeId = req.session.active_library_id;
     const libRes = await pool.query('SELECT * FROM personal_libraries WHERE id = $1', [activeId]);
     const lib = libRes.rows[0];
-    if (!lib || lib.owner_id !== ownerId) {
+    if (!lib || String(lib.owner_id) !== String(ownerId)) {
       req.flash('error', 'Unauthorized: Shared collections are read-only.');
       return res.redirect('/personal/books');
     }
@@ -278,7 +333,7 @@ router.get('/books/edit/:id', ownerOnly, async (req, res) => {
     const book = bookRes.rows[0];
     const libRes = await pool.query('SELECT * FROM personal_libraries WHERE id = $1', [book.library_id]);
     const lib = libRes.rows[0];
-    if (!lib || lib.owner_id !== ownerId) {
+    if (!lib || String(lib.owner_id) !== String(ownerId)) {
       req.flash('error', 'Unauthorized: Shared collections are read-only.');
       return res.redirect('/personal/books');
     }
@@ -637,7 +692,7 @@ router.get('/favorites', ownerOnly, async (req, res) => {
 
     const favBooks = (await pool.query(
       `SELECT pf.id as fav_id, pb.title, pb.author FROM personal_favorites pf
-       JOIN personal_books pb ON pf.item_value = CAST(pb.id AS CHAR)
+       JOIN personal_books pb ON CAST(pf.item_value AS SIGNED) = pb.id
        WHERE pf.owner_id = $1 AND pf.item_type = 'book' ORDER BY pf.id DESC`,
       [ownerId])).rows;
 
@@ -880,7 +935,7 @@ router.get('/libraries/switch/:id', ownerOnly, async (req, res) => {
       req.flash('error', 'Collection not found.');
       return res.redirect('/personal/libraries');
     }
-    if (lib.owner_id !== ownerId) {
+    if (String(lib.owner_id) !== String(ownerId)) {
       const share = (await pool.query('SELECT id FROM personal_library_shares WHERE library_id = $1 AND shared_with_user_id = $2', [libId, ownerId])).rows[0];
       if (!share) {
         req.flash('error', 'Unauthorized view access to collection.');
@@ -977,17 +1032,14 @@ router.post('/libraries/revoke/:id', ownerOnly, async (req, res) => {
 });
 
 // ── Scan ────────────────────────────────────────────────────────────
-router.get('/scan', ownerOnly, async (req, res) => {
+router.get(['/scan', '/scanner'], ownerOnly, async (req, res) => {
   const ownerId = req.session.user_id;
   await ensureActiveLibrary(req);
   try {
-    const lib = (await pool.query('SELECT * FROM personal_libraries WHERE owner_id = $1', [ownerId])).rows[0];
-    const plan = lib ? lib.plan_name : 'FREE';
-    if (plan === 'FREE') {
-      req.flash('error', 'AI Cover Scanner is not available on the Free Plan. Please upgrade to Basic or Pro.');
-      return res.redirect('/personal/dashboard');
-    }
-    res.render('personal_scanner', { title: 'AI Cover Scanner', lib });
+    const lib = (await pool.query('SELECT * FROM personal_libraries WHERE id = $1', [req.session.active_library_id])).rows[0]
+      || (await pool.query('SELECT * FROM personal_libraries WHERE owner_id = $1', [ownerId])).rows[0];
+    const plan = String(lib ? lib.plan_name : 'FREE').toUpperCase();
+    res.render('personal_scanner', { title: 'AI Cover Scanner', lib, is_free_plan: plan === 'FREE' });
   } catch (err) {
     console.error('Scan error:', err);
     req.flash('error', 'Failed to load scanner');
@@ -1154,16 +1206,19 @@ router.post('/import/:module', upload.single('csv_file'), ownerOnly, async (req,
     const colList = cfg.columns.join(', ') + (mod === 'books' ? ', owner_id, library_id, status, created_at' : ', owner_id, created_at');
 
     for (const row of results) {
-      const vals = cfg.columns.map(c => row[c] || null);
+      const vals = cfg.columns.map(c => row[c] !== undefined ? row[c] : null);
       if (mod === 'books' && !vals[0]) continue; // title required
-      if (mod === 'books' && vals[vals.length - 1] !== undefined) {
-        try {
-          await pool.query(`INSERT INTO ${cfg.table} (${colList}) VALUES (${placeholders}${mod === 'books' ? ', $' + (cfg.columns.length + 1) + ', $' + (cfg.columns.length + 2) + ', $' + (cfg.columns.length + 3) + ', $' + (cfg.columns.length + 4) : ', $' + (cfg.columns.length + 1) + ', $' + (cfg.columns.length + 2)})`,
-            [...vals, ...extraVals]);
-          importedCount++;
-        } catch (e) {
-          console.error('Import row error:', e.message);
-        }
+      if (mod === 'reading' && !vals[0]) continue; // book_id required
+      if (mod === 'wishlist' && !vals[0]) continue; // title required
+
+      try {
+        await pool.query(
+          `INSERT INTO ${cfg.table} (${colList}) VALUES (${placeholders}${mod === 'books' ? ', $' + (cfg.columns.length + 1) + ', $' + (cfg.columns.length + 2) + ', $' + (cfg.columns.length + 3) + ', $' + (cfg.columns.length + 4) : ', $' + (cfg.columns.length + 1) + ', $' + (cfg.columns.length + 2)})`,
+          [...vals, ...extraVals]
+        );
+        importedCount++;
+      } catch (e) {
+        console.error('Import row error:', e.message);
       }
     }
 
