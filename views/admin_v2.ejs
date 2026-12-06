@@ -5046,6 +5046,13 @@
 
       <!-- CAMERA & SCANNER SECTION -->
       <div id="smartScannerSection" style="display:block;">
+        <!-- Direct ISBN Scan / Entry Bar (Skip Cover Scan) -->
+        <div style="background:#F8FAFC;border:1.5px solid #CBD5E1;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.78rem;font-weight:800;color:#1E1B4B;white-space:nowrap;">Direct ISBN Scan:</span>
+          <input type="text" id="directIsbnScanInput" class="lp-scanner-input" style="flex:1;min-width:180px;height:36px;font-size:0.85rem;padding:0 10px;" placeholder="Point barcode scanner or type ISBN-10 / ISBN-13..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); directScanIsbn(); }">
+          <button type="button" id="btnDirectIsbnLookup" onclick="directScanIsbn()" class="btn-primary" style="height:36px;padding:0 14px;font-size:0.82rem;font-weight:800;border-radius:9px;">Lookup ISBN</button>
+        </div>
+
         <!-- Camera Viewfinder & Controls Box (2:3 Portrait Aspect Ratio) -->
         <div style="background:#0B132B;border-radius:16px;padding:16px;position:relative;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.25);border:1px solid #1E293B;">
           <!-- Centered 2:3 Portrait Viewport -->
@@ -11505,6 +11512,7 @@
           const vw = video.videoWidth || 1280;
           const vh = video.videoHeight || 720;
           logDebugStep('01', 'Camera initialized', `Resolution: ${vw}x${vh}, Flipped model: ${alwaysFlippedModel ? 'ACTIVE (Characters read properly)' : 'INACTIVE'}, Aspect-ratio: 2:3 portrait`);
+          startSmartIsbnAutoDetect(video);
         }
         if (fallback) fallback.style.display = 'none';
       } catch (err) {
@@ -11514,7 +11522,81 @@
       }
     }
 
+    let _smartIsbnTimer = null;
+    let _smartIsbnBusy = false;
+
+    function startSmartIsbnAutoDetect(video) {
+      if (_smartIsbnTimer) { clearInterval(_smartIsbnTimer); _smartIsbnTimer = null; }
+      if (!video || !('BarcodeDetector' in window)) return;
+      try {
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128', 'code_39'] });
+        _smartIsbnTimer = setInterval(async () => {
+          if (_smartIsbnBusy || !video.videoWidth || !smartCameraStream) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              const raw = codes[0].rawValue.replace(/[^0-9Xx-]/g, '').trim();
+              if (raw.length >= 10) {
+                const inp = document.getElementById('directIsbnScanInput');
+                if (inp) inp.value = raw;
+                await directScanIsbn(raw);
+              }
+            }
+          } catch (_) {}
+        }, 300);
+      } catch (_) {}
+    }
+
+    async function directScanIsbn(isbnOverride) {
+      const inp = document.getElementById('directIsbnScanInput');
+      const btn = document.getElementById('btnDirectIsbnLookup');
+      const raw = String(isbnOverride !== undefined ? isbnOverride : (inp ? inp.value : '')).trim();
+      if (!raw) {
+        alert('Please scan or enter an ISBN-10 / ISBN-13.');
+        return;
+      }
+      if (_smartIsbnBusy) return;
+      _smartIsbnBusy = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Looking up...'; }
+      logDebugStep('02', 'Direct ISBN Lookup', `Searching catalog & metadata for ISBN: ${raw}`);
+      try {
+        const res = await fetch('/admin/api/books/lookup?isbn=' + encodeURIComponent(raw));
+        const data = await res.json().catch(() => ({}));
+        if (data.duplicateBook && typeof openDuplicateBookModal === 'function') {
+          stopSmartCamera();
+          closeAddBookModal();
+          openDuplicateBookModal(data.duplicateBook);
+          return;
+        }
+        const meta = data.metadata || {};
+        if (data.success && (meta.title || meta.isbn)) {
+          stopSmartCamera();
+          populateSmartBookForm({
+            success: true,
+            book: meta,
+            duplicateBook: data.duplicateBook || null,
+            matchingAcquisition: data.matchingAcquisition || null
+          });
+          const scanSec = document.getElementById('smartScannerSection');
+          const verifSec = document.getElementById('smartBookVerificationSection');
+          if (scanSec) scanSec.style.display = 'none';
+          if (verifSec) {
+            verifSec.style.display = 'block';
+            verifSec.scrollIntoView({ behavior: 'smooth' });
+          }
+        } else {
+          alert(data.error || `No book metadata found for ISBN "${raw}". You can enter details manually.`);
+        }
+      } catch (err) {
+        alert('ISBN lookup failed: ' + (err.message || 'Network error'));
+      } finally {
+        _smartIsbnBusy = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Lookup ISBN'; }
+      }
+    }
+
     function stopSmartCamera() {
+      if (_smartIsbnTimer) { clearInterval(_smartIsbnTimer); _smartIsbnTimer = null; }
       if (smartCameraStream) {
         try {
           smartCameraStream.getTracks().forEach(t => t.stop());
