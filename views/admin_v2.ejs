@@ -11772,7 +11772,16 @@
       // Show In-Window HUD banner
  showCameraHudNotification('', 'Front Cover Captured!', 'Front image locked (2:3 portrait). Tap "Capture Back" or tap "Run Analyzer"!');
 
-      // Show Action Hub directly below viewfinder
+      // Show Action Hub directly below viewfinder (or auto-add in Bulk mode)
+      if (typeof _addBookScanMode !== 'undefined' && _addBookScanMode === 'bulk') {
+        if (typeof triggerSmartScanProcessing === 'function' && !_smartAutoBusy) {
+          _smartAutoBusy = true;
+          triggerSmartScanProcessing().finally(() => {
+            setTimeout(() => { _smartAutoBusy = false; }, 1400);
+          });
+        }
+        return;
+      }
       const hub = document.getElementById('smartPostCaptureActionHub');
       if (hub) {
         hub.style.display = 'block';
@@ -12000,15 +12009,20 @@
         const avgDiff = _smartPrevFrame ? (diffSum / (24 * 24)) : 99;
         _smartPrevFrame = curr;
 
-        const hasDetail = (maxL - minL) > 55;
-        if (hasDetail && avgDiff < 7.5) {
+        const hasDetail = (maxL - minL) > 30;
+        if (hasDetail && avgDiff < 20) {
           _smartSteadyCount++;
           const guide = document.getElementById('cameraGuidelineText');
           if (guide) guide.textContent = _smartSteadyCount >= 2 ? 'Book detected! Capturing...' : 'Hold steady to auto-scan...';
           if (_smartSteadyCount >= 2) {
             _smartSteadyCount = 0;
             _smartAutoBusy = true;
-            if (typeof snapFrontCover === 'function') snapFrontCover();
+            const frame = captureVideoFrame();
+            if (frame && frame.base64) {
+              frontSnapBase64 = frame.base64;
+              const img = document.getElementById('imgFrontPreview');
+              if (img) { img.src = frame.base64; img.style.display = 'block'; }
+            }
             triggerSmartScanProcessing().finally(() => {
               setTimeout(() => { _smartAutoBusy = false; }, 1600);
             });
@@ -12059,7 +12073,7 @@
               isbn: b.isbn || '',
               publisher: b.publisher || '',
               subject: b.subject || 'General',
-              copies: b.copies || 1,
+              total_copies: b.copies || 1,
               cover_url: b.cover_url || ''
             })
           });
@@ -14359,7 +14373,7 @@
             }
             const avgD = prevUc ? diff / (24 * 24) : 99;
             prevUc = curr;
-            if ((maxL - minL) > 55 && avgD < 7.5) {
+            if ((maxL - minL) > 30 && avgD < 20) {
               steadyUc++;
               if (steadyUc >= 2) {
                 steadyUc = 0;
