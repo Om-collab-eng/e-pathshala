@@ -372,6 +372,7 @@
   </style>
   <script src="/static/js/browser-image-compression.js"></script>
   <script src="/static/js/compressImage.js"></script>
+  <script src="/static/js/zxing.min.js"></script>
 </head>
 <body class="lp-body">
 <%- include('partials/demo_banner') %>
@@ -11336,21 +11337,25 @@
       }
 
       try {
-        const constraints = {
-          video: {
-            facingMode: currentFacingMode === 'user' ? 'user' : { ideal: 'environment' },
-            width: { ideal: 1920, min: 1280 },
-            height: { ideal: 1080, min: 720 }
-          },
-          audio: false
-        };
-        smartCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        try {
+          const constraints = {
+            video: {
+              facingMode: currentFacingMode === 'user' ? 'user' : { ideal: 'environment' },
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            },
+            audio: false
+          };
+          smartCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (_) {
+          smartCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
         if (video) {
           video.srcObject = smartCameraStream;
           await video.play().catch(() => {});
           const vw = video.videoWidth || 1280;
           const vh = video.videoHeight || 720;
-          logDebugStep('01', 'Camera initialized', `Resolution: ${vw}x${vh}, Flipped model: ${alwaysFlippedModel ? 'ACTIVE (Characters read properly)' : 'INACTIVE'}, Aspect-ratio: 2:3 portrait`);
+          logDebugStep('01', 'Camera initialized', `Resolution: ${vw}x${vh}, Flipped model: ${alwaysFlippedModel ? 'ACTIVE (Characters read properly)' : 'INACTIVE'}`);
           startSmartIsbnAutoDetect(video);
         }
         if (fallback) fallback.style.display = 'none';
@@ -11363,27 +11368,88 @@
 
     let _smartIsbnTimer = null;
     let _smartIsbnBusy = false;
+    let _zxingReader = null;
 
     function startSmartIsbnAutoDetect(video) {
       if (_smartIsbnTimer) { clearInterval(_smartIsbnTimer); _smartIsbnTimer = null; }
-      if (!video || !('BarcodeDetector' in window)) return;
-      try {
-        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128', 'code_39'] });
-        _smartIsbnTimer = setInterval(async () => {
-          if (_smartIsbnBusy || !video.videoWidth || !smartCameraStream) return;
+      if (!video) return;
+
+      const badge = document.getElementById('cameraDeviceBadge');
+      if (badge) badge.textContent = 'Scanning for ISBN barcode (EAN-13 / ISBN)...';
+
+      const nativeDetector = ('BarcodeDetector' in window)
+        ? (() => { try { return new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'code_128', 'code_39'] }); } catch (_) { return null; } })()
+        : null;
+
+      if (!_zxingReader && window.ZXing && window.ZXing.BrowserMultiFormatReader) {
+        try {
+          const hints = new Map();
+          if (window.ZXing.DecodeHintType && window.ZXing.BarcodeFormat) {
+            hints.set(window.ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+              window.ZXing.BarcodeFormat.EAN_13,
+              window.ZXing.BarcodeFormat.EAN_8,
+              window.ZXing.BarcodeFormat.UPC_A,
+              window.ZXing.BarcodeFormat.CODE_128,
+              window.ZXing.BarcodeFormat.CODE_39
+            ]);
+            hints.set(window.ZXing.DecodeHintType.TRY_HARDER, true);
+          }
+          _zxingReader = new window.ZXing.BrowserMultiFormatReader(hints);
+        } catch (_) {}
+      }
+
+      const canvas = document.getElementById('smartBookCanvas') || document.createElement('canvas');
+
+      _smartIsbnTimer = setInterval(async () => {
+        if (_smartIsbnBusy || !video.videoWidth || !video.videoHeight || !smartCameraStream) return;
+        let detectedRaw = '';
+
+        // 1. Try native BarcodeDetector if available
+        if (nativeDetector) {
           try {
-            const codes = await detector.detect(video);
+            const codes = await nativeDetector.detect(video);
             if (codes && codes.length > 0 && codes[0].rawValue) {
-              const raw = codes[0].rawValue.replace(/[^0-9Xx-]/g, '').trim();
-              if (raw.length >= 10) {
-                const inp = document.getElementById('directIsbnScanInput');
-                if (inp) inp.value = raw;
-                await directScanIsbn(raw);
-              }
+              detectedRaw = codes[0].rawValue;
             }
           } catch (_) {}
-        }, 300);
-      } catch (_) {}
+        }
+
+        // 2. Universal ZXing canvas decode (works on Safari, Firefox, Chrome, macOS, iOS, Android)
+        if (!detectedRaw && _zxingReader) {
+          try {
+            const w = Math.min(video.videoWidth, 960);
+            const h = Math.round((video.videoHeight / video.videoWidth) * w) || 540;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            if (alwaysFlippedModel) {
+              ctx.translate(w, 0);
+              ctx.scale(-1, 1);
+            }
+            ctx.drawImage(video, 0, 0, w, h);
+            ctx.restore();
+
+            if (window.ZXing.HTMLCanvasElementLuminanceSource && window.ZXing.BinaryBitmap && window.ZXing.HybridBinarizer) {
+              const lum = new window.ZXing.HTMLCanvasElementLuminanceSource(canvas);
+              const bmp = new window.ZXing.BinaryBitmap(new window.ZXing.HybridBinarizer(lum));
+              const res = _zxingReader.decodeBitmap(bmp);
+              if (res && res.getText) detectedRaw = res.getText();
+              else if (res && res.text) detectedRaw = res.text;
+            }
+          } catch (_) {}
+        }
+
+        if (detectedRaw) {
+          const clean = String(detectedRaw).replace(/[^0-9Xx]/g, '').trim();
+          if (clean.length >= 10) {
+            if (badge) badge.textContent = 'ISBN Detected: ' + clean;
+            const inp = document.getElementById('directIsbnScanInput');
+            if (inp) inp.value = clean;
+            await directScanIsbn(clean);
+          }
+        }
+      }, 250);
     }
 
     async function directScanIsbn(isbnOverride) {
