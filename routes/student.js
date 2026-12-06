@@ -5,6 +5,10 @@ const bcrypt = require('bcrypt');
 const multer = require('multer');
 const db = require('../db');
 const aiService = require('../services/aiService');
+const { processTicketIntake } = require('../services/ticketAiService');
+const { getLinkedStudentsForParent } = require('../db/migrateParentStudentRelationships');
+const userService = require('../services/userService');
+const { requireEntitlement, requireRoleAndEntitlement } = require('../middleware/entitlementMiddleware');
 
 const pool = { query: (text, params) => db.query(text, params) };
 const upload = multer({
@@ -38,6 +42,17 @@ async function studentOnly(req, res, next) {
   return next();
 }
 
+function denyParent(req, res, next) {
+  const r = String(req.session.role || '').toLowerCase();
+  if (r === 'parent') {
+    if (req.xhr || req.headers.accept?.includes('json')) {
+      return res.status(403).json({ success: false, error: 'Security Restriction: Action not authorized for Parent accounts.' });
+    }
+    return res.status(403).send('Security Restriction: Action not authorized for Parent accounts.');
+  }
+  next();
+}
+
 function renderDate(d) {
   if (!d) return '';
   return new Date(d).toISOString().slice(0, 10);
@@ -57,16 +72,19 @@ function calculateFine(dueDateStr) {
 // ─────────────────────────────────────────────────────────────────────────────
 // CENTRAL DATA AGGREGATOR FOR THE 10 STUDENT PORTAL MODULES
 // ─────────────────────────────────────────────────────────────────────────────
-async function fetchStudentPortalData(userId, sCode) {
-  // 1. Student User & Profile Info
+async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
+  // 1. Student / Faculty / Parent User & Profile Info
   const userRes = await pool.query(
     `SELECT u.*, 
-            sp.digital_pass_token, sp.section, sp.roll_number, sp.profile_photo
+            s.name as school_name
      FROM users u
-     LEFT JOIN student_profiles sp ON sp.user_id = u.id
+     LEFT JOIN schools s ON LOWER(u.school_code) = LOWER(s.school_code)
      WHERE u.id = $1`,
     [userId]
-  ).catch(() => ({ rows: [] }));
+  ).catch(err => {
+    console.error('fetchStudentPortalData user fetch error:', err.message);
+    return { rows: [] };
+  });
   
   const student = (userRes.rows && userRes.rows[0]) || {
     id: userId,
@@ -76,6 +94,27 @@ async function fetchStudentPortalData(userId, sCode) {
     reading_streak: 7,
     overall_reader_score: 120
   };
+  delete student.password;
+  delete student.session_token;
+  delete student.two_factor_secret;
+
+  const userRole = String(student.role || '').toLowerCase();
+  let linkedChildren = [];
+  let activeChild = null;
+  let dataUserId = userId; // defaults to self for student & teacher
+
+  if (userRole === 'parent') {
+    linkedChildren = await getLinkedStudentsForParent(userId);
+    (linkedChildren || []).forEach(c => { delete c.password; delete c.session_token; });
+    if (linkedChildren.length > 0) {
+      if (requestedChildId) {
+        activeChild = linkedChildren.find(c => String(c.id) === String(requestedChildId)) || linkedChildren[0];
+      } else {
+        activeChild = linkedChildren[0];
+      }
+      dataUserId = activeChild.id;
+    }
+  }
 
   if (!student.digital_pass_token) {
     student.digital_pass_token = `LIBPASS-${userId}-${(student.admission_no || 'PASS').replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -91,7 +130,7 @@ async function fetchStudentPortalData(userId, sCode) {
      JOIN books b ON b.id = t.book_id
      WHERE t.user_id = $1
      ORDER BY t.due_date ASC`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
 
   const allLoans = loansRes.rows || [];
@@ -130,14 +169,18 @@ async function fetchStudentPortalData(userId, sCode) {
             COALESCE(b.shelf_location, '') as rack_location,
             (SELECT COUNT(*) FROM student_saved_books sb WHERE sb.user_id = $1 AND sb.book_id = b.id) as is_saved,
             (SELECT COUNT(*) FROM student_wishlist sw WHERE sw.user_id = $1 AND sw.book_id = b.id) as in_wishlist,
-            (SELECT COUNT(*) FROM reservations r WHERE r.user_id = $1 AND r.book_id = b.id AND r.status = 'PENDING') as is_reserved
+            (SELECT COUNT(*) FROM reservations r WHERE r.user_id = $1 AND r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as user_reserved,
+            (SELECT COUNT(*) FROM reservations r WHERE r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as total_reserved
      FROM books b
-     WHERE (LOWER(b.school_code) = LOWER($2) OR b.school_code = 'GLOBAL' OR b.school_code = 'DPS123' OR b.school_code IS NULL OR b.school_code = '')
+     WHERE LOWER(b.school_code) = LOWER($2)
        AND (b.is_banned IS NULL OR (b.is_banned != 1 AND b.is_banned != '1'))
      ORDER BY b.id DESC LIMIT 100`,
     [userId, sCode]
   ).catch(() => ({ rows: [] }));
-  const catalogBooks = catalogRes.rows || [];
+  const catalogBooks = (catalogRes.rows || []).map(b => ({
+    ...b,
+    is_reserved: (parseInt(b.user_reserved || 0, 10) > 0 || parseInt(b.total_reserved || 0, 10) > 0) ? 1 : 0
+  }));
 
   // 4. Continue Reading (Digital Progress)
   const readingRes = await pool.query(
@@ -148,7 +191,7 @@ async function fetchStudentPortalData(userId, sCode) {
      JOIN digital_content dc ON dc.id = rp.content_id
      WHERE rp.student_id = $1
      ORDER BY rp.updated_at DESC LIMIT 5`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const continueReading = readingRes.rows || [];
 
@@ -158,9 +201,9 @@ async function fetchStudentPortalData(userId, sCode) {
             COALESCE(dc.subject, 'Academic Resource') as author,
             (SELECT COUNT(*) FROM student_saved_documents sd WHERE sd.user_id = $1 AND sd.document_id = dc.id) as is_saved
      FROM digital_content dc
-     WHERE (LOWER(dc.school_code) = LOWER($2) OR dc.school_code = 'GLOBAL' OR dc.school_code = 'DPS123' OR dc.student_id = $1 OR dc.school_code IS NULL OR dc.school_code = '')
+     WHERE (LOWER(dc.school_code) = LOWER($2) OR dc.student_id = $1)
      ORDER BY dc.id DESC LIMIT 80`,
-    [userId, sCode]
+    [dataUserId, sCode]
   ).catch(() => ({ rows: [] }));
   const elibraryItems = elibRes.rows || [];
 
@@ -171,14 +214,14 @@ async function fetchStudentPortalData(userId, sCode) {
             m.class_name, m.meeting_type as visibility, m.school_code,
             (SELECT COUNT(*) FROM meeting_sessions ms WHERE ms.meeting_id = m.id AND ms.left_at IS NULL) as attendee_count
      FROM meetings m
-     WHERE (LOWER(m.school_code) = LOWER($1) OR m.school_code = 'GLOBAL' OR m.school_code = 'DPS123' OR m.school_code IS NULL OR m.school_code = '')
+     WHERE LOWER(m.school_code) = LOWER($1)
      UNION ALL
      SELECT ss.id, '' as uid, ss.title, ss.description, ss.host_id, ss.host_name, ss.meeting_code, ss.meeting_code as meeting_id,
             ss.jaas_room_name, ss.scheduled_start, ss.scheduled_end, ss.duration_minutes, ss.status,
             ss.class_name, ss.visibility, ss.school_code,
             (SELECT COUNT(*) FROM studio_attendance sa WHERE sa.session_id = ss.id) as attendee_count
      FROM studio_sessions ss
-     WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'GLOBAL' OR ss.school_code = 'DPS123' OR ss.school_code IS NULL OR ss.school_code = '')
+     WHERE LOWER(ss.school_code) = LOWER($1)
        AND NOT EXISTS (SELECT 1 FROM meetings m2 WHERE m2.meeting_code = ss.meeting_code OR (m2.jaas_room_name = ss.jaas_room_name AND ss.jaas_room_name IS NOT NULL))
      UNION ALL
      SELECT ls.id + 100000 as id, '' as uid, ls.title, '' as description, ls.host_user_id as host_id, ls.host_name,
@@ -187,25 +230,37 @@ async function fetchStudentPortalData(userId, sCode) {
             'All Students' as class_name, 'CLASS' as visibility, ls.school_code,
             0 as attendee_count
      FROM live_sessions ls
-     WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'GLOBAL' OR ls.school_code = 'DPS123' OR ls.school_code IS NULL OR ls.school_code = '')
+     WHERE LOWER(ls.school_code) = LOWER($1)
        AND NOT EXISTS (SELECT 1 FROM meetings m3 WHERE m3.meeting_code = ls.meeting_id OR m3.title = ls.title)
        AND NOT EXISTS (SELECT 1 FROM studio_sessions s2 WHERE s2.meeting_code = ls.meeting_id OR s2.title = ls.title)
      ORDER BY scheduled_start ASC`,
     [sCode]
   ).catch(async () => {
-    return await pool.query(`SELECT *, '' as uid FROM studio_sessions ORDER BY id DESC LIMIT 30`).catch(() => ({ rows: [] }));
+    return await pool.query(`SELECT *, '' as uid FROM studio_sessions WHERE LOWER(school_code) = LOWER($1) ORDER BY id DESC LIMIT 30`, [sCode]).catch(() => ({ rows: [] }));
   });
   const studioSessions = studioRes.rows || [];
 
   // 7. Learn: Quizzes, Assignments & Certificates
   const quizzesRes = await pool.query(
     `SELECT q.*, 
+            CASE 
+              WHEN q.title LIKE '%Physics%' THEN 'Physics'
+              WHEN q.title LIKE '%English%' OR q.title LIKE '%Mockingbird%' THEN 'English Literature'
+              WHEN q.title LIKE '%Computer Science%' OR q.title LIKE '%Algorithms%' THEN 'Computer Science'
+              WHEN q.title LIKE '%History%' OR q.title LIKE '%Civilization%' THEN 'History & Civilization'
+              WHEN q.title LIKE '%Mathematics%' OR q.title LIKE '%Calculus%' THEN 'Mathematics'
+              WHEN q.title LIKE '%Software%' OR q.title LIKE '%Clean Code%' THEN 'Software Engineering'
+              WHEN NULLIF(TRIM(q.subject), '') IS NOT NULL AND TRIM(q.subject) != 'Curriculum' THEN TRIM(q.subject)
+              ELSE COALESCE(b.genre, 'Curriculum')
+            END as subject,
             (SELECT score FROM quiz_attempts qa WHERE (qa.quiz_id = q.id OR qa.book_id = q.id) AND qa.user_id = $1 ORDER BY qa.id DESC LIMIT 1) as my_score,
             (SELECT CASE WHEN qa.passed = 1 THEN 'PASSED' ELSE 'COMPLETED' END FROM quiz_attempts qa WHERE (qa.quiz_id = q.id OR qa.book_id = q.id) AND qa.user_id = $1 ORDER BY qa.id DESC LIMIT 1) as my_status
      FROM quizzes q
+     LEFT JOIN books b ON b.id = q.book_id
      WHERE (q.published = 1 OR q.status = 'PUBLISHED' OR q.status IS NULL)
+       AND LOWER(q.school_code) = LOWER($2)
      ORDER BY q.id DESC`,
-    [userId]
+    [dataUserId, sCode || student.school_code || '']
   ).catch(() => ({ rows: [] }));
   const quizzes = quizzesRes.rows || [];
 
@@ -221,30 +276,38 @@ async function fetchStudentPortalData(userId, sCode) {
             END as sub_status
      FROM assignments a
      LEFT JOIN assignment_submissions asub ON asub.assignment_id = a.id AND asub.user_id = $1
-     WHERE (LOWER(a.school_code) = LOWER($2) OR a.school_code = 'GLOBAL' OR a.school_code = 'DPS123' OR a.school_code IS NULL OR a.school_code = '')
+     WHERE (LOWER(a.school_code) = LOWER($2) OR a.school_code = 'GLOBAL')
      ORDER BY COALESCE(a.due_at, a.due_date) ASC`,
-    [userId, sCode]
+    [dataUserId, sCode]
   ).catch(() => ({ rows: [] }));
   const assignments = assignRes.rows || [];
 
   // 8. Saved Hub (Books, E-Books, Bookmarks, Wishlist, Requests)
   const savedBooksRes = await pool.query(
     `SELECT b.* FROM student_saved_books sb JOIN books b ON b.id = sb.book_id WHERE sb.user_id = $1`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const savedBooks = savedBooksRes.rows || [];
 
   const savedDocsRes = await pool.query(
     `SELECT dc.*, COALESCE(dc.subject, '') as author FROM student_saved_documents sd JOIN digital_content dc ON dc.id = sd.document_id WHERE sd.user_id = $1`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const savedDocs = savedDocsRes.rows || [];
 
   const wishlistRes = await pool.query(
-    `SELECT b.* FROM student_wishlist sw JOIN books b ON b.id = sw.book_id WHERE sw.user_id = $1`,
-    [userId]
+    `SELECT b.*,
+            (SELECT COUNT(*) FROM reservations r WHERE r.user_id = $1 AND r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as user_reserved,
+            (SELECT COUNT(*) FROM reservations r WHERE r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as total_reserved
+     FROM student_wishlist sw 
+     JOIN books b ON b.id = sw.book_id 
+     WHERE sw.user_id = $1`,
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
-  const wishlistBooks = wishlistRes.rows || [];
+  const wishlistBooks = (wishlistRes.rows || []).map(b => ({
+    ...b,
+    is_reserved: (parseInt(b.user_reserved || 0, 10) > 0 || parseInt(b.total_reserved || 0, 10) > 0) ? 1 : 0
+  }));
 
   const bookmarksRes = await pool.query(
     `SELECT bm.*, dc.title as doc_title, dc.cover_url as doc_cover, COALESCE(dc.subject, '') as doc_author
@@ -252,18 +315,31 @@ async function fetchStudentPortalData(userId, sCode) {
      JOIN digital_content dc ON dc.id = bm.document_id
      WHERE bm.user_id = $1
      ORDER BY bm.created_at DESC`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const bookmarks = bookmarksRes.rows || [];
 
   const requestsRes = await pool.query(
-    `SELECT r.*, b.title as book_title, b.author as book_author
+    `SELECT br.id, br.title as book_title, br.author as book_author, br.status, br.request_type, br.genre, br.reason, br.created_at
+     FROM book_requests br
+     WHERE br.user_id = $1
+     UNION ALL
+     SELECT r.id, b.title as book_title, b.author as book_author, r.status, 'HOLD_RESERVATION' as request_type, b.genre, r.notes as reason, r.created_at
      FROM reservations r
      LEFT JOIN books b ON b.id = r.book_id
-     WHERE r.user_id = $1
-     ORDER BY r.id DESC`,
-    [userId]
-  ).catch(() => ({ rows: [] }));
+     WHERE r.user_id = $1 AND NOT EXISTS (SELECT 1 FROM book_requests br2 WHERE br2.user_id = r.user_id AND br2.book_id = r.book_id)
+     ORDER BY created_at DESC`,
+    [dataUserId]
+  ).catch(async () => {
+    return await pool.query(
+      `SELECT r.id, b.title as book_title, b.author as book_author, r.status, 'HOLD_RESERVATION' as request_type, b.genre, '' as reason, r.created_at
+       FROM reservations r
+       LEFT JOIN books b ON b.id = r.book_id
+       WHERE r.user_id = $1
+       ORDER BY r.created_at DESC`,
+      [dataUserId]
+    ).catch(() => ({ rows: [] }));
+  });
   const myRequests = requestsRes.rows || [];
 
   // 9. Achievements & Leaderboard
@@ -273,38 +349,51 @@ async function fetchStudentPortalData(userId, sCode) {
      FROM student_achievements sa
      JOIN achievements a ON a.id = sa.achievement_id
      WHERE sa.user_id = $1`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const earnedAchievementIds = (myAchievementsRes.rows || []).map(a => a.achievement_id);
 
-  const leaderboardRes = await pool.query(
-    `SELECT u.id, u.name, u.class, u.reading_streak,
-            (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id AND t.return_date IS NOT NULL) as books_completed,
-            COALESCE(u.overall_reader_score, 0) as score
-     FROM users u
-     WHERE (u.school_code = $1 OR u.school_code = 'DPS123' OR u.school_code = 'GLOBAL')
-       AND u.role = 'student'
-     ORDER BY books_completed DESC, score DESC
-     LIMIT 15`,
-    [sCode]
-  ).catch(() => ({ rows: [] }));
+  // 9. Class-Specific Reading Leaderboard (Enforces class system: all students of one class see each other's leaderboard, not others)
+  const targetClass = String((activeChild ? activeChild.class : student.class) || '').trim();
+  let lbQuery = `
+    SELECT u.id, u.name, u.class, u.reading_streak,
+           (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id AND t.return_date IS NOT NULL) as books_completed,
+           COALESCE(u.overall_reader_score, 0) as score
+    FROM users u
+    WHERE LOWER(u.school_code) = LOWER($1)
+      AND LOWER(u.role) = 'student'
+  `;
+  const lbParams = [sCode];
+  if (targetClass) {
+    lbQuery += ` AND (
+      LOWER(u.class) = LOWER($2) OR 
+      LOWER(u.class) LIKE LOWER($3) OR
+      LOWER(TRIM(u.class || '-' || COALESCE(u.section, ''))) = LOWER($2) OR
+      LOWER(TRIM(u.class || ' ' || COALESCE(u.section, ''))) = LOWER($2) OR
+      LOWER(REPLACE(TRIM(u.class || COALESCE(u.section, '')), ' ', '')) = LOWER(REPLACE(REPLACE($2, ' ', ''), '-', ''))
+    )`;
+    lbParams.push(targetClass, `%${targetClass}%`);
+  }
+  lbQuery += ` ORDER BY books_completed DESC, score DESC LIMIT 15`;
+
+  const leaderboardRes = await pool.query(lbQuery, lbParams).catch(() => ({ rows: [] }));
   const leaderboard = leaderboardRes.rows || [];
 
   // 10. Goals & Stats Summary
   const goalsRes = await pool.query(
     `SELECT * FROM reading_goals WHERE user_id = $1 AND status = 'ACTIVE' LIMIT 1`,
-    [userId]
+    [dataUserId]
   ).catch(() => ({ rows: [] }));
   const activeGoal = (goalsRes.rows && goalsRes.rows[0]) || { target_value: 20, current_value: pastLoans.length, goal_type: 'BOOKS' };
 
   const stats = {
     activeBooksCount: activeLoans.length,
     pastBooksCount: pastLoans.length,
-    readingStreak: parseInt(student.reading_streak || 7, 10),
-    weeklyGoalPercent: Math.min(100, Math.round(((pastLoans.length || 3) / Math.max(1, activeGoal.target_value || 10)) * 100)),
+    readingStreak: parseInt((activeChild ? activeChild.reading_streak : student.reading_streak) || 0, 10),
+    weeklyGoalPercent: activeGoal.target_value > 0 ? Math.min(100, Math.round((pastLoans.length / activeGoal.target_value) * 100)) : 0,
     totalFines: totalOutstandingFine,
-    badgesEarned: earnedAchievementIds.length || 3,
-    quizzesCompleted: quizzes.filter(q => q.my_status === 'COMPLETED').length
+    badgesEarned: earnedAchievementIds.length,
+    quizzesCompleted: quizzes.filter(q => q.my_status === 'COMPLETED' || q.my_status === 'PASSED').length
   };
 
   // 12. Student's own published content
@@ -320,8 +409,49 @@ async function fetchStudentPortalData(userId, sCode) {
   ).catch(() => ({ rows: [] }));
   const myPublications = myPubsRes.rows || [];
 
+  // 13. Notifications for Parent & Child (Strictly isolated by user_id)
+  const notifRes = await pool.query(
+    `SELECT * FROM notifications 
+     WHERE (user_id = $1 OR user_id = $2)
+       AND (school_code = $3 OR school_code = 'GLOBAL')
+       AND (dismissed IS NULL OR dismissed = 0)
+     ORDER BY id DESC LIMIT 25`,
+    [userId, dataUserId, sCode]
+  ).catch(() => ({ rows: [] }));
+  const notifications = notifRes.rows || [];
+
+  // 14. Announcements
+  const annRes = await pool.query(
+    `SELECT * FROM announcements 
+     WHERE (school_code = $1 OR school_code = 'GLOBAL' OR audience = 'all' OR audience = 'parent')
+     ORDER BY id DESC LIMIT 15`,
+    [sCode]
+  ).catch(() => ({ rows: [] }));
+  const announcements = annRes.rows || [];
+
+  // 15. Events & Activities
+  const eventsRes = await pool.query(
+    `SELECT * FROM student_events 
+     WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2)
+     ORDER BY id DESC LIMIT 15`,
+    [sCode, dataUserId]
+  ).catch(() => ({ rows: [] }));
+  const events = eventsRes.rows || [];
+
+  // 16. Support Tickets
+  const ticketsRes = await pool.query(
+    `SELECT * FROM support_tickets WHERE user_id = $1 ORDER BY id DESC LIMIT 50`,
+    [userId]
+  ).catch(() => ({ rows: [] }));
+  const supportTickets = ticketsRes.rows || [];
+
   return {
     student,
+    activeChild,
+    linkedChildren,
+    isParentPortal: userRole === 'parent',
+    isTeacherPortal: userRole === 'teacher' || userRole === 'faculty',
+    activeStudentRole: userRole,
     stats,
     activeLoans,
     pastLoans,
@@ -341,7 +471,11 @@ async function fetchStudentPortalData(userId, sCode) {
     earnedAchievementIds,
     leaderboard,
     activeGoal,
-    overdueAlerts
+    overdueAlerts,
+    notifications,
+    announcements,
+    events,
+    supportTickets
   };
 }
 
@@ -352,13 +486,39 @@ async function fetchStudentPortalData(userId, sCode) {
 // Main Student Portal View Renderer
 const renderStudentPortal = async (req, res, targetModule) => {
   const userId = req.session.user_id;
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = (req.session && req.session.school_code) || '';
+  if (req.query.child_id) {
+    req.session.active_child_id = req.query.child_id;
+  }
+  const requestedChildId = req.query.child_id || req.session.active_child_id || null;
+
   try {
-    const data = await fetchStudentPortalData(userId, sCode);
+    const data = await fetchStudentPortalData(userId, sCode, requestedChildId);
+    const userRole = String((req.session && req.session.role) || (data.student && data.student.role) || 'student').toLowerCase();
+    
+    let currentMod = req.query.module || targetModule || 'dashboard';
+    if (userRole === 'parent' && currentMod === 'support') {
+      currentMod = 'help';
+    }
+
+    const portalTitle = (userRole === 'teacher' || userRole === 'faculty') ? 'Faculty Portal - Librika' : 
+                        (userRole === 'parent' ? 'Patron ERP Portal (Parent View) - Librika' : 'Student Portal - Librika');
+    const schoolName = req.session.school_name || (data.student && data.student.school_name) || 'Digital Campus';
+
+    // In modern ERPs, Parent and Student share the unified academic portal.
+    // When parent logs in, active student is their selected ward (e.g. Kabir Singh).
+    const activeStudent = (userRole === 'parent' && data.activeChild) ? data.activeChild : data.student;
+    const parentUser = userRole === 'parent' ? data.student : null;
+
     res.render('student', {
-      title: 'Student Portal - Librika',
-      currentModule: targetModule || req.query.module || 'dashboard',
+      title: portalTitle,
+      school_name: schoolName,
+      currentModule: currentMod,
       ...data,
+      student: activeStudent,
+      parentUser: parentUser,
+      parent: parentUser,
+      isParentPortal: userRole === 'parent',
       renderDate,
       user: req.session
     });
@@ -379,22 +539,97 @@ router.get('/saved', studentOnly, (req, res) => renderStudentPortal(req, res, 's
 router.get('/achievements', studentOnly, (req, res) => renderStudentPortal(req, res, 'achievements'));
 router.get('/ai', studentOnly, (req, res) => renderStudentPortal(req, res, 'ai'));
 router.get('/profile', studentOnly, (req, res) => renderStudentPortal(req, res, 'profile'));
+router.get('/support', studentOnly, (req, res) => renderStudentPortal(req, res, req.session.role === 'parent' ? 'help' : 'support'));
+router.get('/help', studentOnly, (req, res) => renderStudentPortal(req, res, req.session.role === 'parent' ? 'help' : 'support'));
+
+// Support Ticket Submission Handler (Student & Teacher & Parent)
+router.post('/support/ticket', studentOnly, async (req, res) => {
+  const userId = req.session.user_id;
+  const userRole = (req.session && req.session.role) || 'student';
+  const userName = (req.session && (req.session.name || req.session.user_name)) || 'User';
+  const sCode = (req.session && req.session.school_code) || '';
+  const { category, subject, message, priority } = req.body || {};
+
+  if (!subject || !message) {
+    if (req.flash) req.flash('error', 'Subject and message are required.');
+    return res.redirect(userRole === 'parent' ? '/parent?module=help' : '/student?module=support');
+  }
+
+  try {
+    const insRes = await pool.query(
+      `INSERT INTO support_tickets (user_id, user_role, user_name, ticket_type, category, subject, message, priority, status, school_code)
+       VALUES ($1, $2, $3, 'logged', $4, $5, $6, $7, 'open', $8)`,
+      [userId, userRole, userName, category || 'general', subject.trim(), message.trim(), priority || 'normal', sCode]
+    );
+    const newTicketId = insRes.lastId || insRes.lastID || insRes.insertId || (insRes.rows && insRes.rows[0] && insRes.rows[0].id);
+    if (newTicketId) {
+      processTicketIntake(newTicketId, req.app.get('io')).catch(e => console.warn('[Student Support Ticket AI Intake Error]:', e.message));
+    }
+    if (req.flash) req.flash('success', 'Your support ticket has been submitted. Our team will review and respond promptly.');
+  } catch (err) {
+    console.error('Failed to insert support ticket:', err.message);
+    if (req.flash) req.flash('error', 'Failed to submit ticket. Please try again.');
+  }
+
+  if (userRole === 'parent') {
+    res.redirect('/parent?module=help');
+  } else {
+    res.redirect('/student?module=support');
+  }
+});
 
 // Legacy route redirects to prevent accessing outdated UI
 router.get('/browse', studentOnly, (req, res) => res.redirect('/student?module=e-library'));
 router.get('/my-library', studentOnly, (req, res) => res.redirect('/student?module=borrowings'));
-router.get('/favorites', studentOnly, (req, res) => res.redirect('/student?module=saved'));
-router.get('/wishlist', studentOnly, (req, res) => res.redirect('/student?module=saved'));
-router.get('/bookmarks', studentOnly, (req, res) => res.redirect('/student?module=saved'));
+router.get('/favorites', studentOnly, (req, res) => res.redirect('/student?module=saved&tab=wishlist'));
+router.get('/wishlist', studentOnly, (req, res) => res.redirect('/student?module=saved&tab=wishlist'));
+router.get('/saves', studentOnly, (req, res) => res.redirect(`/student?module=saved&tab=${req.query.tab || 'wishlist'}`));
+router.get('/bookmarks', studentOnly, (req, res) => res.redirect('/student?module=saved&tab=wishlist'));
 router.get('/goals', studentOnly, (req, res) => res.redirect('/student?module=dashboard'));
 router.get('/analytics', studentOnly, (req, res) => res.redirect('/student?module=dashboard'));
 router.get('/calendar', studentOnly, (req, res) => res.redirect('/student?module=studio'));
 router.get('/assignments', studentOnly, (req, res) => res.redirect('/student?module=learn'));
 router.get('/requests', studentOnly, (req, res) => res.redirect('/student?module=catalog'));
-router.get('/notifications', studentOnly, (req, res) => res.redirect('/student?module=dashboard'));
+router.get('/notifications', studentOnly, async (req, res) => {
+  try {
+    const userId = req.session.user_id;
+    const sCode = req.session.school_code || 'GLOBAL';
+    const notifRes = await pool.query(
+      `SELECT * FROM notifications 
+       WHERE user_id = $1 AND (school_code = $2 OR school_code = 'GLOBAL') AND (dismissed IS NULL OR dismissed = 0)
+       ORDER BY id DESC LIMIT 50`,
+      [userId, sCode]
+    ).catch(() => ({ rows: [] }));
+    const notifications = notifRes.rows || [];
+    const notifCount = notifications.filter(n => !n.is_read).length;
+
+    res.render('student_notifications', {
+      title: 'Notifications - Librika Student Portal',
+      notifications,
+      notifCount,
+      session: req.session
+    });
+  } catch (err) {
+    res.redirect('/student?module=dashboard');
+  }
+});
+
+router.post('/notifications/read-all', studentOnly, async (req, res) => {
+  try {
+    const userId = req.session.user_id;
+    const sCode = req.session.school_code || 'GLOBAL';
+    await pool.query(
+      `UPDATE notifications SET is_read = 1 
+       WHERE user_id = $1 AND (school_code = $2 OR school_code = 'GLOBAL')`,
+      [userId, sCode]
+    ).catch(() => {});
+    res.redirect('/student/notifications');
+  } catch (err) {
+    res.redirect('/student/notifications');
+  }
+});
 router.get('/settings', studentOnly, (req, res) => res.redirect('/student?module=profile'));
 router.get('/security', studentOnly, (req, res) => res.redirect('/student?module=profile'));
-router.get('/support', studentOnly, (req, res) => res.redirect('/student?module=profile'));
 router.get('/live-classes', studentOnly, (req, res) => res.redirect('/student?module=studio'));
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -402,27 +637,41 @@ router.get('/live-classes', studentOnly, (req, res) => res.redirect('/student?mo
 // ─────────────────────────────────────────────────────────────────────────────
 
 // 1. Reserve Physical Book
-router.post('/catalog/:id/reserve', studentOnly, async (req, res) => {
+router.post('/catalog/:id/reserve', studentOnly, denyParent, async (req, res) => {
   const userId = req.session.user_id;
   const bookId = req.params.id;
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = (req.session && req.session.school_code) || '';
+  const deviceSessionId = (req.body && req.body.device_session_id) || req.headers['x-device-session-id'] || null;
   try {
     // Check if already reserved
     const existing = await pool.query(
-      `SELECT id FROM reservations WHERE user_id = $1 AND book_id = $2 AND status = 'PENDING'`,
+      `SELECT id FROM reservations WHERE user_id = $1 AND book_id = $2 AND LOWER(status) IN ('pending', 'approved', 'active')`,
       [userId, bookId]
     );
     if (existing.rows && existing.rows.length > 0) {
-      return res.json({ success: false, message: 'You have already reserved this book.' });
+      return res.json({ success: false, message: 'You have already placed a reservation on this book.' });
     }
 
-    await pool.query(
-      `INSERT INTO reservations (user_id, book_id, school_code, status, created_at)
-       VALUES ($1, $2, $3, 'PENDING', CURRENT_TIMESTAMP)`,
-      [userId, bookId, sCode]
-    );
+    const newResId = Date.now();
+    try {
+      await pool.query(
+        `INSERT INTO reservations (id, user_id, book_id, school_code, status, device_session_id, created_at)
+         VALUES ($1, $2, $3, $4, 'Pending', $5, CURRENT_TIMESTAMP)`,
+        [newResId, userId, bookId, sCode, deviceSessionId]
+      );
+    } catch (insErr) {
+      if (insErr.message && (insErr.message.includes('device_session_id') || insErr.errno === 1054)) {
+        await pool.query(
+          `INSERT INTO reservations (id, user_id, book_id, school_code, status, created_at)
+           VALUES ($1, $2, $3, $4, 'Pending', CURRENT_TIMESTAMP)`,
+          [newResId, userId, bookId, sCode]
+        );
+      } else {
+        throw insErr;
+      }
+    }
 
-    res.json({ success: true, message: 'Book reserved successfully! You will be notified when ready for pickup.' });
+    res.json({ success: true, message: 'Book reserved successfully! You will receive a direct notification on this device when ready for pickup.' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -526,36 +775,151 @@ router.post('/saved/wishlist/:id/toggle', studentOnly, async (req, res) => {
   }
 });
 
-// 6. Submit Book Acquisition Request
-router.post('/saved/requests', studentOnly, async (req, res) => {
+// 6. Submit Dual-Type Book Request (1: Add New Book to Catalog, 2: Request Hold/Reservation)
+router.post('/saved/requests', studentOnly, denyParent, async (req, res) => {
   const userId = req.session.user_id;
-  const sCode = req.session.school_code || 'DPS123';
-  const { title, author, reason } = req.body;
-  if (!title) {
-    return res.status(400).json({ success: false, message: 'Book title is required' });
-  }
-  try {
-    await pool.query(
-      `INSERT INTO book_requests (user_id, title, author, reason, status, school_code, created_at)
-       VALUES ($1, $2, $3, $4, 'PENDING', $5, CURRENT_TIMESTAMP)`,
-      [userId, title, author || '', reason || 'Student study request', sCode]
-    ).catch(async () => {
-      // Fallback
-      await pool.query(
-        `INSERT INTO notifications (user_id, message, type, school_code)
-         VALUES ($1, $2, 'book_request', $3)`,
-        [0, `Student requested book: ${title} by ${author || 'Unknown'}`, sCode]
-      );
-    });
+  const sCode = (req.session && req.session.school_code) || '';
+  const {
+    request_type = 'NEW_CATALOG',
+    title,
+    author,
+    isbn,
+    genre,
+    reason,
+    book_id,
+    device_session_id
+  } = req.body;
 
-    res.json({ success: true, message: 'Book request submitted to the librarian!' });
+  const effectiveDeviceSession = device_session_id || req.headers['x-device-session-id'] || null;
+
+  try {
+    // ── TYPE 2: REQUEST RESERVATION FOR EXISTING BOOK ──
+    if (request_type === 'HOLD_RESERVATION' || (book_id && String(book_id).trim() !== '')) {
+      const targetBookId = book_id;
+      if (!targetBookId) {
+        return res.status(400).json({ success: false, message: 'Please select an existing book to place a reservation hold.' });
+      }
+
+      // 1. Fetch book details
+      const bookRes = await pool.query(`SELECT id, title, author, genre FROM books WHERE id = $1`, [targetBookId]);
+      if (!bookRes.rows || bookRes.rows.length === 0) {
+        return res.status(404).json({ success: false, message: 'Selected book could not be found in library catalog.' });
+      }
+      const existingBook = bookRes.rows[0];
+
+      // 2. Check if student already has a pending reservation on this book
+      const existingResv = await pool.query(
+        `SELECT id FROM reservations WHERE user_id = $1 AND book_id = $2 AND LOWER(status) IN ('pending', 'approved', 'active')`,
+        [userId, targetBookId]
+      );
+      if (existingResv.rows && existingResv.rows.length > 0) {
+        return res.json({ success: false, message: `You have already placed a reservation hold on "${existingBook.title}".` });
+      }
+
+      // 3. Insert into reservations queue
+      const newResId = Date.now();
+      try {
+        await pool.query(
+          `INSERT INTO reservations (id, user_id, book_id, school_code, status, device_session_id, notes, created_at)
+           VALUES ($1, $2, $3, $4, 'Pending', $5, $6, CURRENT_TIMESTAMP)`,
+          [newResId, userId, targetBookId, sCode, effectiveDeviceSession, reason || 'Student hold reservation']
+        );
+      } catch (insResvErr) {
+        if (insResvErr.message && (insResvErr.message.includes('device_session_id') || insResvErr.message.includes('notes') || insResvErr.errno === 1054)) {
+          await pool.query(
+            `INSERT INTO reservations (id, user_id, book_id, school_code, status, created_at)
+             VALUES ($1, $2, $3, $4, 'Pending', CURRENT_TIMESTAMP)`,
+            [newResId, userId, targetBookId, sCode]
+          );
+        } else {
+          throw insResvErr;
+        }
+      }
+
+      // 4. Also record in book_requests table for tracking
+      try {
+        await pool.query(
+          `INSERT INTO book_requests (user_id, book_id, title, author, genre, reason, request_type, status, school_code, device_session_id, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'HOLD_RESERVATION', 'PENDING', $7, $8, CURRENT_TIMESTAMP)`,
+          [userId, targetBookId, existingBook.title, existingBook.author || '', existingBook.genre || '', reason || 'Hold request for checked out title', sCode, effectiveDeviceSession]
+        );
+      } catch (reqErr) {
+        if (reqErr.message && (reqErr.message.includes('device_session_id') || reqErr.errno === 1054)) {
+          await pool.query(
+            `INSERT INTO book_requests (user_id, book_id, title, author, genre, reason, request_type, status, school_code, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, 'HOLD_RESERVATION', 'PENDING', $7, CURRENT_TIMESTAMP)`,
+            [userId, targetBookId, existingBook.title, existingBook.author || '', existingBook.genre || '', reason || 'Hold request for checked out title', sCode]
+          ).catch(() => {});
+        }
+      }
+
+      // 5. Notify librarian of pending hold
+      await pool.query(
+        `INSERT INTO notifications (user_id, message, type, school_code, created_at)
+         VALUES (0, $1, 'book_reservation_hold', $2, CURRENT_TIMESTAMP)`,
+        [`Hold requested for "${existingBook.title}" by student #${userId}`, sCode]
+      ).catch(() => {});
+
+      return res.json({
+        success: true,
+        request_type: 'HOLD_RESERVATION',
+        book_id: targetBookId,
+        message: `Reservation hold placed for "${existingBook.title}"! You will receive an immediate notification on this laptop when approved.`
+      });
+    }
+
+    // ── TYPE 1: ADD NEW BOOK TO CATALOG ──
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Book title is required for catalog acquisition.' });
+    }
+
+    const cleanTitle = title.trim();
+    const cleanAuthor = (author || '').trim();
+    const cleanIsbn = (isbn || '').trim();
+    const cleanGenre = (genre || 'General').trim();
+    const cleanReason = (reason || 'Student study recommendation').trim();
+
+    try {
+      await pool.query(
+        `INSERT INTO book_requests (user_id, title, author, isbn, genre, reason, request_type, status, school_code, device_session_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'NEW_CATALOG', 'PENDING', $7, $8, CURRENT_TIMESTAMP)`,
+        [userId, cleanTitle, cleanAuthor, cleanIsbn, cleanGenre, cleanReason, sCode, effectiveDeviceSession]
+      );
+    } catch (catErr) {
+      if (catErr.message && (catErr.message.includes('device_session_id') || catErr.errno === 1054)) {
+        await pool.query(
+          `INSERT INTO book_requests (user_id, title, author, isbn, genre, reason, request_type, status, school_code, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, 'NEW_CATALOG', 'PENDING', $7, CURRENT_TIMESTAMP)`,
+          [userId, cleanTitle, cleanAuthor, cleanIsbn, cleanGenre, cleanReason, sCode]
+        ).catch(async () => {
+          await pool.query(
+            `INSERT INTO notifications (user_id, message, type, school_code)
+             VALUES ($1, $2, 'book_request', $3)`,
+            [0, `New Catalog Request: "${cleanTitle}" by ${cleanAuthor || 'Unknown'} (Genre: ${cleanGenre}, ISBN: ${cleanIsbn || 'N/A'})`, sCode]
+          );
+        });
+      } else {
+        await pool.query(
+          `INSERT INTO notifications (user_id, message, type, school_code)
+           VALUES ($1, $2, 'book_request', $3)`,
+          [0, `New Catalog Request: "${cleanTitle}" by ${cleanAuthor || 'Unknown'} (Genre: ${cleanGenre}, ISBN: ${cleanIsbn || 'N/A'})`, sCode]
+        );
+      }
+    }
+
+    return res.json({
+      success: true,
+      request_type: 'NEW_CATALOG',
+      message: `Acquisition request for "${cleanTitle}" submitted to the librarian! We will review adding it to the library catalog.`
+    });
   } catch (err) {
+    console.error('Book Request Error:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // 7. Submit Quiz Attempt
-router.post('/learn/quiz/:id/attempt', studentOnly, async (req, res) => {
+router.post('/learn/quiz/:id/attempt', studentOnly, denyParent, async (req, res) => {
   const userId = req.session.user_id;
   const quizId = req.params.id;
   const { answers } = req.body;
@@ -607,7 +971,7 @@ router.post('/learn/quiz/:id/attempt', studentOnly, async (req, res) => {
 });
 
 // 8. Submit Assignment
-router.post('/learn/assignment/:id/submit', studentOnly, upload.single('submissionFile'), async (req, res) => {
+router.post('/learn/assignment/:id/submit', studentOnly, denyParent, upload.single('submissionFile'), async (req, res) => {
   const userId = req.session.user_id;
   const assignmentId = req.params.id;
   const submissionText = req.body.submissionText || '';
@@ -634,51 +998,76 @@ router.post('/learn/assignment/:id/submit', studentOnly, upload.single('submissi
   }
 });
 
-// 9. Profile Update
+// 9. Profile Update (Canonical Single Source of Truth)
 router.post('/profile/update', studentOnly, async (req, res) => {
   const userId = req.session.user_id;
-  const { name, phone, email, className, section, avatar_id, profile_picture } = req.body;
   try {
-    if (name || phone || email || className || avatar_id || profile_picture) {
-      await pool.query(
-        `UPDATE users SET 
-          name = COALESCE($1, name), 
-          phone = COALESCE($2, phone), 
-          email = COALESCE($3, email), 
-          class = COALESCE($4, class),
-          avatar_id = COALESCE($5, avatar_id),
-          profile_picture = COALESCE($6, profile_picture)
-         WHERE id = $7`,
-        [name || null, phone || null, email || null, className || null, avatar_id || null, profile_picture || null, userId]
-      );
-      if (avatar_id) req.session.avatar_id = avatar_id;
-      if (profile_picture) req.session.profile_picture = profile_picture;
-      if (name) req.session.name = name;
-    }
-    if (className || section) {
-      await pool.query(
-        `INSERT INTO student_profiles (user_id, student_id, class_name, section, digital_pass_token)
-         VALUES ($1, $2, $3, $4, $5)
-         ON DUPLICATE KEY UPDATE class_name = $3, section = $4`,
-        [userId, `STD-${userId}`, className, section, `LIBPASS-${userId}`]
-      ).catch(async () => {
-        // SQLite fallback
-        await pool.query(
-          `INSERT OR REPLACE INTO student_profiles (user_id, student_id, class_name, section, digital_pass_token)
-           VALUES ($1, $2, $3, $4, $5)`,
-          [userId, `STD-${userId}`, className, section, `LIBPASS-${userId}`]
-        );
-      });
-    }
+    const updates = {
+      name: req.body.name,
+      gender: req.body.gender,
+      phone: req.body.phone,
+      email: req.body.email,
+      address: req.body.address,
+      class: req.body.class || req.body.className,
+      section: req.body.section,
+      roll_no: req.body.roll_no,
+      father_name: req.body.father_name,
+      mother_name: req.body.mother_name,
+      dob: req.body.dob,
+      department: req.body.department,
+      designation: req.body.designation,
+      avatar_id: req.body.avatar_id,
+      profile_picture: req.body.profile_picture
+    };
 
-    res.json({ success: true, message: 'Profile updated successfully!', avatar_id, profile_picture });
+    const updatedProfile = await userService.updateUserProfile(userId, updates, {
+      user_id: userId,
+      school_code: req.session.school_code,
+      role: req.session.role,
+      module: 'student_self'
+    });
+
+    if (updates.avatar_id) req.session.avatar_id = updates.avatar_id;
+    if (updates.profile_picture) req.session.profile_picture = updates.profile_picture;
+    if (updates.name) req.session.name = updates.name;
+
+    res.json({
+      success: true,
+      message: 'Profile updated successfully!',
+      member: updatedProfile,
+      avatar_id: updatedProfile.avatarId,
+      profile_picture: updatedProfile.profilePicture
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
+    res.status(400).json({ success: false, message: err.message });
+  }
+});
+
+// Change Password (Self Service with Current Password Verification)
+router.post('/security/password', studentOnly, async (req, res) => {
+  const userId = req.session.user_id;
+  const { current_password, new_password, confirm_password } = req.body;
+
+  if (!current_password) {
+    return res.status(400).json({ success: false, message: 'Current password is required.' });
+  }
+  if (!new_password || new_password.length < 4) {
+    return res.status(400).json({ success: false, message: 'New password must be at least 4 characters long.' });
+  }
+  if (confirm_password && new_password !== confirm_password) {
+    return res.status(400).json({ success: false, message: 'New password and confirm password do not match.' });
+  }
+
+  try {
+    const result = await userService.changeOwnPassword(userId, current_password, new_password);
+    return res.json(result);
+  } catch (err) {
+    return res.status(400).json({ success: false, message: err.message });
   }
 });
 
 // 10. Student AI Chat Engine (Study Copilot with Grounded School Data & Role Session Memory)
-router.post('/ai/chat', studentOnly, async (req, res) => {
+router.post('/ai/chat', studentOnly, requireEntitlement('ai_assistant'), async (req, res) => {
   const { message } = req.body;
   if (!message || !message.trim()) {
     return res.status(400).json({ success: false, message: 'Query message is required' });
@@ -695,7 +1084,7 @@ router.post('/ai/chat', studentOnly, async (req, res) => {
     const booksRes = await pool.query(`
       SELECT id, title, author, shelf_location, available_copies, total_copies, genre
       FROM books
-      WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL')
         AND (is_banned IS NULL OR (is_banned != 1 AND is_banned != '1'))
       ORDER BY title ASC
       LIMIT 60
@@ -723,6 +1112,60 @@ router.post('/ai/chat', studentOnly, async (req, res) => {
     res.json({
       success: true,
       reply: `I can help explain concepts, summarize chapters, recommend books, explain digital publishing (up to 27MB), and check books in your school library. What would you like to explore today?`
+    });
+  }
+});
+
+// 10b. Student Book Details & AI Copilot for Specific Book
+router.get('/api/book/:id', studentOnly, async (req, res) => {
+  const { id } = req.params;
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const bRes = await pool.query(
+      `SELECT b.*, 
+              (SELECT COUNT(*) FROM reservations r WHERE r.book_id = b.id AND r.user_id = $1 AND r.status = 'Pending') as is_reserved
+       FROM books b 
+       WHERE b.id = $2 AND (LOWER(b.school_code) = LOWER($3) OR b.school_code = 'GLOBAL')`,
+      [req.session.user_id, id, sCode]
+    );
+    if (!bRes.rows || !bRes.rows[0]) {
+      return res.status(404).json({ success: false, message: 'Book not found.' });
+    }
+    return res.json({ success: true, book: bRes.rows[0] });
+  } catch (err) {
+    console.error('Student book fetch error:', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/api/book-ai-chat', studentOnly, async (req, res) => {
+  const book_id = req.body.book_id || req.body.bookId;
+  const question = req.body.question;
+  if (!book_id) {
+    return res.status(400).json({ success: false, message: 'Book ID is required.' });
+  }
+
+  try {
+    const bRes = await pool.query('SELECT * FROM books WHERE id = $1', [book_id]);
+    const book = (bRes.rows && bRes.rows[0]) || {};
+
+    const aiRes = await aiService.askAiAboutBook({
+      bookTitle: book.title,
+      author: book.author,
+      genre: book.genre || book.category,
+      description: book.synopsis || book.summary || book.description,
+      question: question || 'Please give me an overview and key study insights for this book.'
+    });
+
+    return res.json({
+      success: true,
+      answer: aiRes.answer || 'This book is an important title in your library catalog. Speak to your librarian for further reading materials.'
+    });
+  } catch (err) {
+    console.error('Book AI discussion error:', err);
+    return res.json({
+      success: true,
+      answer: 'This book is available in your school library. You can reserve or check out this copy to read all chapters.'
     });
   }
 });
@@ -817,8 +1260,8 @@ router.get('/api/progress-preview/:id', studentOnly, async (req, res) => {
     }
 
     // 6. Metric 3: Current / Record Reading Streak
-    const currentStreak = parseInt(targetUser.reading_streak || 0, 10) || 7;
-    const recordStreak = Math.max(currentStreak, parseInt(targetUser.longest_streak || 0, 10) || currentStreak);
+    const currentStreak = parseInt(targetUser.reading_streak || 0, 10);
+    const recordStreak = Math.max(currentStreak, parseInt(targetUser.longest_streak || 0, 10));
 
     // Strictly 3 metrics returned! NO contact info, NO emails, NO grades, NO private logs.
     return res.json({
@@ -850,9 +1293,9 @@ router.get('/studio/meeting/:id', studentOnly, (req, res) => {
 });
 
 // ── Digital Publishing & Author Studio (Max 27MB per book) ─────────────────
-router.get('/publish', studentOnly, (req, res) => renderStudentPortal(req, res, 'publish'));
+router.get('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), (req, res) => renderStudentPortal(req, res, 'publish'));
 
-router.post('/publish', studentOnly, upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'document', maxCount: 1 }]), async (req, res) => {
+router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'document', maxCount: 1 }]), async (req, res) => {
   const sCode = req.session.school_code || 'GLOBAL';
   const userId = req.session.user_id;
   const { title, category, description, subject, class: cls, tags, draft_id } = req.body;
@@ -932,7 +1375,7 @@ router.post('/publish', studentOnly, upload.fields([{ name: 'cover', maxCount: 1
   }
 });
 
-router.post('/api/publish-finalize/:pubId', studentOnly, async (req, res) => {
+router.post('/api/publish-finalize/:pubId', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), async (req, res) => {
   const { pubId } = req.params;
   try {
     await pool.query("UPDATE digital_content SET status = 'Published' WHERE id = $1 AND student_id = $2", [pubId, req.session.user_id]);
@@ -942,9 +1385,9 @@ router.post('/api/publish-finalize/:pubId', studentOnly, async (req, res) => {
   }
 });
 
-router.get('/my-publications', studentOnly, (req, res) => renderStudentPortal(req, res, 'my-publications'));
+router.get('/my-publications', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), (req, res) => renderStudentPortal(req, res, 'my-publications'));
 
-router.post('/api/publication-delete/:pubId', studentOnly, async (req, res) => {
+router.post('/api/publication-delete/:pubId', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), async (req, res) => {
   const { pubId } = req.params;
   try {
     await pool.query("DELETE FROM digital_content WHERE id = $1 AND student_id = $2", [pubId, req.session.user_id]);
@@ -957,7 +1400,7 @@ router.post('/api/publication-delete/:pubId', studentOnly, async (req, res) => {
 // Dynamic API: Student Physical Books Catalog
 router.get('/api/catalog', studentOnly, async (req, res) => {
   const userId = req.session.user_id;
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = (req.session && req.session.school_code) || '';
   const queryText = (req.query.q || '').trim().toLowerCase();
   const genre = (req.query.genre || 'ALL').trim();
 
@@ -967,9 +1410,10 @@ router.get('/api/catalog', studentOnly, async (req, res) => {
              COALESCE(b.shelf_location, '') as rack_location,
              (SELECT COUNT(*) FROM student_saved_books sb WHERE sb.user_id = $1 AND sb.book_id = b.id) as is_saved,
              (SELECT COUNT(*) FROM student_wishlist sw WHERE sw.user_id = $1 AND sw.book_id = b.id) as in_wishlist,
-             (SELECT COUNT(*) FROM reservations r WHERE r.user_id = $1 AND r.book_id = b.id AND r.status = 'PENDING') as is_reserved
+             (SELECT COUNT(*) FROM reservations r WHERE r.user_id = $1 AND r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as user_reserved,
+             (SELECT COUNT(*) FROM reservations r WHERE r.book_id = b.id AND LOWER(r.status) IN ('pending', 'approved', 'active')) as total_reserved
       FROM books b
-      WHERE (LOWER(b.school_code) = LOWER($2) OR b.school_code = 'GLOBAL' OR b.school_code = 'DPS123' OR b.school_code IS NULL OR b.school_code = '')
+      WHERE (LOWER(b.school_code) = LOWER($2) OR b.school_code = 'GLOBAL')
         AND (b.is_banned IS NULL OR (b.is_banned != 1 AND b.is_banned != '1'))
     `;
     const params = [userId, sCode];
@@ -988,7 +1432,13 @@ router.get('/api/catalog', studentOnly, async (req, res) => {
     sql += ` ORDER BY b.id DESC LIMIT 100`;
 
     const result = await pool.query(sql, params).catch(() => ({ rows: [] }));
-    res.json({ status: 'success', books: result.rows || [] });
+    const formattedBooks = (result.rows || []).map(b => ({
+      ...b,
+      user_reserved: parseInt(b.user_reserved || 0, 10),
+      total_reserved: parseInt(b.total_reserved || 0, 10),
+      is_reserved: (parseInt(b.user_reserved || 0, 10) > 0 || parseInt(b.total_reserved || 0, 10) > 0) ? 1 : 0
+    }));
+    res.json({ status: 'success', books: formattedBooks });
   } catch (err) {
     console.error('Catalog fetch error:', err);
     res.status(500).json({ status: 'error', message: err.message });
@@ -998,7 +1448,7 @@ router.get('/api/catalog', studentOnly, async (req, res) => {
 // Dynamic API: Student Class Assignments
 router.get('/api/assignments', studentOnly, async (req, res) => {
   const userId = req.session.user_id;
-  const sCode = req.session.school_code || 'DPS123';
+  const sCode = (req.session && req.session.school_code) || '';
 
   try {
     const assignRes = await pool.query(
@@ -1014,7 +1464,7 @@ router.get('/api/assignments', studentOnly, async (req, res) => {
               END as sub_status
        FROM assignments a
        LEFT JOIN assignment_submissions asub ON asub.assignment_id = a.id AND asub.user_id = $1
-       WHERE (LOWER(a.school_code) = LOWER($2) OR a.school_code = 'GLOBAL' OR a.school_code = 'DPS123' OR a.school_code IS NULL OR a.school_code = '')
+       WHERE (LOWER(a.school_code) = LOWER($2) OR a.school_code = 'GLOBAL')
        ORDER BY COALESCE(a.due_at, a.due_date) ASC`,
       [userId, sCode]
     ).catch(() => ({ rows: [] }));

@@ -321,12 +321,8 @@ async function fetchStudentProgress(sCode) {
       JOIN users u ON t.user_id = u.id
       JOIN books b ON t.book_id = b.id
       WHERE (
-        LOWER(t.school_code) = LOWER($1) 
+        LOWER(t.school_code) = LOWER($1)
         OR LOWER(u.school_code) = LOWER($1)
-        OR t.school_code = 'GLOBAL' 
-        OR t.school_code IS NULL 
-        OR t.school_code = ''
-        OR LOWER($1) = 'demo01'
       )
       ORDER BY 
         CASE WHEN t.return_date IS NULL OR t.return_date = '' THEN 1 ELSE 2 END,
@@ -346,12 +342,8 @@ async function fetchStudentProgress(sCode) {
       JOIN users u ON dbr.student_id = u.id
       JOIN digital_content dc ON dbr.content_id = dc.id
       WHERE (
-        LOWER(dbr.school_code) = LOWER($1) 
+        LOWER(dbr.school_code) = LOWER($1)
         OR LOWER(u.school_code) = LOWER($1)
-        OR dbr.school_code = 'GLOBAL' 
-        OR dbr.school_code IS NULL 
-        OR dbr.school_code = ''
-        OR LOWER($1) = 'demo01'
       )
       ORDER BY dbr.id DESC LIMIT 100
     `;
@@ -367,13 +359,7 @@ async function fetchStudentProgress(sCode) {
       FROM quiz_attempts qa
       JOIN users u ON (u.id = qa.user_id OR u.id = qa.student_id)
       JOIN quizzes q ON q.id = qa.quiz_id
-      WHERE (
-        LOWER(u.school_code) = LOWER($1) 
-        OR u.school_code = 'GLOBAL' 
-        OR u.school_code IS NULL 
-        OR u.school_code = ''
-        OR LOWER($1) = 'demo01'
-      )
+      WHERE LOWER(u.school_code) = LOWER($1)
       ORDER BY qa.id DESC LIMIT 100
     `;
     const quizRes = await db.query(quizQuery, [sCode]).catch(() => ({ rows: [] }));
@@ -388,13 +374,7 @@ async function fetchStudentProgress(sCode) {
       FROM course_enrollments ce
       LEFT JOIN users u ON ce.user_id = u.id
       JOIN live_courses c ON c.id = ce.course_id
-      WHERE (
-        LOWER(c.school_code) = LOWER($1) 
-        OR c.school_code = 'GLOBAL' 
-        OR c.school_code IS NULL 
-        OR c.school_code = ''
-        OR LOWER($1) = 'demo01'
-      )
+      WHERE LOWER(c.school_code) = LOWER($1)
       ORDER BY ce.id DESC LIMIT 100
     `;
     const coursesRes = await db.query(coursesQuery, [sCode]).catch(() => ({ rows: [] }));
@@ -488,7 +468,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     // 2. Fetch Books Catalog & Copies
     const booksRes = await db.query(`
       SELECT * FROM books 
-      WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      WHERE LOWER(school_code) = LOWER($1)
         AND (is_banned IS NULL OR (is_banned != 1 AND is_banned != '1'))
       ORDER BY id DESC
     `, [sCode]).catch(() => ({ rows: [] }));
@@ -498,7 +478,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       SELECT bc.*, b.title as book_title, b.author as book_author, b.isbn as book_isbn, b.edition as book_edition
       FROM book_copies bc
       JOIN books b ON bc.book_id = b.id
-      WHERE (LOWER(bc.school_code) = LOWER($1) OR LOWER(b.school_code) = LOWER($1) OR bc.school_code = 'GLOBAL' OR b.school_code = 'GLOBAL' OR bc.school_code IS NULL OR bc.school_code = '')
+      WHERE (LOWER(bc.school_code) = LOWER($1) OR LOWER(b.school_code) = LOWER($1))
       ORDER BY bc.book_id ASC, bc.copy_number ASC
     `, [sCode]).catch(() => ({ rows: [] }));
     const bookCopies = copiesRes.rows || [];
@@ -586,7 +566,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
 
     // 5. Fetch Digital Documents & E-Library
     const digRes = await db.query(`
-      SELECT * FROM digital_content WHERE school_code = $1 OR school_code = 'GLOBAL' ORDER BY id DESC LIMIT 50
+      SELECT * FROM digital_content WHERE LOWER(school_code) = LOWER($1) ORDER BY id DESC LIMIT 50
     `, [sCode]).catch(() => ({ rows: [] }));
     const digitalItems = digRes.rows || [];
 
@@ -597,14 +577,14 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
              m.class_name, m.meeting_type as visibility, m.school_code,
              (SELECT COUNT(*) FROM meeting_sessions ms WHERE ms.meeting_id = m.id AND ms.left_at IS NULL) as attendee_count
       FROM meetings m
-      WHERE (LOWER(m.school_code) = LOWER($1) OR m.school_code = 'GLOBAL' OR m.school_code IS NULL OR m.school_code = '')
+      WHERE LOWER(m.school_code) = LOWER($1)
       UNION ALL
       SELECT ss.id, '' as uid, ss.title, ss.description, ss.host_id, ss.host_name, ss.meeting_code, ss.meeting_code as meeting_id,
              ss.jaas_room_name, ss.scheduled_start, ss.scheduled_end, ss.duration_minutes, ss.status,
              ss.class_name, ss.visibility, ss.school_code,
              (SELECT COUNT(*) FROM studio_attendance sa WHERE sa.session_id = ss.id) as attendee_count
       FROM studio_sessions ss
-      WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'GLOBAL' OR ss.school_code IS NULL OR ss.school_code = '')
+      WHERE LOWER(ss.school_code) = LOWER($1)
         AND NOT EXISTS (SELECT 1 FROM meetings m2 WHERE m2.meeting_code = ss.meeting_code OR (m2.jaas_room_name = ss.jaas_room_name AND ss.jaas_room_name IS NOT NULL))
       UNION ALL
       SELECT ls.id + 100000 as id, '' as uid, ls.title, '' as description, ls.host_user_id as host_id, ls.host_name,
@@ -613,12 +593,12 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
              'All Students' as class_name, 'CLASS' as visibility, ls.school_code,
              0 as attendee_count
       FROM live_sessions ls
-      WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
+      WHERE LOWER(ls.school_code) = LOWER($1)
         AND NOT EXISTS (SELECT 1 FROM meetings m3 WHERE m3.meeting_code = ls.meeting_id OR m3.title = ls.title)
         AND NOT EXISTS (SELECT 1 FROM studio_sessions s2 WHERE s2.meeting_code = ls.meeting_id OR s2.title = ls.title)
       ORDER BY scheduled_start DESC LIMIT 40
     `, [sCode]).catch(async () => {
-      return await db.query(`SELECT *, '' as uid FROM studio_sessions ORDER BY id DESC LIMIT 30`).catch(() => ({ rows: [] }));
+      return await db.query(`SELECT *, '' as uid FROM studio_sessions WHERE LOWER(school_code) = LOWER($1) ORDER BY id DESC LIMIT 30`, [sCode]).catch(() => ({ rows: [] }));
     });
     const studioSessions = studioRes.rows || [];
 
@@ -638,7 +618,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
     const auditLogs = logsRes.rows || [];
 
     const notifRes = await db.query(`
-      SELECT * FROM notifications WHERE school_code = $1 OR school_code = 'GLOBAL' ORDER BY id DESC LIMIT 30
+      SELECT * FROM notifications WHERE LOWER(school_code) = LOWER($1) ORDER BY id DESC LIMIT 30
     `, [sCode]).catch(() => ({ rows: [] }));
     const notificationsList = notifRes.rows || [];
 
@@ -661,7 +641,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       SELECT rg.*, u.name as student_name, u.class as student_class
       FROM reading_goals rg
       LEFT JOIN users u ON u.id = rg.user_id
-      WHERE (LOWER(COALESCE(u.school_code, $1)) = LOWER($1) OR $1 = 'DEMO')
+      WHERE LOWER(u.school_code) = LOWER($1)
       ORDER BY rg.id DESC LIMIT 100
     `, [sCode]).catch(() => ({ rows: [] }));
     const readingGoals = readingGoalsRes.rows || [];
@@ -671,7 +651,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
              (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = q.id) as attempt_count,
              (SELECT ROUND(AVG(COALESCE(qa.percentage, qa.score, 0))) FROM quiz_attempts qa WHERE qa.quiz_id = q.id) as avg_score
       FROM quizzes q
-      WHERE (LOWER(COALESCE(q.school_code, 'GLOBAL')) = LOWER($1) OR q.school_code = 'GLOBAL')
+      WHERE LOWER(q.school_code) = LOWER($1)
       ORDER BY q.id DESC LIMIT 50
     `, [sCode]).catch(() => ({ rows: [] }));
     const spQuizzes = spQuizzesRes.rows || [];
@@ -681,7 +661,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       FROM parent_student_relationships psr
       LEFT JOIN users p ON p.id = psr.parent_id
       LEFT JOIN users s ON s.id = psr.student_id
-      WHERE (LOWER(COALESCE(psr.school_code, $1)) = LOWER($1) OR $1 = 'DEMO')
+      WHERE LOWER(psr.school_code) = LOWER($1)
       ORDER BY psr.id DESC LIMIT 100
     `, [sCode]).catch(() => ({ rows: [] }));
     const parentLinks = parentLinksRes.rows || [];
@@ -694,7 +674,7 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
         COALESCE(SUM(total_copies), 0) as total_copies,
         COALESCE(SUM(total_amount), 0) as total_value
       FROM acquisitions
-      WHERE school_code = $1 OR school_code = 'GLOBAL'
+      WHERE LOWER(school_code) = LOWER($1)
     `, [sCode]).catch(() => ({ rows: [{ total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 }] }));
     const acqStats = (acqStatsRes.rows && acqStatsRes.rows[0]) || { total_acquisitions: 0, total_books: 0, total_copies: 0, total_value: 0 };
 
@@ -703,13 +683,13 @@ async function renderLibrarianPortal(req, res, defaultModule = 'dashboard') {
       FROM acquisitions a
       LEFT JOIN vendors v ON a.vendor_id = v.id
       LEFT JOIN users u ON a.created_by = u.id
-      WHERE a.school_code = $1 OR a.school_code = 'GLOBAL'
+      WHERE LOWER(a.school_code) = LOWER($1)
       ORDER BY a.id DESC
     `, [sCode]).catch(() => ({ rows: [] }));
     const acquisitionsList = acqListRes.rows || [];
 
     const acqVendorsRes = await db.query(`
-      SELECT * FROM vendors WHERE school_code = $1 OR school_code = 'GLOBAL' ORDER BY name ASC
+      SELECT * FROM vendors WHERE LOWER(school_code) = LOWER($1) ORDER BY name ASC
     `, [sCode]).catch(() => ({ rows: [] }));
     const acqVendors = acqVendorsRes.rows || [];
 
@@ -1030,14 +1010,14 @@ router.all('/api/circulation/lookup-member', adminOnly, async (req, res) => {
       SELECT u.id, u.name, u.admission_no, u.student_id, u.class, u.section, u.phone, u.role, u.is_banned, u.email, u.avatar_id, u.profile_picture
       FROM users u
       WHERE (u.admission_no = $1 OR u.phone = $1 OR u.student_id = $1 OR CAST(u.id AS TEXT) = $1 OR u.email = $1 OR LOWER(u.name) = LOWER($1))
-      AND (LOWER(u.school_code) = LOWER($2) OR u.school_code = 'GLOBAL' OR u.school_code IS NULL OR u.school_code = '')
+      AND LOWER(u.school_code) = LOWER($2)
       LIMIT 1
     `, [cleanQ, sCode]).catch(async () => {
       return await db.query(`
         SELECT u.id, u.name, u.admission_no, u.student_id, u.class, u.section, u.phone, u.role, u.is_banned, u.email, u.avatar_id, u.profile_picture
         FROM users u
         WHERE (u.admission_no = ? OR u.phone = ? OR u.student_id = ? OR u.id = ? OR u.email = ? OR u.name = ?)
-        AND (LOWER(u.school_code) = LOWER(?) OR u.school_code = 'GLOBAL' OR u.school_code IS NULL OR u.school_code = '')
+        AND LOWER(u.school_code) = LOWER(?)
         LIMIT 1
       `, [cleanQ, cleanQ, cleanQ, cleanQ, cleanQ, cleanQ, sCode]);
     });
@@ -1104,7 +1084,7 @@ router.all('/api/circulation/search-students', adminOnly, async (req, res) => {
       usersQuery = `
         SELECT u.id, u.name, u.admission_no, u.student_id, u.class, u.section, u.phone, u.email, u.role, u.is_banned, u.profile_picture, u.avatar_id
         FROM users u
-        WHERE (LOWER(u.school_code) = LOWER($1) OR u.school_code = 'GLOBAL' OR u.school_code IS NULL OR u.school_code = '')
+        WHERE LOWER(u.school_code) = LOWER($1)
           AND LOWER(COALESCE(u.role, 'student')) NOT IN ('super_admin', 'superadmin', 'admin')
         ORDER BY u.name ASC
         LIMIT 15
@@ -1115,7 +1095,7 @@ router.all('/api/circulation/search-students', adminOnly, async (req, res) => {
       usersQuery = `
         SELECT u.id, u.name, u.admission_no, u.student_id, u.class, u.section, u.phone, u.email, u.role, u.is_banned, u.profile_picture, u.avatar_id
         FROM users u
-        WHERE (LOWER(u.school_code) = LOWER($1) OR u.school_code = 'GLOBAL' OR u.school_code IS NULL OR u.school_code = '')
+        WHERE LOWER(u.school_code) = LOWER($1)
           AND LOWER(COALESCE(u.role, 'student')) NOT IN ('super_admin', 'superadmin', 'admin')
           AND (
             LOWER(u.name) LIKE LOWER($2) OR
@@ -1204,7 +1184,7 @@ router.all('/api/circulation/lookup-book', adminOnly, async (req, res) => {
       FROM book_copies bc
       JOIN books b ON bc.book_id = b.id
       WHERE (bc.barcode = $1 OR b.barcode_id = $1 OR b.isbn = $1 OR CAST(b.id AS TEXT) = $1)
-      AND (LOWER(bc.school_code) = LOWER($2) OR bc.school_code = 'GLOBAL' OR bc.school_code IS NULL OR bc.school_code = '')
+      AND (LOWER(bc.school_code) = LOWER($2) OR LOWER(b.school_code) = LOWER($2))
       LIMIT 1
     `, [cleanB, sCode]);
 
@@ -1234,7 +1214,7 @@ router.all('/api/circulation/lookup-book', adminOnly, async (req, res) => {
     const bookRes = await db.query(`
       SELECT * FROM books
       WHERE (barcode_id = $1 OR isbn = $1 OR CAST(id AS TEXT) = $1)
-      AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+      AND LOWER(school_code) = LOWER($2)
       LIMIT 1
     `, [cleanB, sCode]);
 
@@ -1282,7 +1262,7 @@ router.all('/api/circulation/search-books', adminOnly, async (req, res) => {
         SELECT b.id, b.title, b.author, b.genre, b.category, b.subject, b.class, b.isbn, b.publisher, b.barcode_id,
                b.available_copies, b.total_copies, b.shelf_location, b.rack, b.shelf, b.cover_url, b.price, b.edition, b.publication_year
         FROM books b
-        WHERE (LOWER(b.school_code) = LOWER($1) OR b.school_code = 'GLOBAL' OR b.school_code IS NULL OR b.school_code = '')
+        WHERE LOWER(b.school_code) = LOWER($1)
           AND (b.is_banned IS NULL OR (b.is_banned != 1 AND b.is_banned != '1'))
         ORDER BY b.id DESC
         LIMIT 15
@@ -1295,7 +1275,7 @@ router.all('/api/circulation/search-books', adminOnly, async (req, res) => {
                b.available_copies, b.total_copies, b.shelf_location, b.rack, b.shelf, b.cover_url, b.price, b.edition, b.publication_year
         FROM books b
         LEFT JOIN book_copies bc ON bc.book_id = b.id
-        WHERE (LOWER(b.school_code) = LOWER($1) OR b.school_code = 'GLOBAL' OR b.school_code IS NULL OR b.school_code = '')
+        WHERE LOWER(b.school_code) = LOWER($1)
           AND (b.is_banned IS NULL OR (b.is_banned != 1 AND b.is_banned != '1'))
           AND (
             LOWER(b.title) LIKE LOWER($2) OR
@@ -3923,7 +3903,7 @@ router.post('/api/books/:id/edit', adminOnly, requirePermission('books.edit'), a
           category = $11, genre = $11, summary = $12, synopsis = $12, description = $13,
           price = COALESCE($14, price), cover_url = COALESCE($15, cover_url)
       WHERE id = $16 
-        AND (LOWER(school_code) = LOWER($17) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+        AND LOWER(school_code) = LOWER($17)
     `, [
       title, author || 'Unknown', isbn || null, copies, newAvail, shelf_location || 'A-1',
       publisher || '', edition || '1st Edition', publication_year || '', language || 'English',
@@ -3956,7 +3936,7 @@ router.post('/api/books/:id/add-copy', adminOnly, requirePermission('books.edit'
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const bRes = await db.query(
-      'SELECT * FROM books WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = \'GLOBAL\' OR school_code IS NULL OR school_code = \'\')',
+      'SELECT * FROM books WHERE id = $1 AND LOWER(school_code) = LOWER($2)',
       [id, sCode]
     );
     const book = bRes.rows && bRes.rows[0];
@@ -4043,7 +4023,7 @@ router.get('/api/books/find-by-code', adminOnly, async (req, res) => {
     const bRes = await db.query(
       `SELECT id, title, author, isbn, barcode_id, cover_url, total_copies, available_copies
        FROM books
-       WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+       WHERE LOWER(school_code) = LOWER($1)
          AND (isbn = $2 OR barcode_id = $2 OR id = $3 OR LOWER(title) LIKE $4)
        ORDER BY id DESC LIMIT 1`,
       [sCode, q, numId, `%${q.toLowerCase()}%`]
@@ -4090,7 +4070,7 @@ router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:i
 
   try {
     const bRes = await db.query(
-      'SELECT * FROM books WHERE id = $1 AND (LOWER(school_code) = LOWER($2) OR school_code = \'GLOBAL\' OR school_code IS NULL OR school_code = \'\')',
+      'SELECT * FROM books WHERE id = $1 AND LOWER(school_code) = LOWER($2)',
       [id, sCode]
     );
 
@@ -4130,7 +4110,7 @@ router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:i
 
     // Check if any copies are currently issued
     const activeLoans = await db.query(
-      "SELECT COUNT(*) as count FROM transactions WHERE book_id = $1 AND status = 'ISSUED' AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')",
+      "SELECT COUNT(*) as count FROM transactions WHERE book_id = $1 AND status = 'ISSUED' AND LOWER(school_code) = LOWER($2)",
       [id, sCode]
     ).catch(() => ({ rows: [{ count: 0 }] }));
 

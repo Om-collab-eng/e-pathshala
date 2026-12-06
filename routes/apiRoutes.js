@@ -3,20 +3,45 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const fs = require('fs');
+const path = require('path');
 const multer = require('multer');
 const { query } = require('../db');
 const authMiddleware = require('../middleware/authMiddleware');
 const { registerDeviceToken, unregisterDeviceToken, sendNotificationToUser } = require('../services/notificationService');
 const aiService = require('../services/aiService');
+const { recordDevice, logActivity, getClientIp } = require('../services/auditLogger');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'librika_jwt_secret';
-const upload = multer({ dest: 'static/uploads/' });
+const uploadDir = path.join(__dirname, '..', 'static', 'uploads');
+try { fs.mkdirSync(uploadDir, { recursive: true }); } catch (_) {}
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => {
+      const ext = (path.extname(file.originalname || '') || '.jpg').toLowerCase();
+      const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
+      cb(null, `pfp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}${safeExt}`);
+    }
+  }),
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedMimes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG, PNG, WEBP, and GIF images are permitted.'));
+    }
+  }
+});
+
+const { aiChatRateLimiter } = require('../middleware/securityRateLimiter');
 
 // Helper: get user ID from JWT or session
 const getUserId = (req) => req.userId || (req.session && req.session.user_id);
 
 // ── Public "Libra" AI Engine Endpoints (Accessible to All Users) ───
-router.post('/libra/chat', async (req, res) => {
+router.post('/libra/chat', aiChatRateLimiter, async (req, res) => {
   const { message, history } = req.body;
   if (!message || !String(message).trim()) {
     return res.status(400).json({ status: 'error', message: 'Query message is required' });
@@ -116,12 +141,16 @@ router.post('/v1/auth/login', async (req, res) => {
 
     const user = userResult.rows[0];
 
-    // Check password (bcrypt or plaintext compatibility)
+    // Check password (strictly require bcrypt verification)
     let passwordMatches = false;
-    if (user.password.startsWith('$2a$') || user.password.startsWith('$2b$')) {
-      passwordMatches = await bcrypt.compare(password, user.password);
+    if (user.password && (user.password.startsWith('$2a$') || user.password.startsWith('$2b$'))) {
+      try {
+        passwordMatches = await bcrypt.compare(password, user.password);
+      } catch (cmpErr) {
+        passwordMatches = false;
+      }
     } else {
-      passwordMatches = (user.password === password);
+      passwordMatches = false;
     }
 
     if (!passwordMatches) {
@@ -422,11 +451,6 @@ router.post('/mobile/reserve', authMiddleware, async (req, res) => {
   }
 });
 
-
-module.exports = router;
-
-
-
 // Real-time Notification Polling Endpoint
 // Real-time 1-Second Top-Down Notification Polling Endpoint
 // Real-time Top-Down Notification Polling Endpoint (Admin & Student)
@@ -439,29 +463,49 @@ router.get('/notifications/poll', async (req, res) => {
     const db     = require('../db');
     const sinceId = parseInt(req.query.since_id || '0', 10);
 
-    // Fetch unread count for school / user
+    if (!userId) {
+      return res.json({ status: 'success', unreadCount: 0, newNotifications: [], maxId: 0 });
+    }
+
+    // Fetch unread count strictly for this authenticated user
     const countRes = await db.query(
-      `SELECT COUNT(*) as c FROM notifications WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2 OR user_id = 0 OR user_id IS NULL) AND (is_read = false OR is_read = '0' OR is_read IS NULL)`,
-      [sCode, userId]
+      `SELECT COUNT(*) as c FROM notifications 
+       WHERE user_id = $1 
+         AND (school_code = $2 OR school_code = 'GLOBAL')
+         AND (dismissed IS NULL OR dismissed = 0)
+         AND (is_read = 0 OR is_read = false OR is_read IS NULL)`,
+      [userId, sCode]
     ).catch(() => ({ rows: [{ c: 0 }] }));
     const unreadCount = parseInt(countRes.rows[0].c, 10) || 0;
 
     let newNotifs = [];
     if (sinceId === 0) {
       const initRes = await db.query(
-        `SELECT id, message, type, created_at FROM notifications WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2 OR user_id = 0 OR user_id IS NULL) AND (is_read = false OR is_read = '0' OR is_read IS NULL) ORDER BY id DESC LIMIT 5`,
-        [sCode, userId]
+        `SELECT id, title, message, type, priority, category, action_url, is_read, created_at 
+         FROM notifications 
+         WHERE user_id = $1 
+           AND (school_code = $2 OR school_code = 'GLOBAL')
+           AND (dismissed IS NULL OR dismissed = 0)
+           AND (is_read = 0 OR is_read = false OR is_read IS NULL) 
+         ORDER BY id DESC LIMIT 5`,
+        [userId, sCode]
       ).catch(() => ({ rows: [] }));
       newNotifs = initRes.rows || [];
     } else {
       const newRes = await db.query(
-        `SELECT id, message, type, created_at FROM notifications WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2 OR user_id = 0 OR user_id IS NULL) AND id > $3 ORDER BY id ASC LIMIT 5`,
-        [sCode, userId, sinceId]
+        `SELECT id, title, message, type, priority, category, action_url, is_read, created_at 
+         FROM notifications 
+         WHERE user_id = $1 
+           AND (school_code = $2 OR school_code = 'GLOBAL')
+           AND (dismissed IS NULL OR dismissed = 0)
+           AND id > $3 
+         ORDER BY id ASC LIMIT 5`,
+        [userId, sCode, sinceId]
       ).catch(() => ({ rows: [] }));
       newNotifs = newRes.rows || [];
     }
 
-    const maxRes = await db.query(`SELECT MAX(id) as m FROM notifications`).catch(() => ({ rows: [{ m: 0 }] }));
+    const maxRes = await db.query(`SELECT MAX(id) as m FROM notifications WHERE user_id = $1`, [userId]).catch(() => ({ rows: [{ m: 0 }] }));
     const maxId = parseInt(maxRes.rows[0].m, 10) || 0;
 
     res.json({
@@ -480,9 +524,16 @@ router.post('/notifications/read-all', async (req, res) => {
     const userId = req.session ? (req.session.user_id || req.session.id || 0) : 0;
     const sCode  = req.session ? (req.session.school_code || 'GLOBAL') : 'GLOBAL';
     const db     = require('../db');
+
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Unauthorized' });
+    }
+
+    // STRICT RECIPIENT ISOLATION: Only mark read for this specific user
     await db.query(
-      `UPDATE notifications SET is_read = 1 WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2 OR user_id = 0 OR user_id IS NULL)`,
-      [sCode, userId]
+      `UPDATE notifications SET is_read = 1 
+       WHERE user_id = $1 AND (school_code = $2 OR school_code = 'GLOBAL')`,
+      [userId, sCode]
     );
     res.json({ status: 'success', message: 'All notifications marked as read' });
   } catch (err) {
@@ -524,14 +575,14 @@ router.post('/presence/offline', async (req, res) => {
 
 router.get('/presence/online-users', async (req, res) => {
   try {
-    const sCode = (req.session && req.session.school_code) || req.query.school_code || 'DPS123';
+    const sCode = (req.session && req.session.school_code) || null;
     const db = require('../db');
     // Active within last 3 minutes
     const result = await db.query(
       `SELECT id, name, role, class, last_active_at, is_online,
               CASE WHEN last_active_at >= NOW() - INTERVAL 3 MINUTE THEN 1 ELSE 0 END as is_active_now
        FROM users
-       WHERE school_code = $1 OR school_code = 'GLOBAL'
+       WHERE LOWER(school_code) = LOWER($1)
        ORDER BY last_active_at DESC`,
       [sCode]
     ).catch(async () => {
@@ -571,7 +622,7 @@ router.post('/user/avatar', async (req, res) => {
 });
 
 // Universal User Profile Picture Upload API
-router.post('/user/upload-picture', upload.single('picture'), async (req, res) => {
+router.post('/user/upload-picture', authMiddleware, upload.single('picture'), async (req, res) => {
   const userId = getUserId(req);
   if (!userId) return res.status(401).json({ status: 'error', message: 'Authentication required' });
   if (!req.file) return res.status(400).json({ status: 'error', message: 'No image uploaded' });
@@ -579,11 +630,554 @@ router.post('/user/upload-picture', upload.single('picture'), async (req, res) =
     const db = require('../db');
     const pictureUrl = `/uploads/${req.file.filename}`;
     await db.query('UPDATE users SET profile_picture = $1 WHERE id = $2', [pictureUrl, userId]);
+    await db.query('UPDATE student_profiles SET profile_photo = $1 WHERE user_id = $2', [pictureUrl, String(userId)]).catch(() => {});
     if (req.session) req.session.profile_picture = pictureUrl;
     res.json({ status: 'success', message: 'Profile picture uploaded', profile_picture: pictureUrl });
   } catch (err) {
     res.status(500).json({ status: 'error', message: err.message });
   }
 });
+
+// Canonical User Profile API (Single Source of Truth, Passwords Never Returned, Server-Side Scoped)
+router.get(['/user/:id/profile', '/users/:id/profile'], authMiddleware, async (req, res) => {
+  const targetId = String(req.params.id);
+  const currentUserId = String(getUserId(req) || '');
+  const currentUserRole = String((req.session && req.session.role) || req.userRole || '').toLowerCase();
+  const currentUserSchool = String((req.session && req.session.school_code) || req.userSchool || '').trim();
+
+  try {
+    const userService = require('../services/userService');
+    const profile = await userService.getUserProfile(targetId);
+    if (!profile) return res.status(404).json({ status: 'error', success: false, message: 'User not found' });
+
+    // Authorization check: Self, Super Admin, School Staff within same school, or Verified Parent
+    const isSelf = (targetId === currentUserId);
+    const isSuper = (currentUserRole === 'super_admin' || currentUserRole === 'superadmin');
+    const isSameSchoolStaff = ['admin', 'librarian', 'school_admin', 'teacher'].includes(currentUserRole) && 
+                              (currentUserSchool && profile.school_code && currentUserSchool.toLowerCase() === profile.school_code.toLowerCase());
+
+    let isAuthorizedParent = false;
+    if (currentUserRole === 'parent' && !isSelf) {
+      const parentLink = await query(
+        `SELECT id FROM parent_student_relationships WHERE parent_user_id = $1 AND student_user_id = $2`,
+        [currentUserId, targetId]
+      ).catch(() => ({ rows: [] }));
+      if (parentLink.rows && parentLink.rows.length > 0) {
+        isAuthorizedParent = true;
+      }
+    }
+
+    if (!isSelf && !isSuper && !isSameSchoolStaff && !isAuthorizedParent) {
+      return res.status(403).json({
+        status: 'error',
+        success: false,
+        message: 'Access Denied: You do not have authorization to view this user profile.'
+      });
+    }
+
+    return res.json({ status: 'success', success: true, profile });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// ── DPDP Act 2023 & GDPR Right to Data Portability ("Download My Data") ──
+router.get(['/user/export-data', '/export-my-data'], async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({
+        status: 'error',
+        message: 'Authentication required. Please log in to download your data archive.'
+      });
+    }
+
+    // 1. User Profile
+    const userRes = await query(
+      `SELECT id, name, username, email, phone, role, school_code, class, section, admission_no,
+              status, physical_reader_score, digital_reader_score, overall_reader_score,
+              reading_streak, longest_streak, badges, profile_picture, avatar_id, created_at
+       FROM users WHERE id = $1`,
+      [userId]
+    );
+    if (!userRes.rows || userRes.rows.length === 0) {
+      return res.status(404).json({ status: 'error', message: 'User record not found.' });
+    }
+    const user = userRes.rows[0];
+
+    // 2. Circulation / Loans
+    let loans = [];
+    try {
+      const loansRes = await query(
+        `SELECT l.id, l.barcode, l.issued_at, l.due_at, l.returned_at, l.status, l.renewal_count, l.fine_amount,
+                b.title, b.author, b.isbn, b.publisher
+         FROM loans l
+         LEFT JOIN books b ON l.book_id = b.id
+         WHERE l.member_id = $1
+         ORDER BY l.issued_at DESC`,
+        [userId]
+      );
+      loans = loansRes.rows || [];
+    } catch (e) {}
+
+    // 3. Reading Progress & Verification
+    let readingProgress = [];
+    try {
+      const rpRes = await query(
+        `SELECT * FROM reading_progress WHERE user_id = $1 ORDER BY updated_at DESC`,
+        [userId]
+      );
+      readingProgress = rpRes.rows || [];
+    } catch (e) {}
+
+    // 4. Quiz Attempts & Badges
+    let quizzes = [];
+    try {
+      const qRes = await query(
+        `SELECT id, book_id, score, total_marks, percentage, passed, attempted_at, status
+         FROM quiz_attempts
+         WHERE user_id = $1 OR student_id = $1
+         ORDER BY attempted_at DESC`,
+        [userId]
+      );
+      quizzes = qRes.rows || [];
+    } catch (e) {}
+
+    // 5. Support Tickets
+    let tickets = [];
+    try {
+      const tRes = await query(
+        `SELECT id, user_role, user_name, category, subject, message, priority, status, reply, school_code, created_at, updated_at
+         FROM support_tickets
+         WHERE user_id = $1
+         ORDER BY created_at DESC`,
+        [userId]
+      );
+      tickets = tRes.rows || [];
+    } catch (e) {}
+
+    // 6. Registered Devices & Active Sessions
+    let devices = [];
+    try {
+      const dRes = await query(
+        `SELECT id, device_name, device_type, ip_address, user_agent, last_active, is_current, created_at
+         FROM student_devices
+         WHERE user_id = $1
+         ORDER BY last_active DESC`,
+        [userId]
+      );
+      devices = dRes.rows || [];
+    } catch (e) {}
+
+    // 7. Personal Library Data (if personal role)
+    let personalData = null;
+    if (user.role === 'personal') {
+      try {
+        const pb = await query(`SELECT id, title, author, isbn, publisher, year, status, created_at FROM personal_books WHERE user_id = $1`, [userId]);
+        const pbor = await query(`SELECT * FROM personal_borrowings WHERE user_id = $1`, [userId]);
+        const pf = await query(`SELECT * FROM personal_favorites WHERE user_id = $1`, [userId]);
+        const pw = await query(`SELECT * FROM personal_wishlist WHERE user_id = $1`, [userId]);
+        personalData = {
+          books: pb.rows || [],
+          borrowings: pbor.rows || [],
+          favorites: pf.rows || [],
+          wishlist: pw.rows || []
+        };
+      } catch (e) {}
+    }
+
+    // 8. Parent Linked Children (if parent role)
+    let linkedChildren = [];
+    if (user.role === 'parent') {
+      try {
+        const cRes = await query(
+          `SELECT u.id, u.name, u.admission_no, u.class, u.section, u.school_code
+           FROM parent_student_relationships r
+           JOIN users u ON r.student_id = u.id
+           WHERE r.parent_id = $1`,
+          [userId]
+        );
+        linkedChildren = cRes.rows || [];
+      } catch (e) {}
+    }
+
+    const payload = {
+      compliance_metadata: {
+        platform: 'Librika Education & Library SaaS',
+        platform_url: 'https://librika.in',
+        legal_basis: [
+          'Digital Personal Data Protection (DPDP) Act 2023 (India) - Section 12 (Right to Access & Data Portability)',
+          'General Data Protection Regulation (GDPR) - Article 20 (Right to Data Portability)',
+          'Children Online Privacy Protection Act (COPPA)'
+        ],
+        export_generated_at: new Date().toISOString(),
+        exported_by_user_id: user.id,
+        user_role: user.role,
+        institution_tenant: user.school_code || 'GLOBAL',
+        statutory_grievance_officer: {
+          name: 'Ashish Kumar Gupta',
+          email: 'grievance@librika.in',
+          address: 'Plot No. 12, Tech Boulevard, Sector 62, Noida, Uttar Pradesh 201309, India'
+        }
+      },
+      user_profile: user,
+      library_circulation: loans,
+      reading_progress: readingProgress,
+      assessment_quizzes: quizzes,
+      support_tickets: tickets,
+      session_devices: devices,
+      linked_children: linkedChildren.length > 0 ? linkedChildren : undefined,
+      personal_library: personalData || undefined
+    };
+
+    // Log the data export action for audit compliance
+    if (logActivity) {
+      logActivity(req, {
+        userId: user.id,
+        action: 'DATA_PORTABILITY_EXPORT',
+        module: 'privacy',
+        schoolCode: user.school_code,
+        details: { reason: 'DPDP Section 12 User Export Requested' }
+      }).catch(() => {});
+    }
+
+    const safeName = (user.username || 'patron_' + user.id).replace(/[^a-zA-Z0-9_-]/g, '');
+    const filename = `librika-data-export-${safeName}-${Date.now()}.json`;
+
+    res.setHeader('Content-Type', 'application/json');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    return res.status(200).send(JSON.stringify(payload, null, 2));
+  } catch (err) {
+    console.error('Data export error:', err);
+    return res.status(500).json({ status: 'error', message: 'Failed to generate data export archive: ' + err.message });
+  }
+});
+
+// ── Session & Device Management ("Where You're Logged In") ──
+router.get('/user/active-devices', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+    }
+
+    // Refresh current device entry
+    if (recordDevice) {
+      await recordDevice({ userId, req }).catch(() => {});
+    }
+
+    const devRes = await query(
+      `SELECT id, device_name, device_type, ip_address, session_token, user_agent, last_active, is_current, created_at
+       FROM student_devices
+       WHERE user_id = $1
+       ORDER BY last_active DESC
+       LIMIT 15`,
+      [userId]
+    );
+
+    const clientIp = getClientIp ? getClientIp(req) : '127.0.0.1';
+    const currentToken = req.sessionID || '';
+
+    const devices = (devRes.rows || []).map(d => {
+      const isCurrent = (currentToken && d.session_token === currentToken) || (d.ip_address === clientIp && d.is_current === 1);
+      return {
+        id: d.id,
+        device_name: d.device_name || 'Web Browser',
+        device_type: d.device_type || 'Desktop',
+        ip_address: d.ip_address,
+        last_active: d.last_active,
+        is_current_session: !!isCurrent,
+        created_at: d.created_at
+      };
+    });
+
+    const hasCurrent = devices.some(d => d.is_current_session);
+    if (!hasCurrent && devices.length > 0) {
+      devices[0].is_current_session = true;
+    }
+
+    return res.json({
+      status: 'success',
+      devices: devices,
+      total_active: devices.length
+    });
+  } catch (err) {
+    console.error('Active devices error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/user/revoke-sessions', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+    }
+
+    const currentToken = req.sessionID || '';
+    const clientIp = getClientIp ? getClientIp(req) : '127.0.0.1';
+
+    // Mark other devices as inactive
+    await query(
+      `UPDATE student_devices
+       SET is_current = 0
+       WHERE user_id = $1 AND (session_token != $2 OR session_token IS NULL)`,
+      [userId, currentToken]
+    );
+
+    if (logActivity) {
+      logActivity(req, {
+        userId,
+        action: 'REVOKE_SESSIONS',
+        module: 'security',
+        details: { ip: clientIp, token: currentToken }
+      }).catch(() => {});
+    }
+
+    return res.json({
+      status: 'success',
+      message: 'All other active sessions and devices have been successfully signed out.'
+    });
+  } catch (err) {
+    console.error('Revoke sessions error:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+function parseDeviceFromUserAgent(ua) {
+  if (!ua) return 'Web Browser (Direct Session)';
+  const uaLower = ua.toLowerCase();
+  let browser = 'Web Browser';
+  if (uaLower.includes('edg/')) browser = 'Microsoft Edge';
+  else if (uaLower.includes('chrome/')) browser = 'Google Chrome';
+  else if (uaLower.includes('firefox/')) browser = 'Mozilla Firefox';
+  else if (uaLower.includes('safari/') && !uaLower.includes('chrome/')) browser = 'Apple Safari';
+  else if (uaLower.includes('opera/') || uaLower.includes('opr/')) browser = 'Opera';
+
+  let os = 'Desktop';
+  if (uaLower.includes('macintosh') || uaLower.includes('mac os')) os = 'macOS';
+  else if (uaLower.includes('windows')) os = 'Windows';
+  else if (uaLower.includes('android')) os = 'Android';
+  else if (uaLower.includes('iphone') || uaLower.includes('ipad')) os = 'iOS';
+  else if (uaLower.includes('linux')) os = 'Linux';
+
+  return `${browser} on ${os}`;
+}
+
+// ── User Security & Real Login History Endpoints ──
+router.get('/user/security', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+    }
+
+    const uRes = await query('SELECT id, name, email, phone, role, two_factor_enabled FROM users WHERE id = $1', [userId]);
+    const user = uRes.rows[0];
+    if (!user) {
+      return res.status(404).json({ status: 'error', message: 'User not found.' });
+    }
+
+    const lhRes = await query(
+      `SELECT id, ip_address, user_agent, success, failure_reason, school_code, created_at 
+       FROM login_history 
+       WHERE user_id = $1 OR (email = $2 AND email IS NOT NULL AND email != '') OR (phone = $3 AND phone IS NOT NULL AND phone != '')
+       ORDER BY id DESC LIMIT 20`,
+      [userId, user.email || '', user.phone || '']
+    ).catch(() => ({ rows: [] }));
+
+    const formattedHistory = (lhRes.rows || []).map(r => ({
+      id: r.id,
+      ip_address: (r.ip_address === '::1' || r.ip_address === '127.0.0.1') ? '127.0.0.1 (Local)' : (r.ip_address || '127.0.0.1'),
+      device_name: parseDeviceFromUserAgent(r.user_agent),
+      success: Boolean(r.success === 1 || r.success === '1' || r.success === true),
+      failure_reason: r.failure_reason,
+      school_code: r.school_code || 'GLOBAL',
+      created_at: r.created_at
+    }));
+
+    return res.json({
+      status: 'success',
+      two_factor_enabled: Boolean(user.two_factor_enabled === 1 || user.two_factor_enabled === '1' || user.two_factor_enabled === true),
+      login_history: formattedHistory
+    });
+  } catch (err) {
+    console.error('[API User Security Error]:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/user/2fa/toggle', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+    }
+
+    const uRes = await query('SELECT id, two_factor_enabled, two_factor_secret FROM users WHERE id = $1', [userId]);
+    const user = uRes.rows[0];
+    if (!user) {
+      return res.status(404).json({ status: 'error', message: 'User not found.' });
+    }
+
+    const currentlyEnabled = Boolean(user.two_factor_enabled === 1 || user.two_factor_enabled === '1' || user.two_factor_enabled === true);
+    const nextState = currentlyEnabled ? 0 : 1;
+
+    let secret = user.two_factor_secret;
+    if (nextState === 1 && !secret) {
+      secret = Math.random().toString(36).slice(2, 10).toUpperCase() + '-' + Math.random().toString(36).slice(2, 10).toUpperCase();
+    }
+
+    await query('UPDATE users SET two_factor_enabled = $1, two_factor_secret = $2 WHERE id = $3', [nextState, secret, userId]);
+    
+    if (req.session) {
+      req.session.two_factor_enabled = nextState;
+    }
+
+    if (logActivity) {
+      logActivity(req, {
+        userId,
+        action: nextState === 1 ? 'ENABLE_2FA' : 'DISABLE_2FA',
+        module: 'security',
+        details: { state: nextState === 1 ? 'enabled' : 'disabled' }
+      }).catch(() => {});
+    }
+
+    return res.json({
+      status: 'success',
+      two_factor_enabled: nextState === 1,
+      message: nextState === 1 ? 'Two-Factor Authentication (2FA) is now enabled.' : 'Two-Factor Authentication (2FA) has been disabled.'
+    });
+  } catch (err) {
+    console.error('[API 2FA Toggle Error]:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// User Self-Service Password Change API
+router.post('/user/change-password', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required. Please log in.' });
+    }
+
+    const { current_password, new_password, confirm_password } = req.body;
+    if (!current_password || !new_password) {
+      return res.status(400).json({ status: 'error', message: 'Current password and new password are required.' });
+    }
+
+    if (confirm_password !== undefined && new_password !== confirm_password) {
+      return res.status(400).json({ status: 'error', message: 'New password and confirm password do not match.' });
+    }
+
+    const userService = require('../services/userService');
+    const result = await userService.changeUserPassword(userId, current_password, new_password);
+
+    if (logActivity) {
+      logActivity(req, {
+        userId,
+        action: 'CHANGE_PASSWORD',
+        module: 'security',
+        details: { success: true }
+      }).catch(() => {});
+    }
+
+    return res.json({ status: 'success', message: result.message || 'Password changed successfully!' });
+  } catch (err) {
+    console.error('[API Change Password Error]:', err);
+    return res.status(400).json({ status: 'error', message: err.message || 'Failed to update password.' });
+  }
+});
+
+router.get('/user/login-history', async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) {
+      return res.status(401).json({ status: 'error', message: 'Authentication required.' });
+    }
+
+    const lhRes = await query(
+      `SELECT id, ip_address, user_agent, success, failure_reason, school_code, created_at 
+       FROM login_history 
+       WHERE user_id = $1 
+       ORDER BY id DESC LIMIT 20`,
+      [userId]
+    ).catch(() => ({ rows: [] }));
+
+    return res.json({
+      status: 'success',
+      history: lhRes.rows || []
+    });
+  } catch (err) {
+    console.error('[API Login History Error]:', err);
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// ── Advertisements & E-Library Highlights Delivery API ──
+async function getAdvertisementsHandler(req, res) {
+  try {
+    const section = req.query.section || 'all';
+    const schoolCode = req.session && req.session.school_code ? req.session.school_code : null;
+
+    let queryText = `
+      SELECT * FROM advertisements 
+      WHERE (status = 'active' OR status = 'ACTIVE' OR status IS NULL) 
+        AND (is_active = 1 OR is_active IS NULL)
+    `;
+    const params = [];
+
+    if (section && section !== 'all') {
+      params.push(section);
+      queryText += ` AND (target_section = 'all' OR target_section = $${params.length})`;
+    }
+
+    if (schoolCode && schoolCode !== 'GLOBAL') {
+      params.push(schoolCode);
+      queryText += ` AND (target_type = 'ALL_SCHOOLS' OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = $${params.length})`;
+    }
+
+    queryText += ` ORDER BY display_order ASC, priority DESC, id DESC LIMIT 20`;
+
+    const result = await query(queryText, params);
+    const advertisements = result.rows || [];
+
+    // Increment impressions in background
+    if (advertisements.length > 0) {
+      const ids = advertisements.map(a => a.id).filter(id => typeof id === 'number' && id > 0);
+      if (ids.length > 0) {
+        query(`UPDATE advertisements SET impressions = impressions + 1 WHERE id IN (${ids.join(',')})`).catch(() => {});
+      }
+    }
+
+    res.json({
+      status: 'success',
+      success: true,
+      count: advertisements.length,
+      advertisements
+    });
+  } catch (err) {
+    console.error('Error fetching advertisements:', err);
+    res.status(500).json({ status: 'error', success: false, message: 'Failed to fetch advertisements', advertisements: [] });
+  }
+}
+
+async function postAdvertisementClickHandler(req, res) {
+  try {
+    const adId = parseInt(req.params.id, 10);
+    if (adId) {
+      await query(`UPDATE advertisements SET clicks = clicks + 1 WHERE id = $1`, [adId]);
+    }
+    res.json({ status: 'success', success: true });
+  } catch (err) {
+    res.status(500).json({ status: 'error', success: false });
+  }
+}
+
+router.get('/elibrary/advertisements', getAdvertisementsHandler);
+router.get('/ads', getAdvertisementsHandler);
+router.post('/elibrary/advertisements/:id/click', postAdvertisementClickHandler);
+router.post('/ads/:id/click', postAdvertisementClickHandler);
 
 module.exports = router;

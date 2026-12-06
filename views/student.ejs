@@ -2616,7 +2616,7 @@
                 <div class="std-profile-card">
                   <div class="std-profile-banner"></div>
                   <div class="std-profile-avatar-wrap">
-                    <img src="<%= student.profile_picture || ('/static/avatars/' + (student.avatar_id || 'avatar_01') + '.svg') %>" class="std-profile-avatar" alt="<%= student.name %>" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
+                    <img id="studentProfileAvatar" src="<%= student.profile_picture || ('/static/avatars/' + (student.avatar_id || 'avatar_01') + '.svg') %>" class="std-profile-avatar" alt="<%= student.name %>" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
                   </div>
                   <div style="text-align:center;padding:0 16px;">
                     <h2 class="std-profile-name"><%= student.name %></h2>
@@ -4590,8 +4590,11 @@
               
               <!-- Character Avatar Selector -->
               <div style="margin-bottom:18px;padding:14px;background:var(--surface-sub, #F8FAFC);border-radius:12px;border:1px solid var(--border);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                  <label style="font-size:0.85rem;font-weight:800;color:var(--text-primary);margin:0;">Choose Your Character Avatar</label>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:10px;flex-wrap:wrap;">
+                  <div style="display:flex;align-items:center;gap:10px;">
+                    <img id="studentPhotoPreview" src="<%= student.profile_picture || ('/static/avatars/' + (student.avatar_id || 'avatar_01') + '.svg') %>" alt="Current Photo" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #C7D2FE;background:#fff;" onerror="this.onerror=null;this.src='/static/avatars/avatar_01.svg';">
+                    <label style="font-size:0.85rem;font-weight:800;color:var(--text-primary);margin:0;">Profile Photo &amp; Character Avatar</label>
+                  </div>
                   <label class="btn-secondary" style="font-size:0.75rem;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                     <svg class="erp-icon-sm" style="margin-right:4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Upload Photo
                     <input type="file" id="studentPhotoUpload" accept="image/*" style="display:none" onchange="uploadStudentPhoto(this)">
@@ -6574,10 +6577,14 @@
         const res = await fetch('/api/user/upload-picture', { method: 'POST', body: formData });
         const d = await res.json();
         if (d.status === 'success' && d.profile_picture) {
-          const passImg = document.getElementById('studentPassAvatar');
-          if (passImg) passImg.src = d.profile_picture;
-          const sideImg = document.getElementById('studentSidebarAvatar');
-          if (sideImg) sideImg.src = d.profile_picture;
+          const freshUrl = d.profile_picture + (d.profile_picture.includes('?') ? '&' : '?') + 'v=' + Date.now();
+          ['studentProfileAvatar', 'studentPassAvatar', 'studentSidebarAvatar', 'studentPhotoPreview'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.src = freshUrl;
+          });
+          document.querySelectorAll('.lbr-badge-avatar-img').forEach(img => { img.src = freshUrl; });
+          const banner = document.getElementById('photoOnboardingBanner');
+          if (banner) banner.style.display = 'none';
           alert('Profile picture uploaded successfully!');
         } else {
           alert(d.message || 'Upload failed');
