@@ -157,6 +157,11 @@ async function createUser(data, creatorInfo = {}) {
     academic_year,
     father_name,
     mother_name,
+    parent_name,
+    parent_phone,
+    parent_email,
+    alt_phone,
+    communication_preferences,
     dob,
     // Staff fields
     employee_id,
@@ -263,25 +268,38 @@ async function createUser(data, creatorInfo = {}) {
     cleanRole === 'admin' || cleanRole === 'school_admin' ? 'ADM' : 'USR';
   const passToken = `LBR-${rolePrefix}-${String(targetId).padStart(4, '0')}`;
 
+  const finalFatherName = (father_name || parent_name || '').trim() || null;
+  const finalAltPhone = (alt_phone || parent_phone || '').trim() || null;
+  let finalCommPrefs = communication_preferences ? String(communication_preferences) : null;
+  if (parent_email && parent_email.trim()) {
+    let prefsObj = {};
+    try {
+      if (finalCommPrefs) prefsObj = JSON.parse(finalCommPrefs);
+    } catch (_) { prefsObj = {}; }
+    if (!prefsObj || typeof prefsObj !== 'object') prefsObj = {};
+    prefsObj.parent_email = parent_email.trim();
+    finalCommPrefs = JSON.stringify(prefsObj);
+  }
+
   // Insert canonical record in users with explicit id
   const insertSql = `
     INSERT INTO users (
-      id, name, gender, phone, email, address, school_code, role, username, password,
+      id, name, gender, phone, alt_phone, email, address, school_code, role, username, password,
       admission_no, roll_no, class, section, academic_year, father_name, mother_name, dob,
-      employee_id, department, designation, joining_date,
+      employee_id, department, designation, joining_date, communication_preferences,
       status, is_banned, avatar_id, digital_pass_token, created_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
-      $11, $12, $13, $14, $15, $16, $17, $18,
-      $19, $20, $21, $22,
-      'active', 0, 'avatar_01', $23, CURRENT_TIMESTAMP
+      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+      $12, $13, $14, $15, $16, $17, $18, $19,
+      $20, $21, $22, $23, $24,
+      'active', 0, 'avatar_01', $25, CURRENT_TIMESTAMP
     )
   `;
 
   await db.query(insertSql, [
-    targetId, name.trim(), gender || null, cleanPhone, email ? email.trim() : null, address || null, targetSchool, cleanRole, finalUsername, hashedPassword,
-    finalAdmissionNo || null, roll_no ? roll_no.trim() : null, finalClass || null, section ? section.trim() : null, academic_year || '2026-2027', father_name || null, mother_name || null, dob || null,
-    finalEmployeeId || null, department || null, designation || null, joining_date || null, passToken
+    targetId, name.trim(), gender || null, cleanPhone, finalAltPhone, email ? email.trim() : null, address || null, targetSchool, cleanRole, finalUsername, hashedPassword,
+    finalAdmissionNo || null, roll_no ? roll_no.trim() : null, finalClass || null, section ? section.trim() : null, academic_year || '2026-2027', finalFatherName, mother_name || null, dob || null,
+    finalEmployeeId || null, department || null, designation || null, joining_date || null, finalCommPrefs, passToken
   ]);
 
   const newId = targetId;
@@ -298,7 +316,7 @@ async function createUser(data, creatorInfo = {}) {
     `, [
       String(newId), studentId, finalAdmissionNo || null, roll_no ? roll_no.trim() : null,
       finalClass || null, section ? section.trim() : null, academic_year || '2026-2027',
-      father_name || null, mother_name || null, dob || null, passToken
+      finalFatherName, mother_name || null, dob || null, passToken
     ]).catch(() => {});
   } else if (['teacher', 'librarian', 'staff', 'admin'].includes(cleanRole)) {
     await db.query(`

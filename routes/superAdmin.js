@@ -618,8 +618,10 @@ router.post('/users/create', async (req, res) => {
       section,
       gender,
       dob,
-      father_name: req.body.father_name,
+      father_name: req.body.father_name || req.body.parent_name,
       mother_name: req.body.mother_name,
+      alt_phone: req.body.alt_phone || req.body.parent_phone,
+      parent_email: req.body.parent_email,
       roll_no: req.body.roll_no,
       employee_id: req.body.employee_id || (['teacher', 'librarian', 'staff', 'admin', 'super_admin'].includes(cleanRole) ? (admission_no || ('EMP' + new Date().getFullYear() + Math.floor(1000 + Math.random() * 9000))) : ''),
       department: req.body.department,
@@ -765,6 +767,12 @@ router.get('/users/:id/profile', async (req, res) => {
         last_active_at: user.last_active_at,
         interests: user.interests || '',
         communication_preferences: user.communication_preferences || '',
+        parent_email: (() => {
+          try {
+            const p = user.communication_preferences ? JSON.parse(user.communication_preferences) : {};
+            return (p && p.parent_email) ? p.parent_email : '';
+          } catch (_) { return ''; }
+        })(),
         roles: rolesRes.rows || [],
         effective_permissions: await getUserEffectivePermissions(user.id, user.role).catch(() => []),
         logins: loginsRes.rows || [],
@@ -773,10 +781,11 @@ router.get('/users/:id/profile', async (req, res) => {
       effective_permissions: await getUserEffectivePermissions(user.id, user.role).catch(() => []),
       can_assign_super_admin: isSuperAdmin(req.session.role),
       available_roles: await getAllRoles().then(roles => {
+        const coreRoles = roles.filter(r => !['teacher', 'parent'].includes(String(r.slug || '').toLowerCase()));
         if (!isSuperAdmin(req.session.role)) {
-          return roles.filter(r => r.slug !== 'super_admin' && r.slug !== 'superadmin');
+          return coreRoles.filter(r => r.slug !== 'super_admin' && r.slug !== 'superadmin');
         }
-        return roles;
+        return coreRoles;
       }).catch(() => [])
     });
   } catch (err) {
@@ -792,7 +801,7 @@ router.post('/users/:id/profile', async (req, res) => {
     address, city, state, country, pincode, class: cls, section, stream,
     admission_no, student_id, employee_id, department, designation,
     academic_year, school_code, role, status, interests, communication_preferences,
-    avatar_id, profile_picture, father_name, mother_name, roll_no, joining_date, username
+    avatar_id, profile_picture, father_name, mother_name, parent_name, parent_phone, parent_email, roll_no, joining_date, username
   } = req.body;
 
   if (!name || !name.trim()) {
@@ -857,14 +866,26 @@ router.post('/users/:id/profile', async (req, res) => {
         WHERE id = $38
       `, [
         name.trim(), first_name || null, last_name || null, cleanPhone || null, email ? email.trim() : null,
-        gender || null, dob || null, alt_phone || null, address || null, city || null,
+        gender || null, dob || null, (alt_phone || parent_phone) || null, address || null, city || null,
         state || null, country || 'India', pincode || null, cls || null, section || null,
         stream || null, admission_no || null, student_id || null, employee_id || null,
         department || null, designation || null, academic_year || null, targetSchool,
         cleanRole, status || curUser.status || 'active', interests ? String(interests) : null,
-        communication_preferences ? String(communication_preferences) : null,
+        (() => {
+          let prefsObj = {};
+          try {
+            const rawPrefs = communication_preferences !== undefined ? communication_preferences : curUser.communication_preferences;
+            if (rawPrefs) prefsObj = typeof rawPrefs === 'string' ? JSON.parse(rawPrefs) : rawPrefs;
+          } catch (_) { prefsObj = {}; }
+          if (!prefsObj || typeof prefsObj !== 'object') prefsObj = {};
+          if (parent_email !== undefined) {
+            if (parent_email && String(parent_email).trim()) prefsObj.parent_email = String(parent_email).trim();
+            else delete prefsObj.parent_email;
+          }
+          return Object.keys(prefsObj).length > 0 ? JSON.stringify(prefsObj) : (communication_preferences ? String(communication_preferences) : null);
+        })(),
         avatar_id || curUser.avatar_id || 'avatar_01', profile_picture || curUser.profile_picture || null,
-        father_name || null, mother_name || null, roll_no || null, joining_date || null,
+        (father_name || parent_name) || null, mother_name || null, roll_no || null, joining_date || null,
         username ? username.trim() : null,
         req.session.user_id || null, req.session.name || 'Super Admin', req.session.role || 'super_admin',
         id
@@ -1719,7 +1740,8 @@ router.get('/api/permissions', async (req, res) => {
 // Get all roles (API & standard endpoint)
 router.get(['/api/roles', '/roles'], async (req, res) => {
   try {
-    const roles = await getAllRoles();
+    const allRoles = await getAllRoles();
+    const roles = allRoles.filter(r => !['teacher', 'parent'].includes(String(r.slug || '').toLowerCase()));
     res.json({ success: true, roles });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

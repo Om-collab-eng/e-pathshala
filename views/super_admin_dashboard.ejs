@@ -2493,8 +2493,6 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
             <option value="admin">Admin</option>
             <option value="librarian">Librarian</option>
             <option value="moderator">Moderator</option>
-            <option value="teacher">Teacher</option>
-            <option value="parent">Parent</option>
             <option value="student">Student</option>
             <option value="quiz_manager">Quiz Manager</option>
             <option value="content_manager">Content Manager</option>
@@ -4144,7 +4142,7 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
         <div class="sa-modal-body">
           <div class="sa-form-group"><label>Target</label><input class="sa-input" id="goalTarget" type="number" min="1" value="10"></div>
           <div class="sa-form-row">
-            <div class="sa-form-group"><label>Role</label><select class="sa-select" id="goalRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="parent">Parent</option></select></div>
+            <div class="sa-form-group"><label>Role</label><select class="sa-select" id="goalRole"><option value="student">Student</option></select></div>
             <div class="sa-form-group"><label>Period</label><select class="sa-select" id="goalPeriod"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
           </div>
           <div class="sa-form-group"><label>Description</label><textarea class="sa-textarea" id="goalDescription"></textarea></div>
@@ -4163,7 +4161,7 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
           <input type="hidden" id="egId">
           <div class="sa-form-group"><label>Target</label><input class="sa-input" id="egTarget" type="number" min="1"></div>
           <div class="sa-form-row">
-            <div class="sa-form-group"><label>Role</label><select class="sa-select" id="egRole"><option value="student">Student</option><option value="teacher">Teacher</option><option value="parent">Parent</option></select></div>
+            <div class="sa-form-group"><label>Role</label><select class="sa-select" id="egRole"><option value="student">Student</option></select></div>
             <div class="sa-form-group"><label>Period</label><select class="sa-select" id="egPeriod"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
           </div>
           <div class="sa-form-group"><label>Description</label><textarea class="sa-textarea" id="egDescription"></textarea></div>
@@ -4615,9 +4613,7 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
               <option value="visitor">Website Visitor</option>
               <option value="student">Student</option>
               <option value="librarian">Librarian</option>
-              <option value="teacher">Teacher</option>
               <option value="school_admin">School Admin</option>
-              <option value="parent">Parent</option>
               <option value="personal">Personal User</option>
             </select>
           </div>
@@ -4863,9 +4859,7 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
           <select class="sa-select" id="newTicketRoleSelect">
             <option value="librarian">Librarians</option>
             <option value="school_admin">School Admins</option>
-            <option value="teacher">Teachers</option>
             <option value="student">Students</option>
-            <option value="parent">Parents</option>
             <option value="all">All Platform Users</option>
           </select>
         </div>
@@ -5047,13 +5041,11 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
         <div class="sa-form-group"><label>System Role *</label>
           <select class="sa-select" id="cuRole" onchange="handleCuRoleChange()">
             <option value="student">Student</option>
-            <option value="teacher">Teacher</option>
             <option value="librarian">Librarian</option>
             <option value="admin">School Admin</option>
             <option value="ad_manager">Ad Manager</option>
             <option value="moderator">Moderator</option>
             <option value="super_admin">Super Admin</option>
-            <option value="parent">Parent</option>
             <option value="quiz_manager">Quiz Manager</option>
             <option value="content_manager">Content Manager</option>
             <option value="personal">Personal</option>
@@ -5064,6 +5056,14 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
       <div class="sa-form-row" id="cuStudentAcademicRow">
         <div class="sa-form-group"><label>Class</label><input type="text" class="sa-input" id="cuClass" placeholder="e.g. 10"></div>
         <div class="sa-form-group"><label>Section</label><input type="text" class="sa-input" id="cuSection" placeholder="e.g. A"></div>
+      </div>
+      <div id="cuStudentParentRow" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:0.75rem;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Parent / Guardian Details</div>
+        <div class="sa-form-row">
+          <div class="sa-form-group"><label>Parent / Guardian Name</label><input type="text" class="sa-input" id="cuParentName" placeholder="e.g. Rajesh Sharma"></div>
+          <div class="sa-form-group"><label>Parent Phone</label><input type="text" class="sa-input" id="cuParentPhone" placeholder="10-digit mobile"></div>
+        </div>
+        <div class="sa-form-group" style="margin-bottom:0;"><label>Parent Email</label><input type="email" class="sa-input" id="cuParentEmail" placeholder="parent@example.com"></div>
       </div>
       <div class="sa-form-row" id="cuStaffWorkRow" style="display:none;">
         <div class="sa-form-group"><label>Department</label><input type="text" class="sa-input" id="cuDept" placeholder="e.g. Library Science / Science"></div>
@@ -5127,7 +5127,7 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
         </div>
         <div class="sa-form-row">
           <div class="sa-form-group"><label>Email Address</label><input type="email" class="sa-input" id="upEmail"></div>
-          <div class="sa-form-group"><label>Alternate Phone</label><input type="text" class="sa-input" id="upAltPhone"></div>
+          <div class="sa-form-group"><label>Parent / Alternate Phone</label><input type="text" class="sa-input" id="upAltPhone" placeholder="Parent / Guardian phone"></div>
         </div>
         <div class="sa-form-row">
           <div class="sa-form-group"><label>Gender</label>
@@ -5141,9 +5141,10 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
           <div class="sa-form-group"><label>Date of Birth</label><input type="date" class="sa-input" id="upDob"></div>
         </div>
         <div class="sa-form-row">
-          <div class="sa-form-group"><label>Father's Name</label><input type="text" class="sa-input" id="upFatherName" placeholder="Father's full name"></div>
+          <div class="sa-form-group"><label>Parent / Father's Name</label><input type="text" class="sa-input" id="upFatherName" placeholder="Parent / Guardian full name"></div>
           <div class="sa-form-group"><label>Mother's Name</label><input type="text" class="sa-input" id="upMotherName" placeholder="Mother's full name"></div>
         </div>
+        <div class="sa-form-group"><label>Parent Email</label><input type="email" class="sa-input" id="upParentEmail" placeholder="parent@example.com"></div>
         <div class="sa-form-group"><label>Street Address</label><input type="text" class="sa-input" id="upAddress"></div>
         <div class="sa-form-row">
           <div class="sa-form-group"><label>City</label><input type="text" class="sa-input" id="upCity"></div>
@@ -5222,14 +5223,12 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
           <div class="sa-form-group"><label>Primary Role</label>
             <select class="sa-select" id="upRole" onchange="selectUserRole(this.value)">
               <option value="student">Student</option>
-              <option value="teacher">Teacher</option>
               <option value="librarian">Librarian</option>
               <option value="admin">School Admin</option>
               <% if (session && (session.role === 'super_admin' || session.role === 'superadmin')) { %>
               <option value="super_admin">Super Admin</option>
               <% } %>
               <option value="moderator">Moderator</option>
-              <option value="parent">Parent</option>
               <option value="quiz_manager">Quiz Manager</option>
               <option value="content_manager">Content Manager</option>
               <option value="personal">Personal</option>
@@ -5662,10 +5661,8 @@ input[type=checkbox].sa-check { width: 18px; height: 18px; accent-color: var(--p
       <div class="sa-form-group"><label>Select Target Role</label>
         <select class="sa-select" id="bulkTargetRole">
           <option value="student">Student</option>
-          <option value="teacher">Teacher</option>
           <option value="librarian">Librarian</option>
           <option value="admin">Admin</option>
-          <option value="parent">Parent</option>
           <option value="quiz_manager">Quiz Manager</option>
           <option value="content_manager">Content Manager</option>
           <option value="personal">Personal</option>
@@ -7443,6 +7440,7 @@ async function openUserProfileTab(userId, initialTab = 'basic') {
     document.getElementById('upDob').value = u.dob ? String(u.dob).slice(0, 10) : '';
     document.getElementById('upFatherName').value = u.father_name || '';
     document.getElementById('upMotherName').value = u.mother_name || '';
+    if (document.getElementById('upParentEmail')) document.getElementById('upParentEmail').value = u.parent_email || '';
     document.getElementById('upAddress').value = u.address || '';
     document.getElementById('upCity').value = u.city || '';
     document.getElementById('upState').value = u.state || '';
@@ -7941,6 +7939,7 @@ async function saveUserProfile() {
     designation: (document.getElementById('upDesignation')?.value || '').trim(),
     father_name: (document.getElementById('upFatherName')?.value || '').trim(),
     mother_name: (document.getElementById('upMotherName')?.value || '').trim(),
+    parent_email: (document.getElementById('upParentEmail')?.value || '').trim(),
     username: (document.getElementById('upUsername')?.value || '').trim(),
     interests: (document.getElementById('upInterests')?.value || '').trim(),
     communication_preferences: prefs.join(','),
@@ -8146,22 +8145,26 @@ function masterLoginFromProfile() {
 // ─────────────────────────────────────────────
 function handleCuRoleChange() {
   const role = document.getElementById('cuRole').value;
-  const isStaff = ['teacher', 'librarian', 'staff', 'admin', 'super_admin'].includes(role);
+  const isStaff = ['librarian', 'staff', 'admin', 'super_admin', 'ad_manager', 'moderator', 'quiz_manager', 'content_manager'].includes(role);
+  const isStudent = role === 'student';
   const studentRow = document.getElementById('cuStudentAcademicRow');
+  const parentRow = document.getElementById('cuStudentParentRow');
   const staffRow = document.getElementById('cuStaffWorkRow');
   const admLabel = document.getElementById('cuAdmLabel');
   const admInput = document.getElementById('cuAdmNo');
   
   if (isStaff) {
     if (studentRow) studentRow.style.display = 'none';
+    if (parentRow) parentRow.style.display = 'none';
     if (staffRow) staffRow.style.display = 'flex';
     if (admLabel) admLabel.textContent = 'Employee ID / Staff No.';
     if (admInput) admInput.placeholder = 'e.g. EMP202601 (or leave blank to auto-generate)';
   } else {
-    if (studentRow) studentRow.style.display = 'flex';
+    if (studentRow) studentRow.style.display = isStudent ? 'flex' : 'none';
+    if (parentRow) parentRow.style.display = isStudent ? 'block' : 'none';
     if (staffRow) staffRow.style.display = 'none';
-    if (admLabel) admLabel.textContent = 'Admission / Roll No.';
-    if (admInput) admInput.placeholder = 'e.g. ADM2026001';
+    if (admLabel) admLabel.textContent = isStudent ? 'Admission / Roll No.' : 'ID / Reference No.';
+    if (admInput) admInput.placeholder = isStudent ? 'e.g. ADM2026001' : 'Optional';
   }
 }
 
@@ -8199,7 +8202,10 @@ async function createUser() {
     department: isStaff && document.getElementById('cuDept') ? document.getElementById('cuDept').value.trim() : '',
     designation: isStaff && document.getElementById('cuDesig') ? document.getElementById('cuDesig').value.trim() : '',
     gender: document.getElementById('cuGender').value,
-    dob: document.getElementById('cuDob').value
+    dob: document.getElementById('cuDob').value,
+    father_name: roleVal === 'student' && document.getElementById('cuParentName') ? document.getElementById('cuParentName').value.trim() : '',
+    alt_phone: roleVal === 'student' && document.getElementById('cuParentPhone') ? document.getElementById('cuParentPhone').value.trim() : '',
+    parent_email: roleVal === 'student' && document.getElementById('cuParentEmail') ? document.getElementById('cuParentEmail').value.trim() : ''
   };
 
   const d = await apiPost('/super-admin/users/create', body);
@@ -10196,7 +10202,7 @@ function setNotifScope(scope, btn) {
   btn.classList.add('active');
   const fields={
     school:`<div class="sa-form-group"><label>School Code</label><input type="text" class="sa-input" id="notifSchool" placeholder="e.g. DPS001"></div>`,
-    role:`<div class="sa-form-group"><label>Role</label><select class="sa-select" id="notifRole"><option value="student">Student</option><option value="admin">Admin</option><option value="librarian">Librarian</option><option value="teacher">Teacher</option></select></div>`,
+    role:`<div class="sa-form-group"><label>Role</label><select class="sa-select" id="notifRole"><option value="student">Student</option><option value="admin">Admin</option><option value="librarian">Librarian</option></select></div>`,
     user:`<div class="sa-form-group"><label>User ID</label><input type="number" class="sa-input" id="notifUserId" placeholder="User ID"></div>`,
     all:''
   };
