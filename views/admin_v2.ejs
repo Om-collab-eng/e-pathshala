@@ -2011,18 +2011,21 @@
             <img src="/images/admin_v2/circ-desk.png" alt="Circulation Desk" class="v2-cat-hero-art">
           </div>
 
-          <!-- Shared Live Camera Viewfinder (Stays visible in both Issue & Return modes) -->
-          <div id="ucCameraWrap" style="display:none;margin:0 0 14px 0;background:#0F172A;border-radius:14px;padding:0.85rem;color:#FFFFFF;max-width:100%;box-sizing:border-box;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:0.5rem;">
-              <span id="ucCameraLabel" style="font-size:0.82rem;font-weight:700;">Camera Ready</span>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;background:#10B981;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Match Face Now</button>
-                <button type="button" id="ucCoverCaptureBtn" onclick="ucCaptureBookCover()" style="display:none;background:#4361EE;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Scan Front Cover (AI)</button>
-                <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Close Camera</button>
+          <!-- Simplified One-Tap Camera Modal (Issue & Return) -->
+          <div id="ucCameraWrap" onclick="if(event.target===this) ucStopCamera();" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,0.72);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;">
+            <div style="width:100%;max-width:440px;background:#0F172A;border:1px solid #334155;border-radius:18px;padding:16px;color:#FFFFFF;box-shadow:0 24px 48px rgba(0,0,0,0.45);box-sizing:border-box;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
+                <span id="ucCameraLabel" style="font-size:0.9rem;font-weight:800;color:#F8FAFC;">Opening Camera...</span>
+                <button type="button" onclick="ucStopCamera()" aria-label="Close Camera" style="width:30px;height:30px;border-radius:50%;background:#1E293B;color:#E2E8F0;border:1px solid #334155;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
+              </div>
+              <video id="ucVideo" autoplay playsinline muted style="width:100%;aspect-ratio:4/3;max-height:280px;border-radius:12px;object-fit:cover;background:#020617;display:block;"></video>
+              <canvas id="ucCanvas" style="display:none;"></canvas>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;flex:1;background:#10B981;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:0.86rem;font-weight:800;cursor:pointer;">Match Face Now</button>
+                <button type="button" id="ucCoverCaptureBtn" onclick="ucCaptureBookCover()" style="display:none;flex:1;background:#4F46E5;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:0.86rem;font-weight:800;cursor:pointer;">Scan Front Cover</button>
+                <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:0.84rem;font-weight:700;cursor:pointer;">Cancel</button>
               </div>
             </div>
-            <video id="ucVideo" autoplay playsinline muted style="width:100%;max-height:240px;border-radius:8px;object-fit:cover;background:#020617;display:block;"></video>
-            <canvas id="ucCanvas" style="display:none;"></canvas>
           </div>
 
           <div class="lp-tabs-bar v2-cat-tabs">
@@ -14080,15 +14083,18 @@
       const faceBtn = document.getElementById('ucFaceCaptureBtn');
       const coverBtn = document.getElementById('ucCoverCaptureBtn');
       if (!wrap || !video) return;
-      wrap.style.display = 'block';
-      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      faceBtn.style.display = kind === 'face' ? 'inline-block' : 'none';
-      if (coverBtn) coverBtn.style.display = kind === 'book' ? 'inline-block' : 'none';
+      wrap.style.display = 'flex';
+      faceBtn.style.display = kind === 'face' ? 'block' : 'none';
+      if (coverBtn) coverBtn.style.display = kind === 'book' ? 'block' : 'none';
       lbl.textContent = kind === 'face'
-        ? 'Align student face & click Match Face Now'
-        : (kind === 'qr' ? 'Point camera at Student QR ID Card...' : 'Point camera at Book Front Cover or Barcode...');
+        ? 'Look at the camera & tap Match Face Now'
+        : (kind === 'qr' ? 'Point at Student QR Card (auto-scans)' : 'Point at Book Cover or Barcode');
       try {
-        _ucStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: kind === 'face' ? 'user' : 'environment' } });
+        try {
+          _ucStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: kind === 'face' ? 'user' : 'environment' } }, audio: false });
+        } catch (_) {
+          _ucStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
         video.srcObject = _ucStream;
         await video.play().catch(() => {});
         if (kind !== 'face' && 'BarcodeDetector' in window) {
@@ -14107,7 +14113,7 @@
           }, 250);
         }
       } catch (err) {
-        lbl.textContent = 'Camera unavailable (' + err.message + '). Use search input below.';
+        lbl.textContent = 'Camera unavailable (' + err.message + '). Use search box instead.';
       }
     }
 
