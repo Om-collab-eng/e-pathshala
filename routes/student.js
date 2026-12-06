@@ -1335,6 +1335,10 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
       const docName = `d_${userId}_${Date.now()}${ext}`;
       const docPath = path.join(DIGITAL_CONTENT_DIR, docName);
       fs.renameSync(docFile.path, docPath);
+      if (ext.toLowerCase() === '.pdf') {
+        const { compressEbookPdf } = require('../services/compressPdf');
+        await compressEbookPdf(docPath, docPath).catch(() => {});
+      }
       fileUrl = '/digital_content/' + docName;
 
       if (!coverUrl && ext.toLowerCase() === '.pdf') {

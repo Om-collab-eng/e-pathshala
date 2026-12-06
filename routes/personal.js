@@ -1338,6 +1338,10 @@ router.post('/elibrary/publish', upload.fields([{ name: 'cover', maxCount: 1 }, 
       const docName = `d_pers_${Date.now()}_${path.basename(docFile.filename)}${ext}`;
       const docPath = path.join(DIGITAL_CONTENT_DIR, docName);
       fs.moveSync(docFile.path, docPath, { overwrite: true });
+      if (ext.toLowerCase() === '.pdf') {
+        const { compressEbookPdf } = require('../services/compressPdf');
+        await compressEbookPdf(docPath, docPath).catch(() => {});
+      }
       fileUrl = `/static/digital_content/${docName}`;
 
       if (!coverUrl && docFile.originalname.toLowerCase().endsWith('.pdf')) {

@@ -1,4 +1,6 @@
 <%- layout("base") %>
+<script src="/static/js/browser-image-compression.js"></script>
+<script src="/static/js/compressImage.js"></script>
 
 <style>
 /* ═══════════════════════════════════════════════════════════════════
@@ -7708,8 +7710,13 @@ async function uploadUserProfilePicture(input) {
   const userId = document.getElementById('upId').value;
   if (!userId) return;
 
+  let fileToUpload = input.files[0];
+  if (typeof window.compressLibraryImage === 'function') {
+    showToast('Optimizing photo...', 'info');
+    fileToUpload = await window.compressLibraryImage(fileToUpload, 'pfp');
+  }
   const formData = new FormData();
-  formData.append('picture', input.files[0]);
+  formData.append('picture', fileToUpload);
 
   try {
     const res = await fetch(`/super-admin/users/${userId}/upload-picture`, {

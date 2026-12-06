@@ -2284,6 +2284,8 @@
       color: #FFFFFF;
     }
   </style>
+  <script src="/static/js/browser-image-compression.js"></script>
+  <script src="/static/js/compressImage.js"></script>
 </head>
 <body>
 <%- include('partials/demo_banner') %>
@@ -6580,9 +6582,18 @@
 
     async function uploadStudentPhoto(input) {
       if (!input.files || !input.files[0]) return;
-      const formData = new FormData();
-      formData.append('picture', input.files[0]);
+      const lbl = input.closest('label');
+      const origHtml = lbl ? lbl.innerHTML : '';
+      if (lbl) lbl.style.opacity = '0.7';
+      const statusNode = document.getElementById('studentPhotoPreview');
+      if (statusNode) statusNode.title = 'Optimizing photo...';
       try {
+        let fileToUpload = input.files[0];
+        if (typeof window.compressLibraryImage === 'function') {
+          fileToUpload = await window.compressLibraryImage(fileToUpload, 'pfp');
+        }
+        const formData = new FormData();
+        formData.append('picture', fileToUpload);
         const res = await fetch('/api/user/upload-picture', { method: 'POST', body: formData });
         const d = await res.json();
         if (d.status === 'success' && d.profile_picture) {
@@ -6600,6 +6611,8 @@
         }
       } catch (e) {
         alert('Upload failed: ' + e.message);
+      } finally {
+        if (lbl) { lbl.style.opacity = '1'; }
       }
     }
 
