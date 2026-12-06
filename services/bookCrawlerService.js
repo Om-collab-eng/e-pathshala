@@ -22,34 +22,64 @@ function cleanIsbn(str) {
 }
 
 /**
- * Fast web search via DuckDuckGo HTML endpoint with strict timeout
+ * Fast web search via DuckDuckGo HTML endpoint with Bookswagon + Bing fallback on bot challenge
  */
 async function fastWebSearch(queryStr, timeoutMs = 3500) {
+  const headers = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+    'Accept-Language': 'en-US,en;q=0.9'
+  };
+  const cleanHtml = (html) => String(html || '')
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // 1. Try DuckDuckGo HTML
   try {
     const encoded = encodeURIComponent(queryStr);
     const url = `https://html.duckduckgo.com/html/?q=${encoded}`;
-    const resp = await axios.get(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-      },
-      httpsAgent,
-      timeout: timeoutMs
-    });
+    const resp = await axios.get(url, { headers, httpsAgent, timeout: timeoutMs });
+    const textOnly = cleanHtml(resp.data);
+    const isChallenge = /bots use duckduckgo|complete the following challenge|anomaly|captcha|select all squares/i.test(textOnly);
+    if (textOnly.length > 150 && !isChallenge) {
+      return textOnly;
+    }
+  } catch (_) {}
 
-    const html = resp.data || '';
-    // Strip tags to get clean snippet text
-    const textOnly = html
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, ' ')
-      .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ');
+  // 2. Try Bookswagon for ISBN or book queries (works cleanly from datacenter IPs)
+  try {
+    const isbnMatch = String(queryStr || '').replace(/[-\s]/g, '').match(/\b(97[89]\d{10}|\d{9}[\dXx])\b/);
+    const bwQuery = isbnMatch ? isbnMatch[1] : String(queryStr || '').replace(/\bbook\b/gi, '').trim();
+    if (bwQuery) {
+      const bwUrl = `https://www.bookswagon.com/search-books/${encodeURIComponent(bwQuery)}`;
+      const resp = await axios.get(bwUrl, { headers, httpsAgent, timeout: timeoutMs });
+      const raw = String(resp.data || '');
+      const marker = 'initialBooks';
+      const idx = raw.indexOf(marker);
+      if (idx !== -1) {
+        const snippet = raw.slice(idx, idx + 2500).replace(/\\"/g, '"');
+        if (snippet.includes('product_Title')) {
+          return `Bookswagon Search Result: ${snippet}`;
+        }
+      }
+    }
+  } catch (_) {}
 
-    return textOnly;
-  } catch (err) {
-    // Graceful fallback on network or rate limit
-    return '';
-  }
+  // 3. Fallback to Bing HTML organic snippets
+  try {
+    const encoded = encodeURIComponent(queryStr);
+    const bingUrl = `https://www.bing.com/search?q=${encoded}`;
+    const resp = await axios.get(bingUrl, { headers, httpsAgent, timeout: timeoutMs });
+    const raw = String(resp.data || '');
+    const algoMatches = raw.match(/<li class="b_algo"[\s\S]*?<\/li>/gi) || [];
+    const snippets = cleanHtml(algoMatches.join(' '));
+    if (snippets.length > 80) return snippets;
+  } catch (_) {}
+
+  return '';
 }
 
 /**
@@ -251,8 +281,18 @@ async function enrichAndCrawlBook(aiBook = {}, options = {}) {
             if (!book.cover_url && vol.imageLinks) {
               const thumb = vol.imageLinks.thumbnail || vol.imageLinks.smallThumbnail;
               if (thumb) {
-                book.cover_url = thumb.replace(/^http:\/\//i, 'https://');
-                fieldsEnriched.push('cover_url');
+                const secureThumb = thumb.replace(/^http:\/\//i, 'https://');
+                let isPlaceholder = false;
+                try {
+                  const headRes = await axios.get(secureThumb, { timeout: 1800, responseType: 'arraybuffer', httpsAgent });
+                  if (headRes.data && headRes.data.length < 1500) {
+                    isPlaceholder = true;
+                  }
+                } catch (e) {}
+                if (!isPlaceholder) {
+                  book.cover_url = secureThumb;
+                  fieldsEnriched.push('cover_url');
+                }
               }
             }
             if (!book.isbn && vol.industryIdentifiers) {

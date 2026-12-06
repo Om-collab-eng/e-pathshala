@@ -138,6 +138,104 @@ async function fetchBookMetadata(searchQuery) {
     }
   }
 
+  // 2.5. Bookswagon Direct ISBN Lookup (fast, works cleanly from production server IPs for Indian & international ISBNs)
+  if (!result && isLikelyIsbn) {
+    try {
+      const bwHtml = await new Promise((resolve) => {
+        const req = https.get(`https://www.bookswagon.com/search-books/${encodeURIComponent(isbn)}`, {
+          timeout: 5500,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'en-US,en;q=0.9'
+          }
+        }, (res) => {
+          if (res.statusCode !== 200) { res.resume(); return resolve(''); }
+          let data = '';
+          res.on('data', (c) => { data += c; });
+          res.on('end', () => resolve(data));
+        });
+        req.on('error', () => resolve(''));
+        req.on('timeout', () => { req.destroy(); resolve(''); });
+      });
+
+      const idx = bwHtml.indexOf('initialBooks');
+      if (idx !== -1) {
+        // Extract JSON array following initialBooks": or initialBooks\":
+        const slice = bwHtml.slice(idx);
+        const arrMatch = slice.match(/initialBooks\\?":\s*(\[\{[\s\S]*?\}\])/);
+        if (arrMatch) {
+          let jsonText = arrMatch[1];
+          if (jsonText.includes('\\"')) {
+            jsonText = jsonText.replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+          }
+          const items = JSON.parse(jsonText);
+          const item = Array.isArray(items) && items.find(b => b && b.product_Title);
+          if (item) {
+            const matchedIsbn = cleanIsbn(item.iSBN13 || isbn) || isbn;
+            let publisher = '';
+            let description = '';
+            let coverUrl = item.image_Location && /^https?:\/\//i.test(item.image_Location) ? item.image_Location : '';
+            let pubYear = '';
+            let pageCount = 0;
+
+            // Optional detail page enrichment for publisher, description, cover
+            if (item.product_TitleURl && matchedIsbn) {
+              try {
+                const detailHtml = await new Promise((resolve) => {
+                  const req = https.get(`https://www.bookswagon.com/book/${item.product_TitleURl}/${matchedIsbn}`, {
+                    timeout: 4500,
+                    headers: {
+                      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+                    }
+                  }, (res) => {
+                    if (res.statusCode !== 200) { res.resume(); return resolve(''); }
+                    let d = '';
+                    res.on('data', (c) => { d += c; });
+                    res.on('end', () => resolve(d));
+                  });
+                  req.on('error', () => resolve(''));
+                  req.on('timeout', () => { req.destroy(); resolve(''); });
+                });
+                if (detailHtml) {
+                  const unesc = detailHtml.replace(/\\"/g, '"');
+                  const pubM = unesc.match(/"publisher(?:Name)?":\s*"([^"]+)"/i) || unesc.match(/Publisher\s*:\s*<\/[^>]+>\s*<[^>]+>\s*([^<]+)/i);
+                  if (pubM && pubM[1]) publisher = pubM[1].trim();
+                  const descM = unesc.match(/"aboutBook":\s*"([^"]{15,800})"/i) || unesc.match(/<meta\s+name="description"\s+content="([^"]+)"/i);
+                  if (descM && descM[1]) description = descM[1].trim();
+                  const imgM = unesc.match(/https:\/\/(?:www\.|d2g9wbak88g7ch\.cloudfront\.net\/)[^"'\s>]+?\.(?:jpg|jpeg|png|webp)/i);
+                  if (!coverUrl && imgM) coverUrl = imgM[0];
+                  const yrM = unesc.match(/"publishingDate":\s*"([^"]+)"/i);
+                  if (yrM && yrM[1]) {
+                    const y = yrM[1].match(/\b(19|20)\d{2}\b/);
+                    if (y) pubYear = y[0];
+                  }
+                  const pgM = unesc.match(/"numberOfPages":\s*"?(\d{1,5})"?/i);
+                  if (pgM && pgM[1]) pageCount = parseInt(pgM[1], 10) || 0;
+                }
+              } catch (_) {}
+            }
+
+            result = {
+              title: String(item.product_Title).trim(),
+              author: String(item.authorName1 || '').trim(),
+              publisher,
+              published_year: pubYear,
+              description,
+              category: 'General',
+              isbn: matchedIsbn,
+              cover_url: coverUrl,
+              page_count: pageCount,
+              source: 'Bookswagon'
+            };
+          }
+        }
+      }
+    } catch (bwErr) {
+      console.warn('[METADATA] Bookswagon fallback error:', bwErr.message);
+    }
+  }
+
   // 3. Playwright Book Discovery Engine (`book_finder.py`) Fallback for unindexed/regional ISBNs
   if (!result && isLikelyIsbn) {
     try {
