@@ -138,7 +138,40 @@ async function fetchBookMetadata(searchQuery) {
     }
   }
 
-  // 3. Web Search + AI Extraction Fallback if Google Books & OpenLibrary returned nothing
+  // 3. Public ISBN Directory (isbnsearch.org) + Web Search Fallback
+  if (!result && isLikelyIsbn) {
+    try {
+      const isbnResp = await axios.get(`https://isbnsearch.org/isbn/${isbn}`, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; LibrikaLMS/2.0)' },
+        httpsAgent,
+        timeout: 4500
+      });
+      const html = String(isbnResp.data || '');
+      const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (h1Match && h1Match[1]) {
+        let rawTitle = h1Match[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        rawTitle = rawTitle.replace(/^ISBN\s*\d+\s*-\s*/i, '').trim();
+        if (rawTitle && !/not found|captcha|error|one moment|just a moment|checking your browser/i.test(rawTitle)) {
+          const authM = html.match(/Author(?:s)?:<\/strong>\s*([^<]+)/i);
+          const pubM = html.match(/Publisher:<\/strong>\s*([^<]+)/i);
+          result = {
+            title: rawTitle,
+            author: authM ? authM[1].trim() : '',
+            publisher: pubM ? pubM[1].trim() : '',
+            published_year: '',
+            description: '',
+            category: 'General',
+            isbn: isbn,
+            cover_url: '',
+            page_count: 0,
+            source: 'ISBNsearch'
+          };
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 4. Web Search + AI Extraction Fallback if still not found
   if (!result && isLikelyIsbn) {
     try {
       const { fastWebSearch } = require('./bookCrawlerService');
