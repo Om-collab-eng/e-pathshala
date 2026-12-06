@@ -3794,22 +3794,34 @@ router.post('/student/add', schoolAdminOnly, requirePermission('users.create'), 
       if (stdSecMatch) finalSection = stdSecMatch[1].toUpperCase();
     }
 
+    // Check duplicate phone or email cleanly before insert
+    const dupPhone = await db.query('SELECT id FROM users WHERE phone = $1', [phone]).catch(() => ({ rows: [] }));
+    if (dupPhone.rows && dupPhone.rows.length > 0) {
+      req.flash('error', `Phone number ${phone} is already registered.`);
+      return res.redirect('/admin/members');
+    }
+
     // 5. Ensure explicit new ID is assigned for SQLite & MySQL consistency
-    const maxRes = await db.query(
-      "SELECT MAX(CAST(id AS INTEGER)) as max_id FROM users WHERE id IS NOT NULL AND id != '' AND CAST(id AS INTEGER) < 100000"
-    ).catch(() => ({ rows: [{ max_id: 80 }] }));
-    const newAssignedId = String(((maxRes.rows && maxRes.rows[0]?.max_id) || 80) + 1);
+    const allIdsRes = await db.query('SELECT id FROM users').catch(() => ({ rows: [] }));
+    let maxNum = 100;
+    for (const row of (allIdsRes.rows || [])) {
+      const n = parseInt(row.id, 10);
+      if (!isNaN(n) && n < 9000 && n > maxNum) maxNum = n;
+    }
+    const newAssignedId = String(maxNum + 1);
+    const passToken = `LBR-${targetRole === 'librarian' ? 'LIB' : (targetRole === 'admin' || targetRole === 'school_admin' ? 'ADM' : 'STD')}-${String(newAssignedId).padStart(4, '0')}`;
 
     await db.query(`
       INSERT INTO users (
         id, name, admission_no, student_id, phone, class, section, role, 
-        password, plain_pass, school_code, email, username, is_banned, interests, created_at
+        password, plain_pass, school_code, email, username, is_banned, interests, digital_pass_token, created_at
       )
-      VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8, $9, $10, $11, $3, 0, $12, CURRENT_TIMESTAMP)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 0, $14, $15, CURRENT_TIMESTAMP)
     `, [
       newAssignedId,
       name, 
-      finalAdmissionNo, 
+      finalAdmissionNo,
+      finalAdmissionNo,
       phone, 
       finalClass, 
       finalSection,
@@ -3817,8 +3829,10 @@ router.post('/student/add', schoolAdminOnly, requirePermission('users.create'), 
       hashedPass, 
       rawPass, 
       sCode, 
-      targetEmail, 
-      JSON.stringify(interestsObj)
+      targetEmail,
+      finalAdmissionNo,
+      JSON.stringify(interestsObj),
+      passToken
     ]);
 
     const newUserId = newAssignedId;
@@ -3962,6 +3976,60 @@ router.post('/api/books/:id/add-copy', adminOnly, requirePermission('books.edit'
     return res.json({ success: true, total_copies: newTotal, available_copies: newAvail, copy_barcode: copyBarcode });
   } catch (err) {
     return res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// AI Front Cover Book Scanner Identification (reads cover image -> checks catalog)
+router.post('/api/books/ai-cover-identify', adminOnly, async (req, res) => {
+  const { imageBase64 } = req.body || {};
+  const sCode = req.session.school_code || 'DEMO01';
+  if (!imageBase64) return res.status(400).json({ status: 'error', message: 'Front cover image is required.' });
+  try {
+    let detectedTitle = '';
+    let detectedAuthor = '';
+    let detectedIsbn = '';
+    try {
+      const aiRes = await aiService.analyzeBookCoverImage ? await aiService.analyzeBookCoverImage(imageBase64) : null;
+      if (aiRes) {
+        detectedTitle = aiRes.title || '';
+        detectedAuthor = aiRes.author || '';
+        detectedIsbn = aiRes.isbn || '';
+      }
+    } catch (aiErr) {}
+
+    if (!detectedTitle && !detectedIsbn) {
+      const prompt = 'Extract ONLY JSON {"title":"...","author":"...","isbn":"..."} from this book cover description if known, otherwise return empty strings.';
+      const raw = await aiService.callAI(prompt, { imageBase64, temperature: 0.1 }).catch(() => '');
+      const m = String(raw || '').match(/\{[\s\S]*\}/);
+      if (m) {
+        try {
+          const parsed = JSON.parse(m[0]);
+          detectedTitle = parsed.title || '';
+          detectedAuthor = parsed.author || '';
+          detectedIsbn = parsed.isbn || '';
+        } catch (e) {}
+      }
+    }
+
+    let duplicateBook = null;
+    if (detectedIsbn || detectedTitle) {
+      const dupCheck = await bookMetadataService.checkDuplicateAndAcquisitions(
+        detectedIsbn, detectedTitle, detectedAuthor, sCode
+      ).catch(() => ({ duplicateBook: null }));
+      duplicateBook = dupCheck.duplicateBook || null;
+    }
+
+    return res.json({
+      status: 'success',
+      duplicateBook,
+      metadata: {
+        title: detectedTitle,
+        author: detectedAuthor,
+        isbn: detectedIsbn
+      }
+    });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: 'Cover scan failed: ' + err.message });
   }
 });
 

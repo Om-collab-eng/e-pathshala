@@ -2011,6 +2011,20 @@
             <img src="/images/admin_v2/circ-desk.png" alt="Circulation Desk" class="v2-cat-hero-art">
           </div>
 
+          <!-- Shared Live Camera Viewfinder (Stays visible in both Issue & Return modes) -->
+          <div id="ucCameraWrap" style="display:none;margin:0 0 14px 0;background:#0F172A;border-radius:14px;padding:0.85rem;color:#FFFFFF;max-width:100%;box-sizing:border-box;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:0.5rem;">
+              <span id="ucCameraLabel" style="font-size:0.82rem;font-weight:700;">Camera Ready</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;background:#10B981;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Match Face Now</button>
+                <button type="button" id="ucCoverCaptureBtn" onclick="ucCaptureBookCover()" style="display:none;background:#4361EE;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Scan Front Cover (AI)</button>
+                <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:5px 11px;font-size:0.76rem;font-weight:700;cursor:pointer;">Close Camera</button>
+              </div>
+            </div>
+            <video id="ucVideo" autoplay playsinline muted style="width:100%;max-height:240px;border-radius:8px;object-fit:cover;background:#020617;display:block;"></video>
+            <canvas id="ucCanvas" style="display:none;"></canvas>
+          </div>
+
           <div class="lp-tabs-bar v2-cat-tabs">
             <button class="lp-tab-btn active" id="circ-tab-btn-issue" onclick="switchCirculationTab('issue', this)">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -2029,18 +2043,6 @@
 
           <!-- Circulation Tab 1: Rapid Issue Desk -->
           <div id="circ-pane-issue" class="lp-tab-pane active">
-            <!-- Shared Compact Camera Preview (Hidden until QR / Face / Barcode scan starts) -->
-            <div id="ucCameraWrap" style="display:none;margin-bottom:14px;background:#0F172A;border-radius:14px;padding:0.85rem;color:#FFFFFF;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;">
-                <span id="ucCameraLabel" style="font-size:0.82rem;font-weight:700;">Camera Ready</span>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;background:#10B981;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.76rem;font-weight:700;cursor:pointer;">Match Face Now</button>
-                  <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:8px;padding:4px 10px;font-size:0.76rem;font-weight:700;cursor:pointer;">Close</button>
-                </div>
-              </div>
-              <video id="ucVideo" autoplay playsinline muted style="width:100%;max-height:220px;border-radius:8px;object-fit:cover;background:#020617;"></video>
-              <canvas id="ucCanvas" style="display:none;"></canvas>
-            </div>
             <div class="v2-circ-grid">
               
               <!-- Left: Issue Book to Member -->
@@ -2090,7 +2092,7 @@
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
                         <span>Find</span>
                       </button>
-                      <button class="btn-secondary" type="button" onclick="ucStartCamera('book', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Cam Scan</button>
+                      <button class="btn-secondary" type="button" onclick="ucStartCamera('book', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Book Scanner</button>
                     </div>
                     <div id="circBookDropdown" class="lp-search-dropdown"></div>
                   </div>
@@ -2322,15 +2324,16 @@
                 </div>
               </div>
 
-              <!-- Card B: Direct Barcode Scanner -->
+              <!-- Card B: Book Scanner (Cover, Barcode, or ISBN) -->
               <div class="v2-card">
                 <div class="v2-card-head">
-                  <h4 style="margin:0;font-size:0.95rem;font-weight:800;color:#1E1B4B;">Quick Scan Physical Copy Barcode</h4>
+                  <h4 style="margin:0;font-size:0.95rem;font-weight:800;color:#1E1B4B;">Book Scanner (Cover, Barcode, or ISBN)</h4>
                   <img src="/images/admin_v2/circ-robot-scan.png" alt="" style="height:40px;width:auto;object-fit:contain;">
                 </div>
                 <div class="lp-scanner-box">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input type="text" id="circReturnBarcode" class="lp-scanner-input" style="flex:1;min-width:200px;" placeholder="Scan barcode (e.g. DEMO2026...) or ISBN" onkeydown="if(event.key==='Enter') submitCirculationReturn()">
+                    <input type="text" id="circReturnBarcode" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Scan barcode, ISBN, or use Book Scanner" onkeydown="if(event.key==='Enter') submitCirculationReturn()">
+                    <button type="button" class="btn-secondary" onclick="ucStartCamera('book', 'return')" style="padding:8px 12px;font-size:0.78rem;">Book Scanner</button>
                     <button class="btn-success" onclick="submitCirculationReturn()" style="padding:10px 18px;font-weight:800;border-radius:12px;">Complete Return</button>
                   </div>
                 </div>
@@ -13948,20 +13951,38 @@
   </script>
   <script src="/js/smart-hints.js" defer></script>
 
-  <!-- Smart Duplicate Book Scan Pop-up Modal -->
+  <style>
+    @media (max-width: 768px) {
+      html, body, .lp-shell, .lp-main, .lp-module-view, .v2-card, .lp-card, #ucCameraWrap {
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+        box-sizing: border-box !important;
+      }
+      #duplicateBookModal > div {
+        max-width: calc(100vw - 24px) !important;
+        padding: 1.1rem !important;
+      }
+      .lp-scanner-box input, .lp-scanner-box button {
+        max-width: 100%;
+      }
+    }
+  </style>
+
+  <!-- Smart Duplicate Book Scan Pop-up Modal (Plain Librarian Wording) -->
   <div id="duplicateBookModal" style="display:none;position:fixed;inset:0;z-index:10010;background:rgba(15,23,42,0.58);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:1rem;" onclick="if(event.target===this)this.style.display='none'">
-    <div style="background:#FFFFFF;border-radius:20px;padding:1.5rem;max-width:480px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.24);">
+    <div style="background:#FFFFFF;border-radius:20px;padding:1.5rem;max-width:480px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.24);box-sizing:border-box;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
-        <span style="background:#EEF2FF;color:#4361EE;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:999px;">DUPLICATE SCAN DETECTED</span>
+        <span style="background:#EEF2FF;color:#4361EE;font-size:0.74rem;font-weight:800;padding:4px 10px;border-radius:999px;">ALREADY IN LIBRARY</span>
         <button type="button" onclick="document.getElementById('duplicateBookModal').style.display='none'" style="border:1px solid #CBD5E1;background:#F8FAFC;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;">Close</button>
       </div>
-      <h3 style="margin:0 0 0.35rem;font-size:1.15rem;font-weight:800;color:#0F172A;">Book already exists in the library. What would you like to do?</h3>
-      <div id="dupBookSummary" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:0.85rem;margin:0.85rem 0 1.15rem;"></div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0.65rem;">
-        <button type="button" onclick="dupActionDelete()" style="padding:0.65rem;border-radius:10px;border:1px solid #FECDD3;background:#FFF1F2;color:#BE123C;font-weight:800;cursor:pointer;">Delete</button>
-        <button type="button" onclick="dupActionAddCopy()" style="padding:0.65rem;border-radius:10px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;font-weight:800;cursor:pointer;">Add a Copy</button>
-        <button type="button" onclick="dupActionGoCirc('issue')" style="padding:0.65rem;border-radius:10px;border:none;background:#4361EE;color:#FFFFFF;font-weight:800;cursor:pointer;">Issue</button>
-        <button type="button" onclick="dupActionGoCirc('return')" style="padding:0.65rem;border-radius:10px;border:none;background:#7C3AED;color:#FFFFFF;font-weight:800;cursor:pointer;">Return</button>
+      <h3 style="margin:0 0 0.35rem;font-size:1.15rem;font-weight:800;color:#0F172A;">This book is already in the library</h3>
+      <p style="margin:0 0 0.5rem;font-size:0.84rem;color:#64748B;">Choose what you would like to do next:</p>
+      <div id="dupBookSummary" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:0.85rem;margin:0.75rem 0 1.1rem;"></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.65rem;">
+        <button type="button" onclick="dupActionDelete()" style="padding:0.65rem;border-radius:10px;border:1px solid #FECDD3;background:#FFF1F2;color:#BE123C;font-weight:800;cursor:pointer;">Remove Book</button>
+        <button type="button" onclick="dupActionAddCopy()" style="padding:0.65rem;border-radius:10px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;font-weight:800;cursor:pointer;">Add Another Copy</button>
+        <button type="button" onclick="dupActionGoCirc('issue')" style="padding:0.65rem;border-radius:10px;border:none;background:#4361EE;color:#FFFFFF;font-weight:800;cursor:pointer;">Issue to Student</button>
+        <button type="button" onclick="dupActionGoCirc('return')" style="padding:0.65rem;border-radius:10px;border:none;background:#7C3AED;color:#FFFFFF;font-weight:800;cursor:pointer;">Return from Student</button>
       </div>
       <div id="dupActionStatus" style="margin-top:0.75rem;font-size:0.8rem;font-weight:700;display:none;"></div>
     </div>
@@ -14017,7 +14038,7 @@
       if (typeof navigateToModule === 'function') navigateToModule('circulation');
       if (mode === 'return') {
         if (typeof switchCirculationTab === 'function') switchCirculationTab('return', document.getElementById('circ-tab-btn-return'));
-        const retBarcode = document.getElementById('circReturnBarcodeInput') || document.getElementById('returnBarcodeInput');
+        const retBarcode = document.getElementById('circReturnBarcode');
         if (retBarcode) { retBarcode.value = bk.isbn || bk.barcode_id || bk.title || ''; retBarcode.focus(); }
       } else {
         if (typeof switchCirculationTab === 'function') switchCirculationTab('issue', document.getElementById('circ-tab-btn-issue'));
@@ -14029,7 +14050,7 @@
       }
     }
 
-    // ── Camera QR, Face Scan & Barcode Integration for Existing Issue & Return ──
+    // ── Camera QR, Face Scan & AI Book Cover Scanner (Issue & Return) ──
     let _ucStream = null;
     let _ucScanTimer = null;
     let _ucTargetMode = 'issue';
@@ -14045,6 +14066,16 @@
       }
     }
 
+    function ucApplyBookQuery(raw, targetMode) {
+      if (targetMode === 'return') {
+        const ret = document.getElementById('circReturnBarcode');
+        if (ret) { ret.value = raw; if (typeof submitCirculationReturn === 'function') submitCirculationReturn(); }
+      } else {
+        const bi = document.getElementById('circBookInput');
+        if (bi) { bi.value = raw; if (typeof searchBooksForIssue === 'function') searchBooksForIssue(); }
+      }
+    }
+
     async function ucStartCamera(kind, targetMode) {
       ucStopCamera();
       _ucTargetMode = targetMode || 'issue';
@@ -14052,20 +14083,19 @@
       const video = document.getElementById('ucVideo');
       const lbl = document.getElementById('ucCameraLabel');
       const faceBtn = document.getElementById('ucFaceCaptureBtn');
+      const coverBtn = document.getElementById('ucCoverCaptureBtn');
       if (!wrap || !video) return;
-      if (_ucTargetMode === 'return') {
-        const retPane = document.getElementById('circ-pane-return');
-        if (retPane && retPane.firstElementChild) retPane.firstElementChild.prepend(wrap);
-      } else {
-        const issPane = document.getElementById('circ-pane-issue');
-        if (issPane) issPane.prepend(wrap);
-      }
       wrap.style.display = 'block';
+      wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       faceBtn.style.display = kind === 'face' ? 'inline-block' : 'none';
-      lbl.textContent = kind === 'face' ? 'Align student face & click Match Face Now' : (kind === 'qr' ? 'Point camera at Student QR ID Card...' : 'Point camera at Book Barcode / ISBN...');
+      if (coverBtn) coverBtn.style.display = kind === 'book' ? 'inline-block' : 'none';
+      lbl.textContent = kind === 'face'
+        ? 'Align student face & click Match Face Now'
+        : (kind === 'qr' ? 'Point camera at Student QR ID Card...' : 'Point camera at Book Front Cover or Barcode...');
       try {
         _ucStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: kind === 'face' ? 'user' : 'environment' } });
         video.srcObject = _ucStream;
+        await video.play().catch(() => {});
         if (kind !== 'face' && 'BarcodeDetector' in window) {
           const detector = new BarcodeDetector({ formats: ['qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39'] });
           _ucScanTimer = setInterval(async () => {
@@ -14076,16 +14106,44 @@
                 const raw = codes[0].rawValue.trim();
                 ucStopCamera();
                 if (kind === 'qr') ucApplyStudentQuery(raw, _ucTargetMode);
-                else {
-                  const bi = document.getElementById('circBookInput');
-                  if (bi) { bi.value = raw; if (typeof searchBooksForIssue === 'function') searchBooksForIssue(); }
-                }
+                else ucApplyBookQuery(raw, _ucTargetMode);
               }
             } catch (e) {}
           }, 250);
         }
       } catch (err) {
         lbl.textContent = 'Camera unavailable (' + err.message + '). Use search input below.';
+      }
+    }
+
+    async function ucCaptureBookCover() {
+      const video = document.getElementById('ucVideo');
+      const canvas = document.getElementById('ucCanvas');
+      const lbl = document.getElementById('ucCameraLabel');
+      if (!video || !video.videoWidth) return;
+      canvas.width = 640;
+      canvas.height = Math.round((video.videoHeight / video.videoWidth) * 640) || 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const imageBase64 = canvas.toDataURL('image/jpeg', 0.82);
+      if (lbl) lbl.textContent = 'Reading book front cover with AI...';
+      try {
+        const res = await fetch('/admin/api/books/ai-cover-identify', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imageBase64 })
+        });
+        const data = await res.json().catch(() => ({}));
+        ucStopCamera();
+        if (data.duplicateBook) {
+          openDuplicateBookModal(data.duplicateBook);
+        } else if (data.metadata && (data.metadata.isbn || data.metadata.title)) {
+          ucApplyBookQuery(data.metadata.isbn || data.metadata.title, _ucTargetMode);
+        } else {
+          alert('Could not read the cover clearly. Try moving closer or enter the title/ISBN.');
+        }
+      } catch (err) {
+        ucStopCamera();
+        alert('Book Scanner request failed.');
       }
     }
 

@@ -166,22 +166,33 @@ async function createUser(data, creatorInfo = {}) {
   } = data;
 
   if (!name || !name.trim()) throw new Error('Full Name is required.');
-  if (!username || !username.trim()) throw new Error('Username is required.');
   if (!password || !password.trim()) throw new Error('Password is required.');
   if (password.trim().length < 4) throw new Error('Password must be at least 4 characters.');
 
   const cleanRole = String(userType).toLowerCase().trim();
-  const cleanUsername = String(username).trim();
+  // Username is name only by default if not explicitly provided
+  const cleanUsername = String((username && username.trim()) || name).trim();
+  if (!cleanUsername) throw new Error('Full Name or Username is required.');
 
   // Mobile check
   const mobCheck = normalizeMobile(phone);
   if (!mobCheck.valid) throw new Error(mobCheck.error);
   const cleanPhone = mobCheck.normalized;
 
-  // 1. Check globally unique username
-  const uCheck = await db.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [cleanUsername]);
+  // 1. Check globally unique username with auto-disambiguation if derived from name
+  let finalUsername = cleanUsername;
+  const uCheck = await db.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [finalUsername]);
   if (uCheck.rows && uCheck.rows.length > 0) {
-    throw new Error(`Username '${cleanUsername}' is already taken globally. Please choose another.`);
+    if (!username || !username.trim() || username.trim().toLowerCase() === name.trim().toLowerCase()) {
+      const suffix = cleanPhone ? cleanPhone.slice(-4) : Math.floor(1000 + Math.random() * 9000).toString();
+      finalUsername = `${cleanUsername}_${suffix}`;
+      const uCheck2 = await db.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [finalUsername]);
+      if (uCheck2.rows && uCheck2.rows.length > 0) {
+        finalUsername = `${cleanUsername}_${Date.now().toString().slice(-4)}`;
+      }
+    } else {
+      throw new Error(`Username '${cleanUsername}' is already taken globally. Please choose another.`);
+    }
   }
 
   // 2. Check mobile duplicate
@@ -192,37 +203,65 @@ async function createUser(data, creatorInfo = {}) {
 
   // 3. Check admission_no or employee_id uniqueness within school
   const targetSchool = school_code || creatorInfo.school_code || 'DEMO01';
+  let finalAdmissionNo = admission_no ? admission_no.trim() : '';
+  let finalClass = className ? className.trim() : '';
+  let finalEmployeeId = employee_id ? employee_id.trim() : '';
+
   if (cleanRole === 'student') {
-    if (!admission_no || !admission_no.trim()) throw new Error('Admission Number is required for students.');
-    if (!className || !className.trim()) throw new Error('Class is required for students.');
+    if (!finalAdmissionNo) {
+      finalAdmissionNo = `${targetSchool}-STU-${Date.now().toString().slice(-5)}`;
+    }
+    if (!finalClass) {
+      finalClass = 'General';
+    }
     const admCheck = await db.query(
       'SELECT id FROM users WHERE LOWER(school_code) = LOWER($1) AND LOWER(admission_no) = LOWER($2)',
-      [targetSchool, admission_no.trim()]
+      [targetSchool, finalAdmissionNo]
     );
     if (admCheck.rows && admCheck.rows.length > 0) {
-      throw new Error(`Admission Number '${admission_no.trim()}' already exists in school ${targetSchool}.`);
+      if (!admission_no) {
+        finalAdmissionNo = `${targetSchool}-STU-${Math.floor(10000 + Math.random() * 90000)}`;
+      } else {
+        throw new Error(`Admission Number '${finalAdmissionNo}' already exists in school ${targetSchool}.`);
+      }
     }
-  } else if (['teacher', 'librarian', 'staff'].includes(cleanRole)) {
-    if (!employee_id || !employee_id.trim()) throw new Error('Employee ID is required for staff members.');
+  } else if (['teacher', 'librarian', 'staff', 'admin'].includes(cleanRole)) {
+    if (!finalEmployeeId) {
+      finalEmployeeId = finalAdmissionNo || `EMP${new Date().getFullYear()}${Math.floor(1000 + Math.random() * 9000)}`;
+    }
     const empCheck = await db.query(
       'SELECT id FROM users WHERE LOWER(school_code) = LOWER($1) AND LOWER(employee_id) = LOWER($2)',
-      [targetSchool, employee_id.trim()]
-    );
+      [targetSchool, finalEmployeeId]
+    ).catch(() => ({ rows: [] }));
     if (empCheck.rows && empCheck.rows.length > 0) {
-      throw new Error(`Employee ID '${employee_id.trim()}' already exists in school ${targetSchool}.`);
+      if (!employee_id && !admission_no) {
+        finalEmployeeId = `EMP${new Date().getFullYear()}${Math.floor(10000 + Math.random() * 90000)}`;
+      } else {
+        throw new Error(`Employee ID '${finalEmployeeId}' already exists in school ${targetSchool}.`);
+      }
     }
   }
 
   // 4. Hash password with bcrypt - NEVER store plain text
   const hashedPassword = await bcrypt.hash(password.trim(), 10);
 
-  // 5. Determine target user ID (guarantees non-null ID across SQLite, PostgreSQL, and MySQL)
+  // 5. Determine target user ID (cross-DB safe for SQLite, MySQL, and Postgres)
   let targetId = data.id ? String(data.id) : null;
   if (!targetId) {
-    const maxIdRes = await db.query("SELECT MAX(CAST(id AS INTEGER)) as max_id FROM users WHERE id IS NOT NULL AND id NOT IN ('9999', '9998')");
-    const nextNumeric = (maxIdRes.rows && maxIdRes.rows[0] && maxIdRes.rows[0].max_id) ? (parseInt(maxIdRes.rows[0].max_id, 10) + 1) : 100;
-    targetId = String(nextNumeric);
+    const allIdsRes = await db.query('SELECT id FROM users').catch(() => ({ rows: [] }));
+    let maxNum = 100;
+    for (const row of (allIdsRes.rows || [])) {
+      const n = parseInt(row.id, 10);
+      if (!isNaN(n) && n < 9000 && n > maxNum) maxNum = n;
+    }
+    targetId = String(maxNum + 1);
   }
+
+  const rolePrefix =
+    cleanRole === 'student' ? 'STD' :
+    cleanRole === 'librarian' ? 'LIB' :
+    cleanRole === 'admin' || cleanRole === 'school_admin' ? 'ADM' : 'USR';
+  const passToken = `LBR-${rolePrefix}-${String(targetId).padStart(4, '0')}`;
 
   // Insert canonical record in users with explicit id
   const insertSql = `
@@ -230,19 +269,19 @@ async function createUser(data, creatorInfo = {}) {
       id, name, gender, phone, email, address, school_code, role, username, password,
       admission_no, roll_no, class, section, academic_year, father_name, mother_name, dob,
       employee_id, department, designation, joining_date,
-      status, is_banned, avatar_id, created_at
+      status, is_banned, avatar_id, digital_pass_token, created_at
     ) VALUES (
       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
       $11, $12, $13, $14, $15, $16, $17, $18,
       $19, $20, $21, $22,
-      'active', '0', 'avatar_01', CURRENT_TIMESTAMP
+      'active', 0, 'avatar_01', $23, CURRENT_TIMESTAMP
     )
   `;
 
   await db.query(insertSql, [
-    targetId, name.trim(), gender || null, cleanPhone, email ? email.trim() : null, address || null, targetSchool, cleanRole, cleanUsername, hashedPassword,
-    admission_no ? admission_no.trim() : null, roll_no ? roll_no.trim() : null, className ? className.trim() : null, section ? section.trim() : null, academic_year || '2026-2027', father_name || null, mother_name || null, dob || null,
-    employee_id ? employee_id.trim() : null, department || null, designation || null, joining_date || null
+    targetId, name.trim(), gender || null, cleanPhone, email ? email.trim() : null, address || null, targetSchool, cleanRole, finalUsername, hashedPassword,
+    finalAdmissionNo || null, roll_no ? roll_no.trim() : null, finalClass || null, section ? section.trim() : null, academic_year || '2026-2027', father_name || null, mother_name || null, dob || null,
+    finalEmployeeId || null, department || null, designation || null, joining_date || null, passToken
   ]);
 
   const newId = targetId;
@@ -257,9 +296,9 @@ async function createUser(data, creatorInfo = {}) {
         academic_year, father_name, mother_name, dob, digital_pass_token
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
     `, [
-      String(newId), studentId, admission_no ? admission_no.trim() : null, roll_no ? roll_no.trim() : null,
-      className ? className.trim() : null, section ? section.trim() : null, academic_year || '2026-2027',
-      father_name || null, mother_name || null, dob || null, `LIBPASS-${newId}`
+      String(newId), studentId, finalAdmissionNo || null, roll_no ? roll_no.trim() : null,
+      finalClass || null, section ? section.trim() : null, academic_year || '2026-2027',
+      father_name || null, mother_name || null, dob || null, passToken
     ]).catch(() => {});
   } else if (['teacher', 'librarian', 'staff', 'admin'].includes(cleanRole)) {
     await db.query(`
@@ -267,7 +306,7 @@ async function createUser(data, creatorInfo = {}) {
         user_id, employee_id, department, designation, joining_date
       ) VALUES ($1, $2, $3, $4, $5)
     `, [
-      String(newId), employee_id ? employee_id.trim() : null, department || null, designation || null, joining_date || null
+      String(newId), finalEmployeeId || null, department || null, designation || null, joining_date || null
     ]).catch(() => {});
   }
 
@@ -278,12 +317,12 @@ async function createUser(data, creatorInfo = {}) {
     school_code: targetSchool,
     field_name: 'CREATE_USER',
     old_value: null,
-    new_value: `Created ${cleanRole} '${name.trim()}' (${cleanUsername})`,
+    new_value: `Created ${cleanRole} '${name.trim()}' (${finalUsername})`,
     module: creatorInfo.module || 'admin'
-  });
+  }).catch(() => {});
 
-  const prof = await getUserProfile(newId, targetSchool);
-  if (prof) prof.user = prof;
+  const prof = (await getUserProfile(newId, targetSchool)) || { id: newId, name: name.trim(), role: cleanRole, school_code: targetSchool };
+  prof.user = prof;
   return prof;
 }
 
