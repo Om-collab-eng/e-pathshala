@@ -330,30 +330,28 @@ router.post('/schools/create', async (req, res) => {
       return res.status(400).json({ error: `School code '${cleanCode}' already exists.` });
     }
     const normPlan = subscriptionService.normalizePlanId(activePlan || 'freemium').toUpperCase();
+    const loc = address || req.body.location || null;
     try {
       await db.query(
         `INSERT INTO schools
-          (school_code, name, address, phone, email, librarian_name,
-           logo_url, primary_color, secondary_color, school_name_override,
+          (school_code, name, location, librarian_name,
            max_students, max_books, status, activePlan,
            studentLimit, librarianLimit, adminLimit, due_days, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'active',$13,$14,$15,$16,$17,CURRENT_TIMESTAMP)`,
+         VALUES ($1,$2,$3,$4,$5,$6,'active',$7,$8,$9,$10,$11,CURRENT_TIMESTAMP)`,
         [
-          cleanCode, name.trim(), address || null, phone || null, email || null,
+          cleanCode, name.trim(), loc,
           librarian_name || '',
-          logo_url || null, primary_color || '#6366f1', secondary_color || '#a855f7',
-          school_name_override || null,
           studentLimit || 500, 500,
           normPlan,
           studentLimit || 500, librarianLimit || 2, adminLimit || 2, due_days || 14
         ]
       );
     } catch (colErr) {
-      // Fallback for older SQLite/MySQL schemas missing optional columns
+      // Minimal fallback for older schemas
       await db.query(
-        `INSERT INTO schools (school_code, name, address, phone, email, librarian_name, status, created_at)
-         VALUES ($1,$2,$3,$4,$5,$6,'active',CURRENT_TIMESTAMP)`,
-        [cleanCode, name.trim(), address || null, phone || null, email || null, librarian_name || '']
+        `INSERT INTO schools (school_code, name, librarian_name, status, created_at)
+         VALUES ($1,$2,$3,'active',CURRENT_TIMESTAMP)`,
+        [cleanCode, name.trim(), librarian_name || '']
       );
     }
     res.json({ success: true, message: 'School created successfully', school_code: cleanCode });
