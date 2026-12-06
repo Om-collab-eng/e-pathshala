@@ -56,20 +56,33 @@ function cleanIsbn(str) {
 /**
  * Lookup metadata from Google Books and OpenLibrary
  */
+const _metaCache = new Map();
+
 async function fetchBookMetadata(searchQuery) {
   const q = String(searchQuery || '').trim();
   if (!q) return null;
+
+  const cacheKey = q.toLowerCase();
+  if (_metaCache.has(cacheKey)) {
+    return _metaCache.get(cacheKey);
+  }
 
   const isbn = cleanIsbn(q);
   const isLikelyIsbn = (isbn.length === 10 || isbn.length === 13);
 
   let result = null;
 
-  // 1. Google Books Lookup
+  // 1. Google Books API Lookup (Primary)
   try {
+    const apiKeyParam = process.env.GOOGLE_BOOKS_API_KEY ? `&key=${encodeURIComponent(process.env.GOOGLE_BOOKS_API_KEY)}` : '';
     const googleQuery = isLikelyIsbn ? `isbn:${isbn}` : encodeURIComponent(q);
-    const googleUrl = `https://www.googleapis.com/books/v1/volumes?q=${googleQuery}&maxResults=1`;
-    const googleData = await fetchJson(googleUrl);
+    let googleUrl = `https://www.googleapis.com/books/v1/volumes?q=${googleQuery}&maxResults=1${apiKeyParam}`;
+    let googleData = await fetchJson(googleUrl);
+
+    if ((!googleData || !googleData.items || googleData.items.length === 0) && isLikelyIsbn) {
+      googleUrl = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(isbn)}&maxResults=1${apiKeyParam}`;
+      googleData = await fetchJson(googleUrl);
+    }
 
     if (googleData && googleData.items && googleData.items.length > 0) {
       const vol = googleData.items[0].volumeInfo || {};
@@ -125,6 +138,9 @@ async function fetchBookMetadata(searchQuery) {
     }
   }
 
+  if (result && result.title) {
+    _metaCache.set(cacheKey, result);
+  }
   return result;
 }
 
@@ -135,7 +151,7 @@ async function checkDuplicateAndAcquisitions(isbn, title, author, schoolCode) {
   const cleanI = cleanIsbn(isbn);
   const cleanT = String(title || '').trim().toLowerCase();
   const cleanA = String(author || '').trim().toLowerCase();
-  const sCode = schoolCode || 'DPS123';
+  const sCode = schoolCode || 'GLOBAL';
 
   let duplicateBook = null;
   let matchingAcquisition = null;
@@ -148,7 +164,7 @@ async function checkDuplicateAndAcquisitions(isbn, title, author, schoolCode) {
        WHERE (
          ($1 != '' AND (isbn = $1 OR barcode_id = $1))
          OR ($2 != '' AND LOWER(title) = $2 AND ($3 = '' OR LOWER(author) = $3))
-       ) AND (school_code = $4 OR school_code = 'DPS123' OR school_code = 'GLOBAL')
+       ) AND (school_code = $4 OR school_code = 'GLOBAL')
        LIMIT 1`,
       [cleanI, cleanT, cleanA, sCode]
     );
@@ -172,7 +188,7 @@ async function checkDuplicateAndAcquisitions(isbn, title, author, schoolCode) {
        WHERE (
          ($1 != '' AND ai.isbn = $1)
          OR ($2 != '' AND LOWER(ai.title) = $2)
-       ) AND (a.school_code = $3 OR a.school_code = 'DPS123')
+       ) AND (a.school_code = $3)
        ORDER BY ai.id DESC
        LIMIT 1`,
       [cleanI, cleanT, sCode]

@@ -11407,8 +11407,30 @@
           openDuplicateBookModal(data.duplicateBook);
           return;
         }
-        const meta = data.metadata || {};
-        if (data.success && (meta.title || meta.isbn)) {
+        let meta = data.metadata || {};
+        if (!meta.title) {
+          try {
+            const cleanCode = raw.replace(/[^0-9Xx]/g, '');
+            const gRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode || raw)}&maxResults=1`);
+            const gData = await gRes.json().catch(() => null);
+            if (gData && gData.items && gData.items.length > 0) {
+              const vol = gData.items[0].volumeInfo || {};
+              const img = vol.imageLinks || {};
+              meta = {
+                title: vol.title || '',
+                author: (vol.authors && vol.authors.length) ? vol.authors.join(', ') : '',
+                publisher: vol.publisher || '',
+                published_year: vol.publishedDate ? String(vol.publishedDate).substring(0, 4) : '',
+                description: vol.description ? String(vol.description).substring(0, 400) : '',
+                category: (vol.categories && vol.categories.length) ? vol.categories[0] : 'General',
+                isbn: cleanCode || raw,
+                cover_url: (img.thumbnail || img.smallThumbnail || '').replace(/^http:\/\//i, 'https://'),
+                source: 'Google Books'
+              };
+            }
+          } catch (_) {}
+        }
+        if ((data.success || meta.title) && (meta.title || meta.isbn)) {
           stopSmartCamera();
           populateSmartBookForm({
             success: true,
