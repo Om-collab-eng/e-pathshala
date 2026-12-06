@@ -294,13 +294,25 @@ router.get('/api/id-card/lookup/:query', async (req, res) => {
   }
 });
 
-// Public / Staff QR Verification Page
+// Authenticated Staff / Owner QR Verification Page
 router.get('/id-verify/:token', async (req, res) => {
+  if (!req.session || !req.session.user_id) {
+    return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl || '/'));
+  }
   try {
     const rawToken = String(req.params.token || '').trim();
     const user = await findUserByPassTokenOrBadge(rawToken, { allowNumericId: false });
     if (!user) {
       return res.status(404).render('id_verify', { found: false, token: rawToken, card: null });
+    }
+
+    const viewerRole = String(req.session.role || '').toLowerCase().trim();
+    const isSelf = String(req.session.user_id) === String(user.id);
+    const isSuper = viewerRole === 'super_admin' || viewerRole === 'superadmin';
+    const isSchoolStaff = ['admin', 'librarian', 'school_admin'].includes(viewerRole) &&
+      (!user.school_code || user.school_code === 'GLOBAL' || String(req.session.school_code || '').toLowerCase() === String(user.school_code || '').toLowerCase());
+    if (!isSelf && !isSuper && !isSchoolStaff) {
+      return res.status(403).render('id_verify', { found: false, token: 'Access Denied (Staff or Card Owner Login Required)', card: null });
     }
 
     const passToken = await ensurePassToken(user);
