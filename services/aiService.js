@@ -6,22 +6,56 @@ require('dotenv').config();
 const nvidiaKey = process.env.NVIDIA_API_KEY;
 const openrouterKey = process.env.OPENROUTER_API_KEY;
 const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+const openaiKey = process.env.OPENAI_API_KEY;
 
 let genAI = null;
 if (geminiKey) {
   genAI = new GoogleGenerativeAI(geminiKey);
 }
 
-console.log(`AI Service loaded. Active keys in env: NVIDIA [${nvidiaKey ? 'YES' : 'NO'}], OpenRouter [${openrouterKey ? 'YES' : 'NO'}], Gemini [${geminiKey ? 'YES' : 'NO'}]`);
+// Dynamic Runtime AI Configuration Cache from system_settings
+let _aiSettingsCache = null;
+let _aiSettingsCacheTime = 0;
+
+function invalidateAiRuntimeConfigCache() {
+  _aiSettingsCache = null;
+  _aiSettingsCacheTime = 0;
+}
+
+async function getAiRuntimeConfig() {
+  const now = Date.now();
+  if (_aiSettingsCache && (now - _aiSettingsCacheTime < 15000)) {
+    return _aiSettingsCache;
+  }
+  try {
+    const db = require('../db');
+    const r = await db.query('SELECT * FROM system_settings');
+    const rows = r.rows || [];
+    const settings = rows.reduce((acc, row) => {
+      const k = row.setting_key ?? row.key ?? row.settingKey;
+      const v = row.setting_value ?? row.value ?? row.settingValue;
+      if (k !== undefined) acc[k] = v;
+      return acc;
+    }, {});
+    _aiSettingsCache = settings;
+    _aiSettingsCacheTime = now;
+    return settings;
+  } catch (e) {
+    return _aiSettingsCache || {};
+  }
+}
+
+console.log(`AI Service loaded. Active keys in env: NVIDIA [${nvidiaKey ? 'YES' : 'NO'}], OpenRouter [${openrouterKey ? 'YES' : 'NO'}], Gemini [${geminiKey ? 'YES' : 'NO'}], OpenAI [${openaiKey ? 'YES' : 'NO'}]`);
 
 /**
  * 1. Call NVIDIA NIM API (Fastest Llama-3.1 70B & Vision)
  */
 async function callNvidiaAI(prompt, options = {}) {
-  if (!nvidiaKey) throw new Error("NVIDIA API key not configured");
+  const activeKey = options.apiKey || nvidiaKey;
+  if (!activeKey) throw new Error("NVIDIA API key not configured");
 
   const isVision = !!options.imageBase64;
-  const model = options.model || (isVision ? "meta/llama-3.2-11b-vision-instruct" : "meta/llama-3.2-11b-vision-instruct");
+  const model = options.model || (isVision ? "meta/llama-3.2-11b-vision-instruct" : "meta/llama-3.1-70b-instruct");
 
   let content;
   if (isVision) {
@@ -42,7 +76,7 @@ async function callNvidiaAI(prompt, options = {}) {
     max_tokens: options.max_tokens || 1024
   }, {
     headers: {
-      "Authorization": `Bearer ${nvidiaKey}`,
+      "Authorization": `Bearer ${activeKey}`,
       "Content-Type": "application/json",
       "Accept": "application/json"
     },
@@ -59,13 +93,14 @@ async function callNvidiaAI(prompt, options = {}) {
  * 2. Call OpenRouter API (Fallback 1)
  */
 async function callOpenRouter(prompt, options = {}) {
-  if (!openrouterKey) throw new Error("OpenRouter API key not configured");
+  const activeKey = options.apiKey || openrouterKey;
+  if (!activeKey) throw new Error("OpenRouter API key not configured");
 
   const allImages = (options.images && options.images.length > 0) ? options.images : (options.imageBase64 ? [options.imageBase64] : []);
   const isVision = allImages.length > 0;
   const modelsToTry = isVision
     ? ["meta-llama/llama-3.2-11b-vision-instruct:free", "google/gemini-flash-1.5"]
-    : ["openai/gpt-3.5-turbo", "google/gemini-2.0-flash-001", "meta-llama/llama-3-8b-instruct:free", "openrouter/auto"];
+    : [options.model || "meta-llama/llama-3.3-70b-instruct", "openrouter/auto", "openai/gpt-4o-mini", "meta-llama/llama-3.1-8b-instruct"];
 
   let lastErr = null;
   for (const model of modelsToTry) {
@@ -88,7 +123,7 @@ async function callOpenRouter(prompt, options = {}) {
         max_tokens: options.max_tokens || 1024
       }, {
         headers: {
-          "Authorization": `Bearer ${openrouterKey}`,
+          "Authorization": `Bearer ${activeKey}`,
           "Content-Type": "application/json"
         },
         timeout: 10000
@@ -108,13 +143,19 @@ async function callOpenRouter(prompt, options = {}) {
  * 3. Call Gemini API (Fallback 2)
  */
 async function callGemini(prompt, options = {}) {
-  if (!genAI) throw new Error("Gemini API not configured");
+  const activeKey = options.apiKey || geminiKey;
+  let client = genAI;
+  if (options.apiKey || !client) {
+    if (!activeKey) throw new Error("Gemini API not configured");
+    client = new GoogleGenerativeAI(activeKey);
+  }
 
   const modelName = options.model || 'gemini-2.0-flash';
-  const model = genAI.getGenerativeModel({
+  const model = client.getGenerativeModel({
     model: modelName,
     generationConfig: {
       temperature: options.temperature !== undefined ? options.temperature : 0.5,
+      maxOutputTokens: options.max_tokens || 1024
     }
   });
 
@@ -126,6 +167,31 @@ async function callGemini(prompt, options = {}) {
   }
   const response = await result.response;
   return response.text();
+}
+
+/**
+ * 4. Call OpenAI API
+ */
+async function callOpenAI(prompt, options = {}) {
+  const activeKey = options.apiKey || openaiKey;
+  if (!activeKey) throw new Error("OpenAI API key not configured");
+  const model = options.model || "gpt-4o-mini";
+  const response = await axios.post("https://api.openai.com/v1/chat/completions", {
+    model: model,
+    messages: [{ role: "user", content: prompt }],
+    temperature: options.temperature !== undefined ? options.temperature : 0.3,
+    max_tokens: options.max_tokens || 1024
+  }, {
+    headers: {
+      "Authorization": `Bearer ${activeKey}`,
+      "Content-Type": "application/json"
+    },
+    timeout: 10000
+  });
+  if (response.data && response.data.choices && response.data.choices[0] && response.data.choices[0].message) {
+    return response.data.choices[0].message.content.trim();
+  }
+  throw new Error("Invalid response format from OpenAI API");
 }
 
 /**
@@ -162,49 +228,85 @@ function base64ToGenerativePart(base64Data, mimeType = "image/jpeg") {
 
 /**
  * Unified AI Router — multi-tiered failover:
- * NVIDIA (Fast Llama-3.1 70B) -> OpenRouter -> Gemini -> Pollinations AI
+ * Dynamically respects Super Admin system_settings preferences:
+ * Preferred Engine -> Other Cloud Engines -> Zero-Key Fallback
  */
 async function callAI(prompt, options = {}) {
-  // 1. Try NVIDIA API
-  if (nvidiaKey) {
-    try {
-      return await callNvidiaAI(prompt, options);
-    } catch (err) {
-      console.warn("NVIDIA API attempt failed, trying OpenRouter fallback:", err.message);
+  const cfg = await getAiRuntimeConfig();
+  const defaultProvider = openrouterKey ? 'openrouter' : (geminiKey ? 'gemini' : (nvidiaKey ? 'nvidia' : 'openrouter'));
+  const preferred = (options.provider || cfg.ai_provider || defaultProvider).toLowerCase();
+  const customKey = options.apiKey || cfg.ai_api_key;
+  const configuredModel = options.model || cfg.ai_model;
+
+  if (options.temperature === undefined && cfg.ai_temperature !== undefined) {
+    const t = parseFloat(cfg.ai_temperature);
+    if (!isNaN(t)) options.temperature = t;
+  }
+  if (!options.max_tokens && cfg.ai_max_tokens) {
+    const m = parseInt(cfg.ai_max_tokens, 10);
+    if (!isNaN(m)) options.max_tokens = m;
+  }
+
+  // Academic Guardrails (Strict K-12 Policy)
+  if (cfg.ai_guardrail_k12 !== 'false') {
+    if (typeof prompt === 'string' && !prompt.includes('[K-12 Policy]')) {
+      prompt = `[K-12 Policy: Keep response academic, safe, accurate, and age-appropriate for school patrons.]\n${prompt}`;
     }
   }
 
-  // 2. Try OpenRouter API
-  if (openrouterKey) {
-    try {
-      return await callOpenRouter(prompt, options);
-    } catch (err) {
-      console.warn("OpenRouter API attempt failed, trying Gemini fallback:", err.message);
-    }
-  }
+  // Determine provider order based on Super Admin setting
+  const providerOrder = [];
+  if (preferred === 'nvidia') providerOrder.push('nvidia', 'openrouter', 'gemini', 'openai');
+  else if (preferred === 'openrouter') providerOrder.push('openrouter', 'gemini', 'nvidia', 'openai');
+  else if (preferred === 'openai') providerOrder.push('openai', 'gemini', 'openrouter', 'nvidia');
+  else providerOrder.push('gemini', 'nvidia', 'openrouter', 'openai');
 
-  // 3. Try Gemini API
-  if (genAI) {
-    try {
-      if (options.images && options.images.length > 0) {
-        options.parts = options.images.map(img => base64ToGenerativePart(img));
-      } else if (options.imageBase64) {
-        options.parts = [base64ToGenerativePart(options.imageBase64)];
+  for (const p of providerOrder) {
+    const opts = { ...options };
+    if (p === preferred) {
+      if (customKey) opts.apiKey = customKey;
+      if (configuredModel) opts.model = configuredModel;
+    }
+    if (p === 'nvidia' && (opts.apiKey || nvidiaKey)) {
+      try {
+        return await callNvidiaAI(prompt, opts);
+      } catch (err) {
+        console.warn("NVIDIA API attempt failed, trying fallback:", err.message);
       }
-      return await callGemini(prompt, options);
-    } catch (err) {
-      console.warn("Gemini API attempt failed, trying Pollinations fallback:", err.message);
+    } else if (p === 'gemini' && (opts.apiKey || geminiKey)) {
+      try {
+        if (opts.images && opts.images.length > 0) {
+          opts.parts = opts.images.map(img => base64ToGenerativePart(img));
+        } else if (opts.imageBase64) {
+          opts.parts = [base64ToGenerativePart(opts.imageBase64)];
+        }
+        return await callGemini(prompt, opts);
+      } catch (err) {
+        console.warn("Gemini API attempt failed, trying fallback:", err.message);
+      }
+    } else if (p === 'openrouter' && (opts.apiKey || openrouterKey)) {
+      try {
+        return await callOpenRouter(prompt, opts);
+      } catch (err) {
+        console.warn("OpenRouter API attempt failed, trying fallback:", err.message);
+      }
+    } else if (p === 'openai' && (opts.apiKey || openaiKey)) {
+      try {
+        return await callOpenAI(prompt, opts);
+      } catch (err) {
+        console.warn("OpenAI API attempt failed, trying fallback:", err.message);
+      }
     }
   }
 
-  // 4. Try Pollinations AI (Zero-Key Backup)
+  // Fallback: Pollinations AI (Zero-Key Backup)
   try {
     return await callPollinationsAI(prompt, options);
   } catch (err) {
     console.warn("Pollinations AI attempt failed:", err.message);
   }
 
-  throw new Error("All AI providers (NVIDIA, OpenRouter, Gemini, Pollinations) failed.");
+  throw new Error("All configured AI providers failed.");
 }
 
 /**
@@ -447,19 +549,29 @@ GUIDELINES:
 
 async function analyzeBookCover(imageBase64) {
   try {
-    const prompt = `Analyze this book cover image. Extract and return ONLY a valid JSON object with the following fields (leave blank if not found):
+    const prompt = `You are an expert librarian cataloging system. Look carefully at this book cover image and extract the EXACT printed book metadata.
+Return ONLY a valid JSON object (no markdown, no explanation):
 {
-  "title": "...",
-  "author": "...",
-  "isbn": "...",
-  "publisher": "..."
-}`;
-    const result = await callAI(prompt, { 
+  "title": "Exact main book title printed on the cover",
+  "author": "Exact author name(s) printed on the cover",
+  "isbn": "13-digit or 10-digit ISBN if visibly printed, otherwise empty string",
+  "publisher": "Publisher name if visible, otherwise empty string"
+}
+Rules:
+- Read ONLY what is visibly printed on this cover. Do NOT guess a different book.
+- Keep title clean and accurate.`;
+    const result = await callAI(prompt, {
       imageBase64,
-      jsonMode: true, 
-      temperature: 0.1 
+      jsonMode: true,
+      temperature: 0.05
     });
-    return parseJSONFromResponse(result);
+    const parsed = parseJSONFromResponse(result) || {};
+    return {
+      title: String(parsed.title || '').trim(),
+      author: String(parsed.author || '').trim(),
+      isbn: String(parsed.isbn || '').replace(/[^0-9X]/gi, ''),
+      publisher: String(parsed.publisher || '').trim()
+    };
   } catch (error) {
     console.error("Analyze book cover error:", error.message);
     return { title: "", author: "", isbn: "", publisher: "" };
@@ -742,6 +854,117 @@ I'm here to help you navigate **Librika (librika.in)** and master your academic 
   }
 }
 
+/**
+ * Analyze an acquisition invoice (image or PDF) in ANY format using AI
+ */
+async function analyzeAcquisitionInvoice({ fileBuffer, mimeType, rawText = '' }) {
+  let extractedText = rawText || '';
+  let imageBase64 = null;
+
+  if (mimeType && mimeType.includes('pdf') && fileBuffer) {
+    try {
+      const pdfParse = require('pdf-parse');
+      const pdfData = await pdfParse(fileBuffer);
+      extractedText = (pdfData && pdfData.text) ? pdfData.text.trim() : '';
+    } catch (e) {
+      console.warn('PDF parse warning in AI service:', e.message);
+    }
+  } else if (fileBuffer) {
+    imageBase64 = fileBuffer.toString('base64');
+  }
+
+  const prompt = `You are an expert library acquisition & procurement auditor. Analyze this purchase receipt, supplier bill, delivery challan, or book acquisition document. The document can be in ANY format (formal GST invoice, vendor cash memo, delivery slip, receipt, or handwritten consignment).
+
+${extractedText ? `DOCUMENT EXTRACTED TEXT:\n"""\n${extractedText.substring(0, 8000)}\n"""\n` : ''}
+
+Extract and structure all details into a strict JSON object with these keys:
+{
+  "vendor_name": "Supplier or bookstore or publisher name (or 'General Supplier' if not clearly named)",
+  "bill_number": "Invoice/Bill/Receipt/Challan number if visible, otherwise create an identifier like 'ACQ-${Date.now().toString().slice(-6)}'",
+  "bill_date": "Date of transaction formatted as YYYY-MM-DD (e.g. ${new Date().toISOString().slice(0, 10)}). If year or day is missing, use current date",
+  "total_amount": 0.00,
+  "items": [
+    {
+      "title": "Exact book title",
+      "author": "Author name (if missing or unspecified, 'Unknown')",
+      "isbn": "ISBN-10 or ISBN-13 if printed/visible without hyphens, otherwise empty string",
+      "quantity": 1,
+      "unit_price": 0.00,
+      "category": "Estimated category or subject (e.g., Fiction, Science, Mathematics, History, General)",
+      "shelf": "A1",
+      "rack": "R1"
+    }
+  ]
+}
+
+Instructions:
+1. Examine all line items, itemized rows, book names, quantities, rates, and amounts.
+2. If multiple books are listed, extract every single book title accurately into the "items" array.
+3. If an item is a book series or bundle with a quantity, set quantity accurately.
+4. Calculate or confirm total_amount matching the invoice total or sum of items.
+5. Return ONLY the raw JSON object, without backticks, without markdown, and without any explanatory text.`;
+
+  const aiOptions = {
+    temperature: 0.1,
+    max_tokens: 2500
+  };
+  if (imageBase64) {
+    aiOptions.imageBase64 = imageBase64;
+  }
+
+  try {
+    const rawRes = await callAI(prompt, aiOptions);
+    let cleaned = rawRes.replace(/```json\s*/gi, '').replace(/```\s*/gi, '').trim();
+    // In case there is text before or after JSON
+    const firstBrace = cleaned.indexOf('{');
+    const lastBrace = cleaned.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace !== -1) {
+      cleaned = cleaned.substring(firstBrace, lastBrace + 1);
+    }
+    const parsed = JSON.parse(cleaned);
+    return {
+      success: true,
+      data: parsed
+    };
+  } catch (err) {
+    console.warn('AI bill analysis warning:', err.message);
+    // Provide a structured fallback if JSON parse fails
+    return {
+      success: false,
+      error: err.message,
+      fallback: {
+        bill_number: `INV-${Date.now().toString().slice(-6)}`,
+        bill_date: new Date().toISOString().slice(0, 10),
+        total_amount: '0.00',
+        items: []
+      }
+    };
+  }
+}
+
+/**
+ * Ask AI Study Copilot about a specific library book
+ */
+async function askAiAboutBook({ bookTitle, author, genre, description, question }) {
+  const prompt = `You are Librika Study Copilot, an insightful, encouraging literary and academic assistant for students.
+The student is inquiring about the following book from their school library:
+- Title: ${bookTitle || 'Unknown Title'}
+- Author: ${author || 'Unknown Author'}
+- Genre / Subject: ${genre || 'General'}
+- Overview: ${description || 'No summary available.'}
+
+Student's Question: "${question || 'Can you summarize this book and share 3 key takeaways?'}"
+
+Provide a clear, engaging, educational, and age-appropriate response (2-4 concise paragraphs or bullet points). Highlight key themes, character perspectives, reading takeaways, or study questions that will inspire the student to read and learn.`;
+
+  try {
+    const reply = await callAI(prompt, { temperature: 0.6, max_tokens: 800 });
+    return { success: true, answer: reply };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
 module.exports = {
   LIBRIKA_KNOWLEDGE_BASE,
   generateBookDescription,
@@ -754,9 +977,12 @@ module.exports = {
   extractTextOCR,
   extractTextAndIdentifyFields,
   extractBookFromCovers,
+  analyzeAcquisitionInvoice,
+  askAiAboutBook,
   callAI,
   callNvidiaAI,
   callOpenRouter,
   callGemini,
-  callPollinationsAI
+  callPollinationsAI,
+  invalidateAiRuntimeConfigCache
 };

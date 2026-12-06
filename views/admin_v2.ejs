@@ -5062,6 +5062,32 @@
 
       <!-- CAMERA & SCANNER SECTION -->
       <div id="smartScannerSection" style="display:block;">
+        <!-- Single vs Bulk Mode & Auto-Detect Bar -->
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:8px 12px;">
+          <div style="display:inline-flex;background:#E2E8F0;border-radius:9px;padding:3px;gap:3px;">
+            <button type="button" id="addModeBtnSingle" onclick="setAddBookScanMode('single')" style="padding:6px 14px;border-radius:7px;border:none;background:#4F46E5;color:#fff;font-size:0.78rem;font-weight:800;cursor:pointer;">Single Book</button>
+            <button type="button" id="addModeBtnBulk" onclick="setAddBookScanMode('bulk')" style="padding:6px 14px;border-radius:7px;border:none;background:transparent;color:#475569;font-size:0.78rem;font-weight:800;cursor:pointer;">Bulk Scan (Multiple)</button>
+          </div>
+          <button type="button" id="smartAutoDetectToggle" onclick="toggleSmartAutoDetect()" style="padding:6px 12px;border-radius:999px;border:1px solid #10B981;background:#ECFDF5;color:#059669;font-size:0.75rem;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#10B981;display:inline-block;"></span>
+            <span>Auto-Detect: ON</span>
+          </button>
+        </div>
+
+        <!-- Bulk Scan Queue (Shown in Bulk Mode) -->
+        <div id="bulkBookQueueBox" style="display:none;background:#F8FAFC;border:1.5px solid #C7D2FE;border-radius:14px;padding:12px 14px;margin-bottom:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <div>
+              <div style="font-size:0.86rem;font-weight:800;color:#1E1B4B;">Bulk Scanned Queue (<span id="bulkQueueCount">0</span>)</div>
+              <div style="font-size:0.73rem;color:#64748B;">Hold each book cover steady in front of the camera to auto-add it to the queue.</div>
+            </div>
+            <button type="button" id="btnSaveBulkQueue" onclick="saveBulkScannedBooks()" class="btn-primary" style="padding:7px 14px;font-size:0.78rem;font-weight:800;border-radius:9px;" disabled>Save All to Catalog</button>
+          </div>
+          <div id="bulkQueueList" style="display:flex;flex-direction:column;gap:8px;max-height:180px;overflow-y:auto;">
+            <div style="font-size:0.78rem;color:#94A3B8;text-align:center;padding:10px;">No books scanned yet. Point camera at a book cover...</div>
+          </div>
+        </div>
+
         <!-- Camera Viewfinder & Controls Box (2:3 Portrait Aspect Ratio) -->
         <div style="background:#0B132B;border-radius:16px;padding:16px;position:relative;overflow:hidden;margin-bottom:16px;box-shadow:0 8px 24px rgba(0,0,0,0.25);border:1px solid #1E293B;">
           <!-- Centered 2:3 Portrait Viewport -->
@@ -11521,6 +11547,7 @@
           const vw = video.videoWidth || 1280;
           const vh = video.videoHeight || 720;
           logDebugStep('01', 'Camera initialized', `Resolution: ${vw}x${vh}, Flipped model: ${alwaysFlippedModel ? 'ACTIVE (Characters read properly)' : 'INACTIVE'}, Aspect-ratio: 2:3 portrait`);
+          startSmartAutoDetectLoop();
         }
         if (fallback) fallback.style.display = 'none';
       } catch (err) {
@@ -11531,6 +11558,7 @@
     }
 
     function stopSmartCamera() {
+      stopSmartAutoDetectLoop();
       if (smartCameraStream) {
         try {
           smartCameraStream.getTracks().forEach(t => t.stop());
@@ -11612,8 +11640,8 @@
 
       ctx.drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
-      // High-quality JPEG for maximum OCR and barcode legibility
-      const base64 = canvas.toDataURL('image/jpeg', 0.92);
+      // Compressed JPEG for fast OCR & cover extraction
+      const base64 = canvas.toDataURL('image/jpeg', 0.78);
       const sizeBytes = Math.round((base64.length * 3) / 4);
       const sizeKb = Math.round((sizeBytes / 1024) * 10) / 10;
 
@@ -11914,10 +11942,176 @@
       reader1.readAsDataURL(files[0]);
     }
 
+    let _addBookScanMode = 'single';
+    let _bulkBookQueue = [];
+    let _smartAutoDetectEnabled = true;
+    let _smartAutoTimer = null;
+    let _smartPrevFrame = null;
+    let _smartSteadyCount = 0;
+    let _smartAutoBusy = false;
+
+    function setAddBookScanMode(mode) {
+      _addBookScanMode = (mode === 'bulk') ? 'bulk' : 'single';
+      const sBtn = document.getElementById('addModeBtnSingle');
+      const bBtn = document.getElementById('addModeBtnBulk');
+      const qBox = document.getElementById('bulkBookQueueBox');
+      if (sBtn) { sBtn.style.background = _addBookScanMode === 'single' ? '#4F46E5' : 'transparent'; sBtn.style.color = _addBookScanMode === 'single' ? '#fff' : '#475569'; }
+      if (bBtn) { bBtn.style.background = _addBookScanMode === 'bulk' ? '#4F46E5' : 'transparent'; bBtn.style.color = _addBookScanMode === 'bulk' ? '#fff' : '#475569'; }
+      if (qBox) qBox.style.display = _addBookScanMode === 'bulk' ? 'block' : 'none';
+    }
+
+    function toggleSmartAutoDetect() {
+      _smartAutoDetectEnabled = !_smartAutoDetectEnabled;
+      const btn = document.getElementById('smartAutoDetectToggle');
+      if (btn) {
+        btn.style.background = _smartAutoDetectEnabled ? '#ECFDF5' : '#F1F5F9';
+        btn.style.borderColor = _smartAutoDetectEnabled ? '#10B981' : '#CBD5E1';
+        btn.style.color = _smartAutoDetectEnabled ? '#059669' : '#64748B';
+        btn.innerHTML = `<span style="width:8px;height:8px;border-radius:50%;background:${_smartAutoDetectEnabled ? '#10B981' : '#94A3B8'};display:inline-block;"></span><span>Auto-Detect: ${_smartAutoDetectEnabled ? 'ON' : 'OFF'}</span>`;
+      }
+    }
+
+    function stopSmartAutoDetectLoop() {
+      if (_smartAutoTimer) { clearInterval(_smartAutoTimer); _smartAutoTimer = null; }
+      _smartPrevFrame = null;
+      _smartSteadyCount = 0;
+    }
+
+    function startSmartAutoDetectLoop() {
+      stopSmartAutoDetectLoop();
+      const probe = document.createElement('canvas');
+      probe.width = 24; probe.height = 24;
+      const pCtx = probe.getContext('2d');
+      _smartAutoTimer = setInterval(() => {
+        if (!_smartAutoDetectEnabled || _smartAutoBusy) return;
+        const video = document.getElementById('smartBookVideo');
+        if (!video || !video.videoWidth || !smartCameraStream) return;
+        pCtx.drawImage(video, 0, 0, 24, 24);
+        const data = pCtx.getImageData(0, 0, 24, 24).data;
+        let minL = 255, maxL = 0, diffSum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          const lum = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+          if (_smartPrevFrame) diffSum += Math.abs(lum - _smartPrevFrame[i / 4]);
+        }
+        const curr = new Float32Array(24 * 24);
+        for (let i = 0; i < data.length; i += 4) curr[i / 4] = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
+        const avgDiff = _smartPrevFrame ? (diffSum / (24 * 24)) : 99;
+        _smartPrevFrame = curr;
+
+        const hasDetail = (maxL - minL) > 55;
+        if (hasDetail && avgDiff < 7.5) {
+          _smartSteadyCount++;
+          const guide = document.getElementById('cameraGuidelineText');
+          if (guide) guide.textContent = _smartSteadyCount >= 2 ? 'Book detected! Capturing...' : 'Hold steady to auto-scan...';
+          if (_smartSteadyCount >= 2) {
+            _smartSteadyCount = 0;
+            _smartAutoBusy = true;
+            if (typeof snapFrontCover === 'function') snapFrontCover();
+            triggerSmartScanProcessing().finally(() => {
+              setTimeout(() => { _smartAutoBusy = false; }, 1600);
+            });
+          }
+        } else {
+          _smartSteadyCount = 0;
+        }
+      }, 450);
+    }
+
+    function renderBulkQueue() {
+      const cnt = document.getElementById('bulkQueueCount');
+      const list = document.getElementById('bulkQueueList');
+      const btn = document.getElementById('btnSaveBulkQueue');
+      if (cnt) cnt.textContent = _bulkBookQueue.length;
+      if (btn) btn.disabled = _bulkBookQueue.length === 0;
+      if (!list) return;
+      if (_bulkBookQueue.length === 0) {
+        list.innerHTML = '<div style="font-size:0.78rem;color:#94A3B8;text-align:center;padding:10px;">No books scanned yet. Point camera at a book cover...</div>';
+        return;
+      }
+      list.innerHTML = _bulkBookQueue.map((b, idx) => `
+        <div style="display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:8px 10px;">
+          <img src="${b.cover_url || '/static/images/default-book.png'}" style="width:34px;height:46px;object-fit:cover;border-radius:6px;background:#F1F5F9;flex-shrink:0;">
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.82rem;font-weight:800;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.title}</div>
+            <div style="font-size:0.72rem;color:#64748B;">${b.author || 'Unknown'} ${b.isbn ? '· ' + b.isbn : ''}</div>
+          </div>
+          <span style="background:#EEF2FF;color:#4F46E5;font-size:0.72rem;font-weight:800;padding:2px 8px;border-radius:999px;">x${b.copies || 1}</span>
+          <button type="button" onclick="_bulkBookQueue.splice(${idx},1);renderBulkQueue();" style="background:none;border:none;color:#DC2626;font-weight:800;cursor:pointer;font-size:0.9rem;">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    async function saveBulkScannedBooks() {
+      if (_bulkBookQueue.length === 0) return;
+      const btn = document.getElementById('btnSaveBulkQueue');
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+      let saved = 0;
+      for (const b of _bulkBookQueue) {
+        try {
+          const res = await fetch('/admin/books/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              title: b.title,
+              author: b.author || 'Unknown',
+              isbn: b.isbn || '',
+              publisher: b.publisher || '',
+              subject: b.subject || 'General',
+              copies: b.copies || 1,
+              cover_url: b.cover_url || ''
+            })
+          });
+          if (res.ok) saved++;
+        } catch (_) {}
+      }
+      _bulkBookQueue = [];
+      renderBulkQueue();
+      if (btn) { btn.textContent = 'Save All to Catalog'; }
+      alert(`Saved ${saved} book(s) to your school catalog!`);
+      location.reload();
+    }
+
     async function triggerSmartScanProcessing() {
       if (!frontSnapBase64) {
         logDebugStep('02', 'Front image missing', 'Front cover snapshot is required before running analysis.', true);
         alert('Please snap or upload the front cover first.');
+        return;
+      }
+
+      if (_addBookScanMode === 'bulk') {
+        showCameraHudNotification('AI', 'Reading Cover...', 'Adding detected book to Bulk Queue', 2500);
+        try {
+          const res = await fetch('/admin/api/books/ai-cover-identify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ imageBase64: frontSnapBase64 })
+          });
+          const data = await res.json().catch(() => ({}));
+          const meta = data.metadata || {};
+          const title = (data.duplicateBook && data.duplicateBook.title) || meta.title || '';
+          if (title) {
+            const existing = _bulkBookQueue.find(x => x.title.toLowerCase() === title.toLowerCase());
+            if (existing) {
+              existing.copies = (existing.copies || 1) + 1;
+            } else {
+              _bulkBookQueue.unshift({
+                title,
+                author: (data.duplicateBook && data.duplicateBook.author) || meta.author || 'Unknown',
+                isbn: (data.duplicateBook && data.duplicateBook.isbn) || meta.isbn || '',
+                publisher: meta.publisher || '',
+                subject: meta.subject || 'General',
+                cover_url: meta.cover_url || frontSnapBase64,
+                copies: 1
+              });
+            }
+            renderBulkQueue();
+            showCameraHudNotification('OK', 'Added to Bulk Queue!', title, 2500);
+          } else {
+            showCameraHudNotification('!', 'Could not read cover', 'Hold book closer or in better light', 2500);
+          }
+        } catch (_) {}
         return;
       }
 
@@ -14144,6 +14338,39 @@
             } catch (e) {}
           }, 250);
         }
+        if (kind === 'book') {
+          let prevUc = null, steadyUc = 0, busyUc = false;
+          const ucProbe = document.createElement('canvas');
+          ucProbe.width = 24; ucProbe.height = 24;
+          const ucCtx = ucProbe.getContext('2d');
+          if (window._ucAutoTimer) clearInterval(window._ucAutoTimer);
+          window._ucAutoTimer = setInterval(() => {
+            if (busyUc || !_ucStream || !video.videoWidth) return;
+            ucCtx.drawImage(video, 0, 0, 24, 24);
+            const d = ucCtx.getImageData(0, 0, 24, 24).data;
+            let minL = 255, maxL = 0, diff = 0;
+            const curr = new Float32Array(24 * 24);
+            for (let i = 0; i < d.length; i += 4) {
+              const l = d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114;
+              if (l < minL) minL = l;
+              if (l > maxL) maxL = l;
+              curr[i / 4] = l;
+              if (prevUc) diff += Math.abs(l - prevUc[i / 4]);
+            }
+            const avgD = prevUc ? diff / (24 * 24) : 99;
+            prevUc = curr;
+            if ((maxL - minL) > 55 && avgD < 7.5) {
+              steadyUc++;
+              if (steadyUc >= 2) {
+                steadyUc = 0;
+                busyUc = true;
+                ucCaptureBookCover();
+              }
+            } else {
+              steadyUc = 0;
+            }
+          }, 450);
+        }
       } catch (err) {
         lbl.textContent = 'Camera unavailable (' + err.message + '). Use search box instead.';
       }
@@ -14154,11 +14381,11 @@
       const canvas = document.getElementById('ucCanvas');
       const lbl = document.getElementById('ucCameraLabel');
       if (!video || !video.videoWidth) return;
-      canvas.width = 640;
-      canvas.height = Math.round((video.videoHeight / video.videoWidth) * 640) || 480;
+      canvas.width = 560;
+      canvas.height = Math.round((video.videoHeight / video.videoWidth) * 560) || 420;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const imageBase64 = canvas.toDataURL('image/jpeg', 0.82);
+      const imageBase64 = canvas.toDataURL('image/jpeg', 0.78);
       if (lbl) lbl.textContent = 'Reading book front cover with AI...';
       try {
         const res = await fetch('/admin/api/books/ai-cover-identify', {
@@ -14168,7 +14395,8 @@
         const data = await res.json().catch(() => ({}));
         ucStopCamera();
         if (data.duplicateBook) {
-          openDuplicateBookModal(data.duplicateBook);
+          // In Circulation (Issue / Return), immediately select the matched library book!
+          ucApplyBookQuery(data.duplicateBook.barcode_id || data.duplicateBook.isbn || data.duplicateBook.title, _ucTargetMode);
         } else if (data.metadata && (data.metadata.isbn || data.metadata.title)) {
           ucApplyBookQuery(data.metadata.isbn || data.metadata.title, _ucTargetMode);
         } else {
@@ -14182,6 +14410,7 @@
 
     function ucStopCamera() {
       if (_ucScanTimer) { clearInterval(_ucScanTimer); _ucScanTimer = null; }
+      if (window._ucAutoTimer) { clearInterval(window._ucAutoTimer); window._ucAutoTimer = null; }
       if (_ucStream) { _ucStream.getTracks().forEach(t => t.stop()); _ucStream = null; }
       const wrap = document.getElementById('ucCameraWrap');
       if (wrap) wrap.style.display = 'none';
