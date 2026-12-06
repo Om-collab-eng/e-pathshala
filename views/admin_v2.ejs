@@ -11512,7 +11512,25 @@
             verifSec.scrollIntoView({ behavior: 'smooth' });
           }
         } else {
-          alert(data.error || `No book metadata found for ISBN "${raw}". You can enter details manually.`);
+          // Even if not indexed in Google Books / OpenLibrary / Web, pre-fill the scanned ISBN into the form!
+          stopSmartCamera();
+          populateSmartBookForm({
+            success: true,
+            book: { title: '', author: '', isbn: raw, category: 'General' },
+            duplicateBook: null,
+            matchingAcquisition: null
+          });
+          const scanSec = document.getElementById('smartScannerSection');
+          const verifSec = document.getElementById('smartBookVerificationSection');
+          const missingAlert = document.getElementById('smartMissingFieldsAlert');
+          const missingText = document.getElementById('smartMissingFieldsText');
+          if (missingAlert) missingAlert.style.display = 'block';
+          if (missingText) missingText.textContent = `ISBN "${raw}" scanned! Not found in Google Books / Web — enter Title & Author to save.`;
+          if (scanSec) scanSec.style.display = 'none';
+          if (verifSec) {
+            verifSec.style.display = 'block';
+            verifSec.scrollIntoView({ behavior: 'smooth' });
+          }
         }
       } catch (err) {
         alert('ISBN lookup failed: ' + (err.message || 'Network error'));

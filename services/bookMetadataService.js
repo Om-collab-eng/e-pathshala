@@ -138,6 +138,39 @@ async function fetchBookMetadata(searchQuery) {
     }
   }
 
+  // 3. Web Search + AI Extraction Fallback if Google Books & OpenLibrary returned nothing
+  if (!result && isLikelyIsbn) {
+    try {
+      const { fastWebSearch } = require('./bookCrawlerService');
+      const webSnippet = await fastWebSearch(`${isbn} book`, 4000);
+      if (webSnippet && webSnippet.length > 80 && process.env.OPENROUTER_API_KEY) {
+        const aiService = require('./aiService');
+        const prompt = `From the following web search text for ISBN ${isbn}, extract ONLY valid JSON {"title":"...","author":"...","publisher":"...","category":"...","description":"..."} if a real matching book is clearly named, otherwise return {"title":""}.\n\nTEXT:\n${webSnippet.slice(0, 2500)}`;
+        const raw = await aiService.callAI(prompt, { temperature: 0.1 }).catch(() => '');
+        const m = String(raw || '').match(/\{[\s\S]*\}/);
+        if (m) {
+          const parsed = JSON.parse(m[0]);
+          if (parsed && parsed.title && parsed.title.trim()) {
+            result = {
+              title: parsed.title.trim(),
+              author: (parsed.author || '').trim(),
+              publisher: (parsed.publisher || '').trim(),
+              published_year: '',
+              description: (parsed.description || '').trim(),
+              category: (parsed.category || 'General').trim(),
+              isbn: isbn,
+              cover_url: '',
+              page_count: 0,
+              source: 'Web Search + AI'
+            };
+          }
+        }
+      }
+    } catch (webErr) {
+      console.warn('[METADATA] Web search fallback error:', webErr.message);
+    }
+  }
+
   if (result && result.title) {
     _metaCache.set(cacheKey, result);
   }
