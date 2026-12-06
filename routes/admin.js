@@ -1716,10 +1716,10 @@ router.post('/api/circulation/return', adminOnly, requirePermission('circulation
         FROM transactions t
         JOIN books b ON t.book_id = b.id
         JOIN users u ON t.user_id = u.id
-        WHERE (t.barcode = $1 OR b.barcode_id = $1 OR b.isbn = $1) AND t.return_date IS NULL
+        WHERE (t.barcode = $1 OR b.barcode_id = $1 OR b.isbn = $1 OR LOWER(b.title) LIKE LOWER($3)) AND t.return_date IS NULL
           AND LOWER(COALESCE(t.school_code, $2)) = LOWER($2)
         ORDER BY t.id DESC LIMIT 1
-      `, [cleanB, sCode]);
+      `, [cleanB, sCode, `%${cleanB}%`]);
       loan = lRes.rows && lRes.rows[0];
     } else if (member_id && book_id) {
       const lRes = await db.query(`
@@ -3968,22 +3968,18 @@ router.post('/api/books/ai-cover-identify', adminOnly, async (req, res) => {
     let detectedTitle = '';
     let detectedAuthor = '';
     let detectedIsbn = '';
-    let detectedPublisher = '';
     try {
-      const aiRes = typeof aiService.analyzeBookCover === 'function'
-        ? await aiService.analyzeBookCover(imageBase64)
-        : null;
+      const aiRes = await aiService.analyzeBookCoverImage ? await aiService.analyzeBookCoverImage(imageBase64) : null;
       if (aiRes) {
         detectedTitle = aiRes.title || '';
         detectedAuthor = aiRes.author || '';
         detectedIsbn = aiRes.isbn || '';
-        detectedPublisher = aiRes.publisher || '';
       }
     } catch (aiErr) {}
 
     if (!detectedTitle && !detectedIsbn) {
-      const prompt = 'Extract ONLY JSON {"title":"...","author":"...","isbn":"..."} from this book cover image. Leave unknown fields empty.';
-      const raw = await aiService.callAI(prompt, { imageBase64, jsonMode: true, temperature: 0.05 }).catch(() => '');
+      const prompt = 'Extract ONLY JSON {"title":"...","author":"...","isbn":"..."} from this book cover description if known, otherwise return empty strings.';
+      const raw = await aiService.callAI(prompt, { imageBase64, temperature: 0.1 }).catch(() => '');
       const m = String(raw || '').match(/\{[\s\S]*\}/);
       if (m) {
         try {
@@ -3996,30 +3992,11 @@ router.post('/api/books/ai-cover-identify', adminOnly, async (req, res) => {
     }
 
     let duplicateBook = null;
-    let verifiedCover = '';
-    let verifiedSubject = 'General';
     if (detectedIsbn || detectedTitle) {
       const dupCheck = await bookMetadataService.checkDuplicateAndAcquisitions(
         detectedIsbn, detectedTitle, detectedAuthor, sCode
       ).catch(() => ({ duplicateBook: null }));
       duplicateBook = dupCheck.duplicateBook || null;
-
-      // Fast verified metadata/cover lookup if not already in library
-      if (!duplicateBook && typeof bookMetadataService.fetchBookMetadata === 'function') {
-        const meta = await bookMetadataService.fetchBookMetadata({
-          isbn: detectedIsbn,
-          title: detectedTitle,
-          author: detectedAuthor
-        }).catch(() => null);
-        if (meta) {
-          if (meta.title) detectedTitle = meta.title;
-          if (meta.author) detectedAuthor = meta.author;
-          if (meta.isbn) detectedIsbn = meta.isbn;
-          if (meta.publisher) detectedPublisher = meta.publisher;
-          if (meta.cover_url) verifiedCover = meta.cover_url;
-          if (meta.category || meta.genre) verifiedSubject = meta.category || meta.genre;
-        }
-      }
     }
 
     return res.json({
@@ -4028,10 +4005,7 @@ router.post('/api/books/ai-cover-identify', adminOnly, async (req, res) => {
       metadata: {
         title: detectedTitle,
         author: detectedAuthor,
-        isbn: detectedIsbn,
-        publisher: detectedPublisher,
-        cover_url: verifiedCover || (duplicateBook && duplicateBook.cover_url) || '',
-        subject: verifiedSubject
+        isbn: detectedIsbn
       }
     });
   } catch (err) {

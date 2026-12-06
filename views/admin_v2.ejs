@@ -2020,16 +2020,14 @@
                 <span id="ucCameraLabel" style="font-size:0.9rem;font-weight:800;color:#F8FAFC;">Camera Ready</span>
                 <button type="button" onclick="ucStopCamera()" aria-label="Close Camera" style="width:30px;height:30px;border-radius:50%;background:#1E293B;color:#E2E8F0;border:1px solid #334155;font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px;">
+              <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:10px;">
                 <button type="button" id="ucModeBtnQr" onclick="ucSwitchCameraMode('qr')" style="padding:7px 6px;border-radius:9px;border:1px solid #334155;background:#1E293B;color:#E2E8F0;font-size:0.74rem;font-weight:700;cursor:pointer;">Student QR</button>
                 <button type="button" id="ucModeBtnFace" onclick="ucSwitchCameraMode('face')" style="padding:7px 6px;border-radius:9px;border:1px solid #334155;background:#1E293B;color:#E2E8F0;font-size:0.74rem;font-weight:700;cursor:pointer;">Student Face</button>
-                <button type="button" id="ucModeBtnBook" onclick="ucSwitchCameraMode('book')" style="padding:7px 6px;border-radius:9px;border:1px solid #334155;background:#1E293B;color:#E2E8F0;font-size:0.74rem;font-weight:700;cursor:pointer;">Book Scanner</button>
               </div>
               <video id="ucVideo" autoplay playsinline muted style="width:100%;aspect-ratio:4/3;max-height:280px;border-radius:12px;object-fit:cover;background:#020617;display:block;"></video>
               <canvas id="ucCanvas" style="display:none;"></canvas>
               <div style="display:flex;gap:8px;margin-top:12px;">
                 <button type="button" id="ucFaceCaptureBtn" onclick="ucCaptureFaceMatch()" style="display:none;flex:1;background:#10B981;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:0.86rem;font-weight:800;cursor:pointer;">Match Face Now</button>
-                <button type="button" id="ucCoverCaptureBtn" onclick="ucCaptureBookCover()" style="display:none;flex:1;background:#4F46E5;color:#fff;border:none;border-radius:10px;padding:10px 14px;font-size:0.86rem;font-weight:800;cursor:pointer;">Scan Front Cover</button>
                 <button type="button" onclick="ucStopCamera()" style="background:#334155;color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:0.84rem;font-weight:700;cursor:pointer;">Close</button>
               </div>
             </div>
@@ -2062,13 +2060,7 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4F46E5" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                     <span>Issue Book to Member</span>
                   </h3>
-                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <button type="button" class="v2-btn-primary" onclick="ucStartCamera('book', 'issue')" style="padding:7px 14px;font-size:0.78rem;display:inline-flex;align-items:center;gap:6px;">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                      <span>Open Camera</span>
-                    </button>
-                    <span id="circIssueReadinessHint" style="font-size:0.75rem;font-weight:700;color:#64748B;">Select Member &amp; Book</span>
-                  </div>
+                  <span id="circIssueReadinessHint" style="font-size:0.75rem;font-weight:700;color:#64748B;">Select Member &amp; Book</span>
                 </div>
                 
                 <!-- 1. Search / Scan Student Member -->
@@ -2103,12 +2095,11 @@
                   </label>
                   <div class="lp-search-box-wrapper">
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                      <input type="text" id="circBookInput" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Search by Book Title, Barcode, ISBN, Author..." autocomplete="off" oninput="handleBookSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchBooksForIssue()">
+                      <input type="text" id="circBookInput" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Type book name, author, ISBN, or barcode..." autocomplete="off" oninput="handleBookSearchInput(this.value)" onkeydown="if(event.key==='Enter') searchBooksForIssue()">
                       <button class="v2-btn-primary" type="button" onclick="searchBooksForIssue()" style="display:inline-flex;align-items:center;gap:5px;">
-                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/></svg>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <span>Find</span>
                       </button>
-                      <button class="btn-secondary" type="button" onclick="ucStartCamera('book', 'issue')" style="font-size:0.75rem;padding:6px 10px;">Book Scanner</button>
                     </div>
                     <div id="circBookDropdown" class="lp-search-dropdown"></div>
                   </div>
@@ -2307,15 +2298,9 @@
                 <div class="v2-card-head">
                   <div>
                     <h3 class="v2-card-title" style="margin:0;">Book Check-In &amp; Return Books</h3>
-                    <div style="font-size:0.8rem;color:#64748B;margin-top:3px;">Select a member to view and return their borrowed books, or scan any copy barcode below.</div>
+                    <div style="font-size:0.8rem;color:#64748B;margin-top:3px;">Select a member to view and return their borrowed books, or type the book name / barcode below.</div>
                   </div>
-                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                    <button type="button" class="v2-btn-primary" onclick="ucStartCamera('book', 'return')" style="padding:7px 14px;font-size:0.78rem;display:inline-flex;align-items:center;gap:6px;">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                      <span>Open Camera</span>
-                    </button>
-                    <img src="/images/admin_v2/circ-issue-return.png" alt="" style="height:44px;width:auto;object-fit:contain;">
-                  </div>
+                  <img src="/images/admin_v2/circ-issue-return.png" alt="" style="height:44px;width:auto;object-fit:contain;">
                 </div>
 
                 <!-- 1. Search Student -->
@@ -2346,16 +2331,15 @@
                 </div>
               </div>
 
-              <!-- Card B: Book Scanner (Cover, Barcode, or ISBN) -->
+              <!-- Card B: Quick Return by Book Name, Barcode, or ISBN -->
               <div class="v2-card">
                 <div class="v2-card-head">
-                  <h4 style="margin:0;font-size:0.95rem;font-weight:800;color:#1E1B4B;">Book Scanner (Cover, Barcode, or ISBN)</h4>
+                  <h4 style="margin:0;font-size:0.95rem;font-weight:800;color:#1E1B4B;">Quick Return by Book Name, Barcode, or ISBN</h4>
                   <img src="/images/admin_v2/circ-robot-scan.png" alt="" style="height:40px;width:auto;object-fit:contain;">
                 </div>
                 <div class="lp-scanner-box">
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                    <input type="text" id="circReturnBarcode" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Scan barcode, ISBN, or use Book Scanner" onkeydown="if(event.key==='Enter') submitCirculationReturn()">
-                    <button type="button" class="btn-secondary" onclick="ucStartCamera('book', 'return')" style="padding:8px 12px;font-size:0.78rem;">Book Scanner</button>
+                    <input type="text" id="circReturnBarcode" class="lp-scanner-input" style="flex:1;min-width:170px;" placeholder="Type book name, barcode, or ISBN..." onkeydown="if(event.key==='Enter') submitCirculationReturn()">
                     <button class="btn-success" onclick="submitCirculationReturn()" style="padding:10px 18px;font-weight:800;border-radius:12px;">Complete Return</button>
                   </div>
                 </div>
