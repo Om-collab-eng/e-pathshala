@@ -24,7 +24,7 @@ function generateMeetingId(prefix = 'LIB') {
  */
 exports.getStudioSessionsApi = async (req, res) => {
   try {
-    const schoolCode = (req.session && req.session.school_code) || 'DPS123';
+    const schoolCode = (req.session && req.session.school_code) || 'GLOBAL';
     const userId = req.session && req.session.user_id;
     const filter = (req.query.filter || req.query.tab || 'all').toLowerCase();
     const classFilter = req.query.class;
@@ -35,7 +35,7 @@ exports.getStudioSessionsApi = async (req, res) => {
               ss.class_name, ss.visibility, ss.school_code,
               (SELECT COUNT(*) FROM studio_attendance sa WHERE sa.session_id = ss.id) as attendee_count
        FROM studio_sessions ss
-       WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'DPS123' OR ss.school_code = 'GLOBAL' OR ss.school_code IS NULL OR ss.school_code = '')
+       WHERE LOWER(ss.school_code) = LOWER($1)
        UNION ALL
        SELECT ls.id + 100000 as id, ls.title, '' as description, ls.host_user_id as host_id, ls.host_name,
               ls.meeting_id as meeting_code, ls.meeting_id, ls.meeting_id as jaas_room_name,
@@ -43,7 +43,7 @@ exports.getStudioSessionsApi = async (req, res) => {
               'All Students' as class_name, 'CLASS' as visibility, ls.school_code,
               0 as attendee_count
        FROM live_sessions ls
-       WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'DPS123' OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
+       WHERE LOWER(ls.school_code) = LOWER($1)
          AND NOT EXISTS (SELECT 1 FROM studio_sessions s2 WHERE s2.meeting_code = ls.meeting_id OR s2.title = ls.title)
        ORDER BY scheduled_start ASC`,
       [schoolCode]
@@ -128,7 +128,7 @@ exports.postCreateStudioSession = async (req, res) => {
 
     const hostId = req.session.user_id;
     const hostName = req.session.name || req.session.user_name || 'Faculty Instructor';
-    const schoolCode = req.session.school_code || 'DPS123';
+    const schoolCode = req.session.school_code || 'GLOBAL';
     const duration = parseInt(durationMinutes, 10) || 60;
 
     const startDt = scheduledStart ? new Date(scheduledStart) : new Date();
@@ -750,7 +750,7 @@ exports.getStudioDashboard = async (req, res) => {
       return res.redirect('/student/live-classes');
     }
 
-    const schoolCode = req.session.school_code || 'DPS123';
+    const schoolCode = req.session.school_code || 'GLOBAL';
     const userId = req.session.user_id || 23;
     const userName = req.session.name || 'Instructor';
 
@@ -845,7 +845,7 @@ exports.postCreateCourse = async (req, res) => {
     const { title, subtitle, description, category, level, price, cover_image, status } = req.body;
     const instructorId = req.session.user_id || 23;
     const instructorName = req.session.name || 'Faculty Instructor';
-    const schoolCode = req.session.school_code || 'DPS123';
+    const schoolCode = req.session.school_code || 'GLOBAL';
 
     const insertRes = await query(
       `INSERT INTO live_courses (title, subtitle, description, instructor_id, instructor_name, category, level, price, cover_image, status, school_code)
@@ -1019,7 +1019,7 @@ exports.postAddLesson = async (req, res) => {
 // ─────────────────────────────────────────────────────────────────────────────
 exports.getCalendar = async (req, res) => {
   try {
-    const schoolCode = req.session ? (req.session.school_code || 'DPS123') : 'DPS123';
+    const schoolCode = req.session ? (req.session.school_code || 'GLOBAL') : 'GLOBAL';
     const userId = req.session ? (req.session.user_id || 23) : 23;
 
     const sessionsRes = await query(
@@ -1054,7 +1054,7 @@ exports.postScheduleSession = async (req, res) => {
     const { course_id, title, date, start_time, duration_minutes, passcode, max_participants } = req.body;
     const hostUserId = req.session ? (req.session.user_id || 23) : 23;
     const hostName = req.session ? (req.session.name || 'Faculty Host') : 'Faculty Host';
-    const schoolCode = req.session ? (req.session.school_code || 'DPS123') : 'DPS123';
+    const schoolCode = req.session ? (req.session.school_code || 'GLOBAL') : 'GLOBAL';
 
     const scheduledStartStr = `${date} ${start_time}:00`;
     const durMins = parseInt(duration_minutes) || 60;
@@ -1377,7 +1377,7 @@ exports.postEnrollStudent = async (req, res) => {
 exports.getStudentLiveClasses = async (req, res) => {
   try {
     const userId = (req.session && req.session.user_id) || 0;
-    const schoolCode = (req.session && req.session.school_code) || 'DPS123';
+    const schoolCode = (req.session && req.session.school_code) || 'GLOBAL';
 
     // 1. Fetch upcoming / active live sessions from studio_sessions and live_sessions
     const sessionsRes = await query(
@@ -1386,7 +1386,7 @@ exports.getStudentLiveClasses = async (req, res) => {
               ss.class_name, ss.school_code,
               'Standalone Live Class' as course_title, '' as course_cover, 'General' as course_category, ss.host_name as instructor_name
        FROM studio_sessions ss
-       WHERE (LOWER(ss.school_code) = LOWER($1) OR ss.school_code = 'DPS123' OR ss.school_code = 'GLOBAL' OR ss.school_code IS NULL OR ss.school_code = '')
+       WHERE LOWER(ss.school_code) = LOWER($1)
        UNION ALL
        SELECT ls.id + 100000 as id, ls.title, '' as description, ls.host_name, ls.meeting_id,
               ls.scheduled_start, ls.scheduled_end, ls.duration_minutes, ls.status,
@@ -1394,7 +1394,7 @@ exports.getStudentLiveClasses = async (req, res) => {
               COALESCE(c.title, 'Standalone Live Class') as course_title, COALESCE(c.cover_image, '') as course_cover, COALESCE(c.category, 'General') as course_category, COALESCE(c.instructor_name, ls.host_name) as instructor_name
        FROM live_sessions ls
        LEFT JOIN live_courses c ON ls.course_id = c.id
-       WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'DPS123' OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
+       WHERE (LOWER(ls.school_code) = LOWER($1) OR ls.school_code = 'GLOBAL' OR ls.school_code IS NULL OR ls.school_code = '')
          AND NOT EXISTS (SELECT 1 FROM studio_sessions s2 WHERE s2.meeting_code = ls.meeting_id OR s2.title = ls.title)
        ORDER BY scheduled_start ASC
        LIMIT 40`,

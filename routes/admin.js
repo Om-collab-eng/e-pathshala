@@ -4123,12 +4123,22 @@ router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:i
       return res.redirect('/admin?module=catalog');
     }
 
-    // Clean up associated book copies and reservations
+    // Clean up associated book copies, saved lists, wishlist, reservations, and reviews
     await db.query('DELETE FROM book_copies WHERE book_id = $1', [id]).catch(e => console.error('Error removing book copies:', e));
     await db.query('DELETE FROM book_reservations WHERE book_id = $1', [id]).catch(() => {});
+    await db.query('DELETE FROM reservations WHERE book_id = $1', [id]).catch(() => {});
+    await db.query('DELETE FROM student_saved_books WHERE book_id = $1', [id]).catch(() => {});
+    await db.query('DELETE FROM student_wishlist WHERE book_id = $1', [id]).catch(() => {});
+    await db.query('DELETE FROM book_reviews WHERE book_id = $1 AND book_type = \'physical\'', [id]).catch(() => {});
+    await db.query('DELETE FROM offline_book_readings WHERE book_id = $1', [id]).catch(() => {});
 
-    // Delete the book record
-    await db.query('DELETE FROM books WHERE id = $1', [id]);
+    // Delete the book record (if FK constraints block hard delete due to historical transactions, soft-hide it completely)
+    try {
+      await db.query('DELETE FROM books WHERE id = $1', [id]);
+    } catch (delErr) {
+      console.warn('Hard delete blocked by FK, soft-hiding book:', delErr.message);
+      await db.query('UPDATE books SET is_banned = 1, available_copies = 0, total_copies = 0 WHERE id = $1', [id]);
+    }
 
     await logActivity(req, {
       action: `Deleted book: "${book.title}" by ${book.author || 'Unknown'} (ISBN: ${book.isbn || 'N/A'}, ID: ${id})`,

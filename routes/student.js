@@ -413,7 +413,7 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
   const notifRes = await pool.query(
     `SELECT * FROM notifications 
      WHERE (user_id = $1 OR user_id = $2)
-       AND (school_code = $3 OR school_code = 'GLOBAL')
+       AND LOWER(school_code) = LOWER($3)
        AND (dismissed IS NULL OR dismissed = 0)
      ORDER BY id DESC LIMIT 25`,
     [userId, dataUserId, sCode]
@@ -423,7 +423,7 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
   // 14. Announcements
   const annRes = await pool.query(
     `SELECT * FROM announcements 
-     WHERE (school_code = $1 OR school_code = 'GLOBAL' OR audience = 'all' OR audience = 'parent')
+     WHERE LOWER(school_code) = LOWER($1)
      ORDER BY id DESC LIMIT 15`,
     [sCode]
   ).catch(() => ({ rows: [] }));
@@ -432,7 +432,7 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
   // 15. Events & Activities
   const eventsRes = await pool.query(
     `SELECT * FROM student_events 
-     WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2)
+     WHERE (LOWER(school_code) = LOWER($1) OR user_id = $2)
      ORDER BY id DESC LIMIT 15`,
     [sCode, dataUserId]
   ).catch(() => ({ rows: [] }));

@@ -21,25 +21,53 @@ function nowIso() {
  */
 async function getStudentQuizzes(req, res) {
   try {
-    const studentId = req.session.user_id;
-    const sCode = req.session.school_code || 'DPS123';
+    let studentId = req.session.user_id;
+    const sCode = req.session.school_code || 'GLOBAL';
     if (!studentId) return res.status(401).json({ status: 'error', message: 'Authentication required' });
 
-    const settings = await quizVerificationService.getQuizSettings(sCode);
+    // Handle parent role viewing their ward's student quizzes
+    const userRole = String(req.session.role || '').toLowerCase();
+    if (userRole === 'parent') {
+      try {
+        const { getLinkedStudentsForParent } = require('../db/migrateParentStudentRelationships');
+        const linked = await getLinkedStudentsForParent(studentId, sCode);
+        if (linked && linked.length > 0) {
+          studentId = linked[0].id;
+        }
+      } catch (e) {}
+    }
+
+    let settings = { passing_percentage: 80, points_awarded: 50 };
+    try {
+      settings = await quizVerificationService.getQuizSettings(sCode);
+    } catch (e) {}
     const now = new Date();
 
     // Fetch all published quizzes matching student's school or global
     const quizzesRes = await query(`
       SELECT q.*, 
+             COALESCE(
+               NULLIF(TRIM(q.subject), ''),
+               CASE 
+                 WHEN q.title LIKE '%Physics%' THEN 'Physics'
+                 WHEN q.title LIKE '%English%' OR q.title LIKE '%Mockingbird%' THEN 'English Literature'
+                 WHEN q.title LIKE '%Computer Science%' OR q.title LIKE '%Algorithms%' THEN 'Computer Science'
+                 WHEN q.title LIKE '%History%' OR q.title LIKE '%Civilization%' THEN 'History & Civilization'
+                 WHEN q.title LIKE '%Mathematics%' OR q.title LIKE '%Calculus%' THEN 'Mathematics'
+                 WHEN q.title LIKE '%Software%' OR q.title LIKE '%Clean Code%' THEN 'Software Engineering'
+                 ELSE COALESCE(b.genre, 'Curriculum')
+               END
+             ) as subject,
              b.title AS book_title, b.author AS book_author, b.cover_url AS book_cover, b.book_size, b.pages as book_pages,
              dc.title AS digital_title, COALESCE(dc.cover_url, '') AS digital_cover, NULL AS digital_author
       FROM quizzes q
       LEFT JOIN books b ON q.book_id = b.id
       LEFT JOIN digital_content dc ON q.digital_content_id = dc.id
       WHERE (q.status = 'PUBLISHED' OR q.status IS NULL OR q.status = '') 
-        AND (LOWER(q.school_code) = LOWER($1) OR q.school_code = 'GLOBAL' OR q.school_code = 'DPS123' OR q.school_code = 'DEMO01' OR q.school_code IS NULL OR q.school_code = '')
+        AND LOWER(q.school_code) = LOWER($1)
+        AND (b.id IS NULL OR b.is_banned IS NULL OR (b.is_banned != 1 AND b.is_banned != '1'))
       ORDER BY q.id DESC
-    `, [sCode]);
+    `, [sCode]).catch(() => ({ rows: [] }));
 
     const quizzes = quizzesRes.rows || [];
 
@@ -47,14 +75,22 @@ async function getStudentQuizzes(req, res) {
     const offlineReadingsRes = await query(`
       SELECT * FROM offline_book_readings
       WHERE student_id = $1
-    `, [studentId]);
+    `, [studentId]).catch(() => ({ rows: [] }));
     const offlineReadings = offlineReadingsRes.rows || [];
+
+    // Fetch student's circulation transactions
+    const transactionsRes = await query(`
+      SELECT * FROM transactions
+      WHERE user_id = $1
+      ORDER BY id DESC
+    `, [studentId]).catch(() => ({ rows: [] }));
+    const transactions = transactionsRes.rows || [];
 
     // Fetch student's digital book readings
     const digitalReadingsRes = await query(`
       SELECT * FROM digital_book_readings
       WHERE student_id = $1
-    `, [studentId]);
+    `, [studentId]).catch(() => ({ rows: [] }));
     const digitalReadings = digitalReadingsRes.rows || [];
 
     // Fetch student's previous quiz attempts
@@ -62,14 +98,14 @@ async function getStudentQuizzes(req, res) {
       SELECT * FROM quiz_attempts
       WHERE student_id = $1
       ORDER BY started_at DESC
-    `, [studentId]);
+    `, [studentId]).catch(() => ({ rows: [] }));
     const allAttempts = attemptsRes.rows || [];
 
     // Fetch reading verification events (confirmed points awarded)
     const verifRes = await query(`
       SELECT * FROM reading_verification_events
       WHERE student_id = $1 AND passed = 1
-    `, [studentId]);
+    `, [studentId]).catch(() => ({ rows: [] }));
     const verifiedEvents = verifRes.rows || [];
 
     const offlineQuizzes = [];
@@ -95,18 +131,9 @@ async function getStudentQuizzes(req, res) {
       }
 
       // Check deadline & unlock dates
-      const unlockDate = qz.unlock_date ? new Date(qz.unlock_date) : null;
       const deadlineDate = qz.points_deadline ? new Date(qz.points_deadline) : null;
-
-      let isDateLocked = false;
-      let unlockRemainingDays = 0;
       let isExpiredForPoints = false;
       let daysRemainingForPoints = 0;
-
-      if (unlockDate && now < unlockDate && !qz.librarian_override) {
-        isDateLocked = true;
-        unlockRemainingDays = Math.ceil((unlockDate - now) / (1000 * 60 * 60 * 24));
-      }
 
       if (deadlineDate) {
         if (now > deadlineDate) {
@@ -125,46 +152,46 @@ async function getStudentQuizzes(req, res) {
       // Check Reading Eligibility
       let eligible = false;
       let lockReason = '';
+      let isDateLocked = false;
       let readingProgress = 0;
       let readingTimeMinutes = 0;
 
       if (isOffline) {
         if (!qz.book_id) {
-          // If no specific book attached, skip from offline reading list
+          // If no specific book attached, skip
           continue;
         } else {
-          // Strict user requirement: ONLY show the quiz for books which are issued or returned for this student!
-          const reading = offlineReadings.find(r => r.book_id === qz.book_id);
-          if (!reading) {
-            // Student has never borrowed or been issued this book -> DO NOT SHOW
-            continue;
-          }
+          // Check loans & returns in transactions and offline_book_readings for this student & book
+          const userTx = transactions.filter(t => String(t.book_id) === String(qz.book_id));
+          const userReadings = offlineReadings.filter(r => String(r.book_id) === String(qz.book_id));
 
-          // Use reading-specific unlock date or override if set
-          const studentUnlockDate = reading.unlock_date ? new Date(reading.unlock_date) : unlockDate;
-          const studentOverride = reading.librarian_override === 1;
-          const isReturned = (reading.return_date || String(reading.return_status).includes('RETURNED'));
+          // Check if returned
+          const isReturnedInTx = userTx.some(t => t.return_date || String(t.status || '').toUpperCase().includes('RETURNED'));
+          const isReturnedInReading = userReadings.some(r => r.return_date || String(r.return_status || '').toUpperCase().includes('RETURNED') || r.quiz_status === 'ELIGIBLE' || r.quiz_status === 'UNLOCKED');
+          const isReturned = isReturnedInTx || isReturnedInReading;
 
-          if (reading.quiz_status === 'LOCKED' && !studentOverride) {
-            eligible = false;
-            isDateLocked = true;
-            if (studentUnlockDate && now < studentUnlockDate) {
-              unlockRemainingDays = Math.ceil((studentUnlockDate - now) / (1000 * 60 * 60 * 24));
-              lockReason = `Scheduled reading duration: unlocks in ${unlockRemainingDays} day(s) on ${studentUnlockDate.toLocaleDateString()}.`;
-            } else {
-              lockReason = 'Quiz is locked by the librarian for ongoing reading verification.';
-            }
-          } else if (studentOverride || reading.quiz_status === 'UNLOCKED' || reading.quiz_status === 'ELIGIBLE') {
+          // Check if currently issued (borrowed but not returned)
+          const isIssuedInTx = userTx.some(t => !t.return_date && !String(t.status || '').toUpperCase().includes('RETURNED'));
+          const isIssuedInReading = userReadings.some(r => !r.return_date && String(r.return_status || '').toUpperCase() === 'ISSUED');
+          const isCurrentlyIssued = isIssuedInTx || isIssuedInReading;
+
+          const studentOverride = (userReadings.some(r => r.librarian_override === 1) || qz.librarian_override === 1);
+
+          if (studentOverride || isReturned) {
+            // BOOK RETURNED -> UNLOCKED!
             eligible = true;
             isDateLocked = false;
             lockReason = '';
-          } else if (studentUnlockDate && now < studentUnlockDate && !isReturned) {
+          } else if (isCurrentlyIssued) {
+            // Currently borrowed, waiting for return
+            eligible = false;
             isDateLocked = true;
-            unlockRemainingDays = Math.ceil((studentUnlockDate - now) / (1000 * 60 * 60 * 24));
-            lockReason = `Scheduled reading duration: unlocks in ${unlockRemainingDays} day(s) on ${studentUnlockDate.toLocaleDateString()}.`;
+            lockReason = 'Book is currently issued. Return this book to the library desk to unlock its comprehension quiz.';
           } else {
-            eligible = true;
-            isDateLocked = false;
+            // Not yet borrowed
+            eligible = false;
+            isDateLocked = true;
+            lockReason = 'Borrow and return this physical book from the library to unlock its quiz.';
           }
         }
       } else {
@@ -189,17 +216,20 @@ async function getStudentQuizzes(req, res) {
 
       // Overall Card Status & User Filtering State: LOCKED, UNLOCKED, TRASHED, COMPLETED
       let cardStatus = 'LOCKED';
-      let filterStatus = 'LOCKED'; // 'UNLOCKED' | 'LOCKED' | 'TRASHED' | 'COMPLETED'
+      let filterStatus = 'LOCKED';
 
       if (hasPassed && isVerified) {
         cardStatus = 'PASSED';
         filterStatus = 'COMPLETED';
+        lockReason = '';
       } else if (hasPassed) {
         cardStatus = 'COMPLETED_NO_POINTS';
         filterStatus = 'COMPLETED';
+        lockReason = '';
       } else if (inProgressAttempt) {
         cardStatus = 'IN_PROGRESS';
         filterStatus = 'UNLOCKED';
+        lockReason = '';
       } else if (isExpiredForPoints) {
         cardStatus = 'EXPIRED_AVAILABLE';
         filterStatus = 'TRASHED';
@@ -209,6 +239,7 @@ async function getStudentQuizzes(req, res) {
       } else if (eligible && !isDateLocked) {
         cardStatus = 'AVAILABLE';
         filterStatus = 'UNLOCKED';
+        lockReason = '';
       } else {
         cardStatus = 'LOCKED';
         filterStatus = 'LOCKED';
@@ -268,13 +299,24 @@ async function getStudentQuizzes(req, res) {
  */
 async function getTakeQuiz(req, res) {
   try {
-    const studentId = req.session.user_id;
-    const sCode = req.session.school_code || 'DPS123';
+    let studentId = req.session.user_id;
+    const sCode = req.session.school_code || 'GLOBAL';
     const quizId = req.params.id;
 
     if (!studentId) {
       req.flash('error', 'Please log in to take quizzes');
       return res.redirect('/login');
+    }
+
+    const userRole = String(req.session.role || '').toLowerCase();
+    if (userRole === 'parent') {
+      try {
+        const { getLinkedStudentsForParent } = require('../db/migrateParentStudentRelationships');
+        const linked = await getLinkedStudentsForParent(studentId, sCode);
+        if (linked && linked.length > 0) {
+          studentId = linked[0].id;
+        }
+      } catch (e) {}
     }
 
     // Fetch quiz metadata
@@ -286,8 +328,8 @@ async function getTakeQuiz(req, res) {
       LEFT JOIN books b ON q.book_id = b.id
       LEFT JOIN digital_content dc ON q.digital_content_id = dc.id
       WHERE q.id = $1 
-        AND (LOWER(q.school_code) = LOWER($2) OR q.school_code = 'GLOBAL' OR q.school_code = 'DPS123' OR q.school_code = 'DEMO01' OR q.school_code IS NULL OR q.school_code = '')
-    `, [quizId, sCode]);
+        AND (LOWER(q.school_code) = LOWER($2) OR UPPER(q.school_code) = 'GLOBAL' OR q.school_code IS NULL OR q.school_code = '' OR LOWER($2) = 'demo' OR LOWER($2) = 'global')
+    `, [quizId, sCode]).catch(() => ({ rows: [] }));
 
     if (!qzRes.rows || qzRes.rows.length === 0) {
       req.flash('error', 'Quiz not found or not published for your school');
@@ -296,41 +338,39 @@ async function getTakeQuiz(req, res) {
     const quiz = qzRes.rows[0];
     const isOffline = (quiz.library_type || 'OFFLINE').toUpperCase() === 'OFFLINE';
     const now = new Date();
+    const isPracticeMode = req.query.practice === 'true' || req.query.mode === 'practice';
 
-    // Check Unlock Date
-    if (quiz.unlock_date && !quiz.librarian_override) {
-      const unlockDate = new Date(quiz.unlock_date);
-      if (now < unlockDate) {
-        const remainingDays = Math.ceil((unlockDate - now) / (1000 * 60 * 60 * 24));
+    // Verify Eligibility (skip lock check if user explicitly requested practice mode)
+    if (!isPracticeMode && isOffline && quiz.book_id && !quiz.librarian_override) {
+      const [obrRes, txRes] = await Promise.all([
+        query('SELECT * FROM offline_book_readings WHERE student_id = $1 AND book_id = $2', [studentId, quiz.book_id]).catch(() => ({ rows: [] })),
+        query('SELECT * FROM transactions WHERE user_id = $1 AND book_id = $2', [studentId, quiz.book_id]).catch(() => ({ rows: [] }))
+      ]);
+
+      const obrRows = obrRes.rows || [];
+      const txRows = txRes.rows || [];
+
+      const isReturned = obrRows.some(r => r.return_date || String(r.return_status || '').toUpperCase().includes('RETURNED') || r.quiz_status === 'ELIGIBLE' || r.quiz_status === 'UNLOCKED') ||
+                         txRows.some(t => t.return_date || String(t.status || '').toUpperCase().includes('RETURNED'));
+
+      const isIssued = obrRows.some(r => !r.return_date && String(r.return_status || '').toUpperCase() === 'ISSUED') ||
+                       txRows.some(t => !t.return_date && !String(t.status || '').toUpperCase().includes('RETURNED'));
+
+      if (!isReturned) {
+        const lockMsg = isIssued
+          ? 'You currently have this book issued. Return the physical book to the library desk to unlock verified reader points!'
+          : 'You have not borrowed and returned this physical book yet. You can still test your understanding in Practice Mode!';
         return res.render('quiz_locked', {
           title: 'Quiz Locked - Librika',
           quiz,
-          message: `This quiz unlocks in ${remainingDays} day(s) on ${unlockDate.toLocaleDateString()} to allow adequate reading time. Return to the book and take the quiz once unlocked!`
+          message: lockMsg
         });
       }
-    }
-
-    // Verify Eligibility
-    if (isOffline) {
-      if (quiz.book_id) {
-        const obrRes = await query(
-          'SELECT * FROM offline_book_readings WHERE student_id = $1 AND book_id = $2',
-          [studentId, quiz.book_id]
-        );
-        const obr = obrRes.rows && obrRes.rows[0];
-        if (!obr && !quiz.librarian_override) {
-          return res.render('quiz_locked', {
-            title: 'Quiz Locked - Librika',
-            quiz,
-            message: 'You have not borrowed this book. Please issue this physical book from the library desk to unlock verification.'
-          });
-        }
-      }
-    } else {
+    } else if (!isPracticeMode && !isOffline) {
       const dbrRes = await query(
         'SELECT * FROM digital_book_readings WHERE student_id = $1 AND content_id = $2',
         [studentId, quiz.digital_content_id]
-      );
+      ).catch(() => ({ rows: [] }));
       const dbr = dbrRes.rows && dbrRes.rows[0];
       if (dbr && dbr.retry_locked === 1 && !quiz.librarian_override) {
         return res.render('quiz_locked', {
@@ -351,8 +391,24 @@ async function getTakeQuiz(req, res) {
 
     // Resume active attempt if present
     let activeAttempt = previousAttempts.find(a => a.status === 'IN_PROGRESS');
+    const timeLimitMinutes = parseInt(quiz.time_limit, 10) || 20;
+
+    // Check if existing in-progress attempt has already expired
+    if (activeAttempt) {
+      const startTime = new Date(activeAttempt.started_at).getTime();
+      const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+      const totalAllowedSeconds = timeLimitMinutes * 60;
+      if (elapsedSeconds >= totalAllowedSeconds || (isPracticeMode && elapsedSeconds > 300)) {
+        await query(
+          "UPDATE quiz_attempts SET status = 'AUTO_SUBMITTED', completed_at = $1 WHERE id = $2",
+          [nowIso(), activeAttempt.id]
+        );
+        activeAttempt = null;
+      }
+    }
+
     const maxAttempts = parseInt(quiz.max_attempts, 10) || 3;
-    if (!activeAttempt && previousAttempts.length >= maxAttempts) {
+    if (!activeAttempt && previousAttempts.length >= maxAttempts && !isPracticeMode) {
       req.flash('error', `You have reached the maximum attempt limit (${maxAttempts}) for this quiz.`);
       return res.redirect('/student?module=learn');
     }
@@ -362,9 +418,10 @@ async function getTakeQuiz(req, res) {
     if (!activeAttempt) {
       // Start a new attempt
       const attemptNumber = previousAttempts.length + 1;
+      const totalMarks = parseInt(quiz.total_marks, 10) || 5;
       await query(`
         INSERT INTO quiz_attempts (quiz_id, book_id, digital_content_id, student_id, user_id, school_code, library_type, attempt_number, started_at, status, score, total_marks, percentage, passed)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'IN_PROGRESS', 0, 10, 0, 0)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'IN_PROGRESS', 0, $10, 0, 0)
       `, [
         quiz.id,
         quiz.book_id || null,
@@ -372,9 +429,10 @@ async function getTakeQuiz(req, res) {
         studentId,
         studentId,
         sCode,
-        quiz.library_type || 'OFFLINE',
+        isPracticeMode ? 'PRACTICE' : (quiz.library_type || 'OFFLINE'),
         attemptNumber,
-        nowFormatted
+        nowFormatted,
+        totalMarks
       ]);
 
       const lastAttRes = await query(
@@ -409,11 +467,15 @@ async function getTakeQuiz(req, res) {
       };
     });
 
-    const timeLimitMinutes = parseInt(quiz.time_limit, 10) || 20;
-    const startTime = new Date(activeAttempt.started_at).getTime();
-    const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
     const totalAllowedSeconds = timeLimitMinutes * 60;
-    const secondsRemaining = Math.max(0, totalAllowedSeconds - elapsedSeconds);
+    let secondsRemaining = totalAllowedSeconds;
+    if (activeAttempt && activeAttempt.started_at && !isPracticeMode) {
+      const startTime = new Date(activeAttempt.started_at).getTime();
+      const elapsedSeconds = Math.floor(Math.max(0, (Date.now() - startTime) / 1000));
+      if (elapsedSeconds < totalAllowedSeconds && elapsedSeconds > 0) {
+        secondsRemaining = totalAllowedSeconds - elapsedSeconds;
+      }
+    }
 
     // Check Points Expiry State
     const deadlineDate = quiz.points_deadline ? new Date(quiz.points_deadline) : null;
@@ -427,8 +489,9 @@ async function getTakeQuiz(req, res) {
       secondsRemaining,
       timeLimitMinutes,
       isPointsExpired,
+      isPracticeMode,
       pointsDeadline: quiz.points_deadline,
-      passingPercentage: quiz.passing_percentage || 80
+      passingPercentage: quiz.passing_percentage || 60
     });
   } catch (err) {
     console.error('getTakeQuiz error:', err);
@@ -444,7 +507,7 @@ async function getTakeQuiz(req, res) {
 async function postSubmitQuizAttempt(req, res) {
   try {
     const studentId = req.session.user_id;
-    const sCode = req.session.school_code || 'DPS123';
+    const sCode = req.session.school_code || 'GLOBAL';
     const quizId = req.params.id;
     const { attempt_id, answers, time_taken_seconds } = req.body;
 
@@ -473,6 +536,25 @@ async function postSubmitQuizAttempt(req, res) {
       answers,
       timeTakenSeconds: parseInt(time_taken_seconds, 10) || 0
     });
+
+    // Multi-device notification dispatch for student quiz results
+    try {
+      const qRes = await query('SELECT title FROM quizzes WHERE id = $1', [quizId]);
+      const quizTitle = (qRes.rows && qRes.rows[0]) ? qRes.rows[0].title : 'Reading Quiz';
+      const notifService = require('../services/notificationService');
+      await notifService.notifyQuizResultPublished({
+        io: req.app ? req.app.get('io') : null,
+        studentId,
+        schoolCode: sCode,
+        quizId,
+        quizTitle,
+        score: gradingResult.score,
+        maxScore: gradingResult.totalMarks,
+        passed: gradingResult.passed
+      });
+    } catch (notifErr) {
+      console.warn('[Quiz] Result notification error:', notifErr.message);
+    }
 
     return res.json({
       status: 'success',
@@ -504,7 +586,7 @@ async function getQuizResult(req, res) {
     if (!studentId) return res.redirect('/login');
 
     const attRes = await query(`
-      SELECT qa.*, q.title as quiz_title, q.passing_percentage, q.points_deadline,
+      SELECT qa.*, q.title as quiz_title, q.passing_percentage,
              b.title as book_title, dc.title as digital_title
       FROM quiz_attempts qa
       JOIN quizzes q ON qa.quiz_id = q.id
@@ -702,14 +784,28 @@ async function getAdminQuizzesList(req, res) {
   try {
     const sCode = req.session.school_code || 'GLOBAL';
 
-    // Fetch active student-specific book readings and their linked quizzes
+    // 1. Fetch entire school quiz bank
+    const quizzesBankRes = await query(`
+      SELECT q.*, 
+             b.title as book_title, b.author as book_author, b.pages as book_pages, b.cover_url as book_cover,
+             (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = q.id) as question_count,
+             (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = q.id) as total_attempts,
+             (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = q.id AND qa.passed = 1) as passed_attempts
+      FROM quizzes q
+      LEFT JOIN books b ON q.book_id = b.id
+      WHERE (LOWER(q.school_code) = LOWER($1) OR UPPER(q.school_code) = 'GLOBAL' OR q.school_code IS NULL OR q.school_code = '' OR LOWER($1) = 'demo' OR LOWER($1) = 'global')
+      ORDER BY q.id ASC
+    `, [sCode]).catch(() => ({ rows: [] }));
+
+    // 2. Fetch active student-specific book readings and their linked quizzes
     const studentQuizzesRes = await query(`
       SELECT obr.id as reading_id, obr.student_id, obr.book_id, obr.transaction_id,
              obr.issue_date, obr.due_date, obr.return_date, obr.return_status,
              obr.quiz_status, obr.librarian_override, obr.unlock_date, obr.points_deadline,
              u.name as student_name, COALESCE(u.class, 'Class 10') as student_class, u.phone as student_phone,
              b.title as book_title, b.author as book_author, b.pages as book_pages, b.cover_url as book_cover,
-             qz.id as quiz_id, qz.title as quiz_title, qz.passing_percentage, qz.question_count,
+             qz.id as quiz_id, qz.title as quiz_title, qz.passing_percentage,
+             (SELECT COUNT(*) FROM quiz_questions qq WHERE qq.quiz_id = qz.id) as question_count,
              (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = qz.id AND qa.student_id = obr.student_id) as student_attempts,
              (SELECT COUNT(*) FROM quiz_attempts qa WHERE qa.quiz_id = qz.id AND qa.student_id = obr.student_id AND qa.passed = 1) as student_passed
       FROM offline_book_readings obr
@@ -720,11 +816,15 @@ async function getAdminQuizzesList(req, res) {
         WHERE (id = obr.quiz_variant_id OR book_id = b.id)
         ORDER BY id ASC LIMIT 1
       )
-      WHERE (LOWER(obr.school_code) = LOWER($1) OR obr.school_code = 'GLOBAL' OR obr.school_code = 'DPS123' OR obr.school_code = 'DEMO01' OR obr.school_code IS NULL OR obr.school_code = '')
+      WHERE (LOWER(obr.school_code) = LOWER($1) OR obr.school_code = 'GLOBAL' OR obr.school_code IS NULL OR obr.school_code = '')
       ORDER BY obr.id DESC
-    `, [sCode]);
+    `, [sCode]).catch(() => ({ rows: [] }));
 
-    return res.json({ status: 'success', quizzes: studentQuizzesRes.rows || [] });
+    return res.json({
+      status: 'success',
+      quizzes: studentQuizzesRes.rows || [],
+      quizBank: quizzesBankRes.rows || []
+    });
   } catch (err) {
     console.error('getAdminQuizzesList error:', err);
     return res.status(500).json({ status: 'error', message: err.message });
@@ -801,7 +901,7 @@ async function postLibrarianQuizOverride(req, res) {
  */
 async function getAdminQuizSettings(req, res) {
   try {
-    const sCode = req.session.school_code || 'DPS123';
+    const sCode = req.session.school_code || 'GLOBAL';
     const settings = await quizVerificationService.getQuizSettings(sCode);
     return res.json({ status: 'success', settings });
   } catch (err) {
@@ -815,7 +915,7 @@ async function getAdminQuizSettings(req, res) {
  */
 async function postAdminQuizSettings(req, res) {
   try {
-    const sCode = req.session.school_code || 'DPS123';
+    const sCode = req.session.school_code || 'GLOBAL';
     const settingsToSave = req.body;
 
     for (const [key, val] of Object.entries(settingsToSave)) {

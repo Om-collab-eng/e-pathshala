@@ -2414,6 +2414,19 @@
             <span>Progress &amp; Badges</span>
           </button>
         </li>
+        <li>
+          <button class="sp-nav-btn <%= currentModule === 'battlegrounds' ? 'active' : '' %>" id="spnav-battlegrounds" onclick="switchStudentModule('battlegrounds', this)">
+            <span class="sp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+            <span>Battlegrounds</span>
+            <span class="sp-nav-badge" style="background:#F3E8FF;color:#7C3AED;font-weight:800;">1v1</span>
+          </button>
+        </li>
+        <li>
+          <button class="sp-nav-btn <%= currentModule === 'ai' ? 'active' : '' %>" id="spnav-ai" onclick="switchStudentModule('ai', this)">
+            <span class="sp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+            <span>AI Assistant</span>
+          </button>
+        </li>
 
         <div class="sp-nav-section-title">COMMUNICATIONS &amp; DESK</div>
 
@@ -2425,7 +2438,7 @@
           </a>
         </li>
         <li>
-          <button class="sp-nav-btn" onclick="scrollToStudentNotices()" title="School Announcements">
+          <button class="sp-nav-btn <%= currentModule === 'notices' ? 'active' : '' %>" id="spnav-notices" onclick="switchStudentModule('notices', this)" title="School Announcements & Real-time Notices">
             <span class="sp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
             <span>Notice Board</span>
           </button>
@@ -2480,16 +2493,13 @@
             </div>
           <% } %>
 
-          <button class="sp-top-btn sp-ai-top-btn" onclick="switchStudentModule('ai')" title="AI Study Assistant" aria-label="AI Study Assistant">
-            <svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
-          </button>
           <div class="sp-streak-pill" title="Consecutive Reading Days">
             <svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> <strong><%= stats.readingStreak %></strong><span class="sp-streak-label"> Day Streak</span>
           </div>
           <button class="sp-top-btn" onclick="openDigitalPassModal()" title="View Digital Library Pass">
             <svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/><line x1="15" y1="12" x2="17" y2="12"/><line x1="7" y1="16" x2="17" y2="16"/></svg>
           </button>
-          <button class="sp-top-btn" onclick="openNotificationDrawer()" title="Notifications" aria-label="Notifications" style="position:relative;">
+          <button class="sp-top-btn" onclick="switchStudentModule('notices', document.getElementById('spnav-notices'))" title="Notice Board &amp; Alerts" aria-label="Notice Board" style="position:relative;">
             <svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span class="sp-notif-count" style="display:none;position:absolute;top:-4px;right:-4px;background:#DC2626;color:#fff;font-size:0.62rem;font-weight:800;padding:1px 5px;border-radius:9999px;"></span>
           </button>
@@ -2649,20 +2659,24 @@
                     <img src="/assets/illustrations/student-dashboard/notice-board-megaphone.svg" alt="" style="height:30px;object-fit:contain;">
                   </div>
                   <div class="std-notices-list">
-                    <% if (stdAnnouncements.length === 0) { %>
+                    <% if (stdAnnouncements.length === 0 && (!notifications || notifications.length === 0)) { %>
                       <div class="std-notice-item">
-                        <h4 class="std-notice-title">Library Week &mdash; Return Borrowed Books</h4>
-                        <div class="std-notice-meta">Published on <%= new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) %></div>
-                        <p class="std-notice-text">Please return any overdue books by the end of this week to maintain good standing.</p>
-                        <a href="javascript:void(0)" onclick="switchStudentModule('borrowings')" class="std-notice-readmore">View Borrowings &rarr;</a>
+                        <h4 class="std-notice-title">No notices yet</h4>
+                        <p class="std-notice-text">Real-time alerts for book issues, returns, due dates, fees, and school announcements will appear here.</p>
                       </div>
                     <% } else { %>
-                      <% stdAnnouncements.slice(0, 3).forEach(a => { %>
+                      <% (notifications || []).slice(0, 2).forEach(n => { %>
+                        <div class="std-notice-item">
+                          <h4 class="std-notice-title"><%= n.title || 'Library Alert' %></h4>
+                          <div class="std-notice-meta"><%= renderDate(n.created_at) %></div>
+                          <p class="std-notice-text"><%= n.message %></p>
+                        </div>
+                      <% }) %>
+                      <% stdAnnouncements.slice(0, 2).forEach(a => { %>
                         <div class="std-notice-item">
                           <h4 class="std-notice-title"><%= a.title %></h4>
                           <div class="std-notice-meta">Published on <%= renderDate(a.created_at) %></div>
-                          <p class="std-notice-text"><%= (a.content || a.message || '').slice(0, 120) %><%= (a.content || a.message || '').length > 120 ? '...' : '' %></p>
-                          <a href="javascript:void(0)" onclick="openAnnouncementModal('<%= encodeURIComponent(JSON.stringify(a)) %>')" class="std-notice-readmore">Read more &rarr;</a>
+                          <p class="std-notice-text"><%= a.content || a.message || '' %></p>
                         </div>
                       <% }) %>
                     <% } %>
@@ -4223,18 +4237,6 @@
             </div>
           </div>
 
-          <!-- Knowledge Battlegrounds (1v1 Quiz Battles) -->
-          <div class="sp-card" style="margin-top:20px;border:1.5px solid #C7D2FE;background:linear-gradient(135deg,#FFFFFF 0%,#F5F3FF 100%);">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
-              <div>
-                <h3 class="sp-card-title" style="margin:0;">Knowledge Battlegrounds (1v1 Quiz Battles)</h3>
-                <div style="font-size:0.8rem;color:#475569;">Challenge a campus peer to a 5-question book &amp; trivia duel to win bonus XP!</div>
-              </div>
-              <button type="button" id="startBattleBtn" onclick="startKnowledgeBattle()" class="btn-primary" style="padding:8px 16px;font-size:0.84rem;">Start 1v1 Battle (+XP)</button>
-            </div>
-            <div id="battleArenaBox" style="display:none;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:16px;margin-top:10px;"></div>
-          </div>
-
           <script>
             async function equipDigitalReward(frameName, btn) {
               const res = await fetch('/student/api/gamification/equip', {
@@ -4246,250 +4248,257 @@
                 location.reload();
               }
             }
-
-            let _battleQuestions = [];
-            async function startKnowledgeBattle() {
-              const box = document.getElementById('battleArenaBox');
-              if (!box) return;
-              box.style.display = 'block';
-              box.innerHTML = '<div style="font-size:0.85rem;color:#64748B;">Matching you with a campus challenger...</div>';
-              const res = await fetch('/student/api/battlegrounds');
-              const data = await res.json().catch(() => ({}));
-              if (data.status !== 'success') {
-                box.innerHTML = '<div style="color:#BE123C;">Could not load Knowledge Battlegrounds.</div>';
-                return;
-              }
-              _battleQuestions = data.questions || [];
-              let html = '<div style="display:flex;align-items:center;justify-content:space-between;background:#EEF2FF;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:0.84rem;font-weight:800;color:#0F172A;">' +
-                '<span>You (' + (data.me.overall_reader_score || 0) + ' XP)</span><span style="color:#7C3AED;">VS</span><span>' + data.rival.name + ' (' + (data.rival.overall_reader_score || 0) + ' XP)</span></div>';
-              _battleQuestions.forEach((q, idx) => {
-                html += '<div style="margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #F1F5F9;">' +
-                  '<div style="font-weight:700;font-size:0.86rem;color:#0F172A;margin-bottom:6px;">' + (idx + 1) + '. ' + q.q + '</div>' +
-                  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;">';
-                q.options.forEach((opt, oi) => {
-                  html += '<label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px 10px;cursor:pointer;">' +
-                    '<input type="radio" name="bg_q_' + idx + '" value="' + oi + '"> ' + opt + '</label>';
-                });
-                html += '</div></div>';
-              });
-              html += '<button type="button" onclick="submitKnowledgeBattle()" class="btn-primary" style="width:100%;justify-content:center;">Submit Battle Answers</button>';
-              box.innerHTML = html;
-            }
-
-            async function submitKnowledgeBattle() {
-              const answers = _battleQuestions.map((_, idx) => {
-                const checked = document.querySelector('input[name="bg_q_' + idx + '"]:checked');
-                return checked ? Number(checked.value) : -1;
-              });
-              const res = await fetch('/student/api/battlegrounds/play', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ answers })
-              });
-              const data = await res.json().catch(() => ({}));
-              const box = document.getElementById('battleArenaBox');
-              if (data.status === 'success' && box) {
-                box.innerHTML = '<div style="text-align:center;padding:12px;">' +
-                  '<div style="font-size:1.25rem;font-weight:800;color:' + (data.won ? '#059669' : '#4361EE') + ';">' + (data.won ? 'VICTORY! You won the 1v1 Battle!' : 'Battle Complete!') + '</div>' +
-                  '<div style="font-size:0.88rem;color:#475569;margin:6px 0;">Your Score: <strong>' + data.correctCount + '/' + data.total + '</strong> · Rival Score: <strong>' + data.rivalScore + '/5</strong></div>' +
-                  '<div style="font-size:1.1rem;font-weight:800;color:#7C3AED;margin-bottom:10px;">+' + data.xpEarned + ' XP Earned! (Total: ' + data.newXp + ' XP)</div>' +
-                  '<button type="button" onclick="startKnowledgeBattle()" class="btn-primary" style="font-size:0.8rem;">Play Another Round</button></div>';
-                const pill = document.getElementById('rewardsXpPill');
-                if (pill) pill.textContent = data.newXp + ' XP';
-              }
-            }
           </script>
 
         </section>
 
         <!-- ─────────────────────────────────────────────────────────────
-             MODULE 08B — NOTICE BOARD (FULL TIMELINE VIEW)
+             MODULE 08A2 — KNOWLEDGE BATTLEGROUNDS (DEDICATED SOLO 1v1)
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-battlegrounds" class="sp-module-view <%= currentModule === 'battlegrounds' ? 'active' : '' %>">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;">
+            <div>
+              <h1 style="font-family:'Outfit',sans-serif;font-size:1.85rem;font-weight:900;color:#0F172A;letter-spacing:-0.03em;margin:0 0 6px 0;">Knowledge Battlegrounds</h1>
+              <p style="margin:0;font-size:0.88rem;color:#64748B;">Solo 1v1 quiz duels against Libra Bot &mdash; no second player required. Win bonus XP anytime!</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <select id="battleDifficultySelect" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;font-weight:700;font-size:0.82rem;color:#0F172A;">
+                <option value="easy">Easy Bot (Rookie)</option>
+                <option value="medium" selected>Medium Bot (Scholar)</option>
+                <option value="hard">Hard Bot (Grandmaster)</option>
+              </select>
+              <button type="button" id="startBattleBtn" onclick="startKnowledgeBattle()" class="btn-primary" style="padding:9px 18px;font-size:0.85rem;border-radius:10px;">Start Solo 1v1 Battle</button>
+            </div>
+          </div>
+
+          <div id="battleArenaBox" class="sp-card" style="border:1.5px solid #C7D2FE;background:linear-gradient(135deg,#FFFFFF 0%,#F5F3FF 100%);padding:22px;border-radius:16px;">
+            <div style="text-align:center;padding:24px 12px;">
+              <div style="width:56px;height:56px;border-radius:16px;background:#EEF2FF;color:#4F46E5;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              </div>
+              <h3 style="margin:0 0 6px 0;font-size:1.15rem;font-weight:800;color:#0F172A;">Ready for a Solo 1v1 Duel?</h3>
+              <p style="margin:0 0 16px 0;font-size:0.86rem;color:#475569;">Pick a difficulty above and click <strong>Start Solo 1v1 Battle</strong> to face Libra Bot across 5 rapid-fire questions.</p>
+              <button type="button" onclick="startKnowledgeBattle()" class="btn-primary" style="padding:9px 20px;font-size:0.85rem;">Launch 5-Question Duel</button>
+            </div>
+          </div>
+
+          <script>
+            let _battleQuestions = [];
+            let _battleLoading = false;
+            let _battleSubmitting = false;
+
+            async function startKnowledgeBattle() {
+              if (_battleLoading) return;
+              const box = document.getElementById('battleArenaBox');
+              const btn = document.getElementById('startBattleBtn');
+              const diff = document.getElementById('battleDifficultySelect')?.value || 'medium';
+              if (!box) return;
+
+              _battleLoading = true;
+              if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
+              box.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.88rem;color:#64748B;">Preparing your Solo 1v1 Arena...</div>';
+
+              try {
+                const res = await fetch('/student/api/battlegrounds?difficulty=' + encodeURIComponent(diff));
+                const data = await res.json().catch(() => ({}));
+                if (data.status !== 'success') {
+                  box.innerHTML = '<div style="color:#BE123C;font-weight:700;padding:12px;">Could not load Knowledge Battlegrounds. Please try again.</div>';
+                  return;
+                }
+                _battleQuestions = data.questions || [];
+                let html = '<div style="display:flex;align-items:center;justify-content:space-between;background:#EEF2FF;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:0.88rem;font-weight:800;color:#0F172A;flex-wrap:wrap;gap:8px;">' +
+                  '<span>' + (data.me.name || 'You') + ' (' + (data.me.overall_reader_score || 0) + ' XP)</span>' +
+                  '<span style="background:#7C3AED;color:#fff;padding:2px 10px;border-radius:999px;font-size:0.75rem;">VS</span>' +
+                  '<span>' + data.rival.name + ' (' + (data.rival.overall_reader_score || 0) + ' XP)</span></div>';
+
+                _battleQuestions.forEach((q, idx) => {
+                  html += '<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;margin-bottom:12px;">' +
+                    '<div style="font-weight:800;font-size:0.9rem;color:#0F172A;margin-bottom:10px;">' + (idx + 1) + '. ' + q.q + '</div>' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">';
+                  q.options.forEach((opt, oi) => {
+                    html += '<label onclick="selectBattleOption(' + idx + ', ' + oi + ', this)" class="bg-opt-' + idx + '" style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;color:#1E293B;background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:10px;padding:9px 12px;cursor:pointer;transition:all 0.15s ease;">' +
+                      '<input type="radio" name="bg_q_' + idx + '" value="' + oi + '" style="accent-color:#4F46E5;"> <span>' + opt + '</span></label>';
+                  });
+                  html += '</div></div>';
+                });
+
+                html += '<button type="button" id="submitBattleBtn" onclick="submitKnowledgeBattle()" class="btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:0.92rem;border-radius:10px;margin-top:6px;">Submit Battle Answers</button>';
+                box.innerHTML = html;
+              } finally {
+                _battleLoading = false;
+                if (btn) { btn.disabled = false; btn.textContent = 'Start Solo 1v1 Battle'; }
+              }
+            }
+
+            function selectBattleOption(qIdx, optIdx, el) {
+              document.querySelectorAll('.bg-opt-' + qIdx).forEach(lbl => {
+                lbl.style.borderColor = '#E2E8F0';
+                lbl.style.background = '#F8FAFC';
+              });
+              if (el) {
+                el.style.borderColor = '#4F46E5';
+                el.style.background = '#EEF2FF';
+              }
+            }
+
+            async function submitKnowledgeBattle() {
+              if (_battleSubmitting) return;
+              const subBtn = document.getElementById('submitBattleBtn');
+              const answers = _battleQuestions.map((_, idx) => {
+                const checked = document.querySelector('input[name="bg_q_' + idx + '"]:checked');
+                return checked ? Number(checked.value) : -1;
+              });
+              const questionIds = _battleQuestions.map(q => q.id);
+              const difficulty = document.getElementById('battleDifficultySelect')?.value || 'medium';
+
+              _battleSubmitting = true;
+              if (subBtn) { subBtn.disabled = true; subBtn.textContent = 'Calculating Score...'; }
+
+              try {
+                const res = await fetch('/student/api/battlegrounds/play', {
+                  method: 'POST', headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ answers, questionIds, difficulty })
+                });
+                const data = await res.json().catch(() => ({}));
+                const box = document.getElementById('battleArenaBox');
+                if (data.status === 'success' && box) {
+                  box.innerHTML = '<div style="text-align:center;padding:20px 12px;">' +
+                    '<div style="font-size:1.35rem;font-weight:900;color:' + (data.won ? '#059669' : '#4361EE') + ';margin-bottom:6px;">' + (data.won ? 'VICTORY! You defeated Libra Bot!' : 'Duel Complete! Good Effort!') + '</div>' +
+                    '<div style="font-size:0.9rem;color:#475569;margin-bottom:10px;">Your Score: <strong>' + data.correctCount + '/' + data.total + '</strong> &middot; Bot Score: <strong>' + data.rivalScore + '/5</strong></div>' +
+                    '<div style="display:inline-block;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:999px;padding:6px 18px;font-size:1.05rem;font-weight:900;color:#4F46E5;margin-bottom:16px;">+' + data.xpEarned + ' XP Earned (Total: ' + data.newXp + ' XP)</div><br>' +
+                    '<button type="button" onclick="startKnowledgeBattle()" class="btn-primary" style="font-size:0.86rem;padding:9px 20px;">Play Another Solo 1v1</button></div>';
+                  const pill = document.getElementById('rewardsXpPill');
+                  if (pill) pill.textContent = data.newXp + ' XP';
+                }
+              } finally {
+                _battleSubmitting = false;
+              }
+            }
+          </script>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 08B — NOTICE BOARD (REAL-TIME NOTICES & ANNOUNCEMENTS)
              ───────────────────────────────────────────────────────────── -->
         <section id="module-notices" class="sp-module-view <%= currentModule === 'notices' ? 'active' : '' %>">
           
-          <div style="margin-bottom:24px;">
-            <h1 style="font-family:'Outfit',sans-serif;font-size:1.85rem;font-weight:900;color:#0F172A;letter-spacing:-0.03em;margin:0 0 6px 0;">Notice Board</h1>
-            <p style="margin:0;font-size:0.88rem;color:#64748B;">Official circulars, administrative alerts, and library announcements.</p>
+          <div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+            <div>
+              <h1 style="font-family:'Outfit',sans-serif;font-size:1.85rem;font-weight:900;color:#0F172A;letter-spacing:-0.03em;margin:0 0 6px 0;">Notice Board</h1>
+              <p style="margin:0;font-size:0.88rem;color:#64748B;">Real-time library alerts (book issues, returns, due dates, fees) and official school announcements.</p>
+            </div>
           </div>
 
-          <div style="position:relative;padding-left:36px;border-left:2px solid #E2E8F0;margin:20px 0 40px 10px;">
-            
-            <!-- Item 1 -->
-            <div style="position:relative;margin-bottom:32px;">
-              <div style="position:absolute;left:-49px;top:2px;width:26px;height:26px;border-radius:50%;background:#4361EE;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;box-shadow:0 0 0 4px #FFFFFF;">
-                <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              </div>
-              <div style="background:#4361EE;color:#fff;font-size:0.75rem;font-weight:800;padding:3px 12px;border-radius:999px;width:fit-content;margin-bottom:10px;">
-                30 Jul, 2026
-              </div>
-              <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:20px 24px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                  <h4 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Demo: Library week &mdash; bring back borrowed books</h4>
-                  <span style="font-size:0.78rem;color:#64748B;display:inline-flex;align-items:center;gap:4px;"><svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 3 months ago</span>
-                </div>
-                <p style="margin:0 0 16px 0;font-size:0.88rem;color:#475569;line-height:1.5;">
-                  It is Library Week. Please return any borrowed books by the end of this week to avoid a late fee. New catalog acquisitions will also be on display at the circulation desk.
-                </p>
-                <div style="display:flex;justify-content:flex-end;">
-                  <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:6px 14px;border-radius:8px;font-weight:700;" onclick="switchStudentModule('borrowings')">Read more &rarr;</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Item 2 -->
-            <div style="position:relative;margin-bottom:32px;">
-              <div style="position:absolute;left:-49px;top:2px;width:26px;height:26px;border-radius:50%;background:#4361EE;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;box-shadow:0 0 0 4px #FFFFFF;">
-                <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              </div>
-              <div style="background:#4361EE;color:#fff;font-size:0.75rem;font-weight:800;padding:3px 12px;border-radius:999px;width:fit-content;margin-bottom:10px;">
-                01 Jul, 2026
-              </div>
-              <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:20px 24px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                  <h4 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">NEWS ALERT</h4>
-                  <span style="font-size:0.78rem;color:#64748B;display:inline-flex;align-items:center;gap:4px;"><svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> 5 months ago</span>
-                </div>
-                <p style="margin:0 0 16px 0;font-size:0.88rem;color:#475569;line-height:1.5;">
-                  Dear Parents and Students, Greetings! We are pleased to inform you that the school is launching a new AI mobile application designed to streamline fee payments and facilitate various school-related activities. The app will provide a convenient and efficient platform.
-                </p>
-                <div style="display:flex;justify-content:flex-end;">
-                  <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:6px 14px;border-radius:8px;font-weight:700;" onclick="alert('Notice details acknowledged.')">Read more &rarr;</button>
-                </div>
-              </div>
-            </div>
-
-            <% if (announcements && announcements.length > 0) { %>
-              <% announcements.forEach((a, idx) => { %>
-                <div style="position:relative;margin-bottom:32px;">
-                  <div style="position:absolute;left:-49px;top:2px;width:26px;height:26px;border-radius:50%;background:#2563EB;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;box-shadow:0 0 0 4px #FFFFFF;">
+          <div id="studentNoticeTimeline" style="position:relative;padding-left:36px;border-left:2px solid #E2E8F0;margin:20px 0 40px 10px;">
+            <%
+              const _realtimeNotices = [];
+              if (typeof overdueAlerts !== 'undefined' && Array.isArray(overdueAlerts)) {
+                overdueAlerts.forEach(ov => {
+                  _realtimeNotices.push({
+                    badge: ov.days_overdue > 0 ? 'Overdue / Fee Alert' : 'Due Soon',
+                    color: ov.days_overdue > 0 ? '#DC2626' : '#D97706',
+                    title: (ov.days_overdue > 0 ? 'Book Overdue: ' : 'Book Due Soon: ') + (ov.book_title || 'Borrowed Book'),
+                    body: ov.days_overdue > 0
+                      ? ('Overdue by ' + ov.days_overdue + ' day(s). Estimated late fee: ₹' + (ov.estimated_fine || 0) + '. Please return it at the library desk.')
+                      : ('Due on ' + (ov.due_date || 'soon') + '. Return on time to avoid late fees.'),
+                    dateStr: ov.due_date || 'Active Alert'
+                  });
+                });
+              }
+              if (typeof notifications !== 'undefined' && Array.isArray(notifications)) {
+                notifications.forEach(n => {
+                  const nType = String(n.type || '').toUpperCase();
+                  const isFee = nType.includes('FINE') || nType.includes('FEE') || nType.includes('OVERDUE');
+                  const isReturn = nType.includes('RETURN');
+                  const isIssue = nType.includes('ISSUE');
+                  _realtimeNotices.push({
+                    badge: isFee ? 'Fee / Expiry Alert' : (isReturn ? 'Book Returned' : (isIssue ? 'Book Issued' : 'Library Notice')),
+                    color: isFee ? '#DC2626' : (isReturn ? '#059669' : '#4361EE'),
+                    title: n.title || (isFee ? 'Fee / Due Notice' : (isReturn ? 'Book Return Confirmation' : (isIssue ? 'Book Issued' : 'Real-Time Alert'))),
+                    body: n.message || '',
+                    dateStr: renderDate(n.created_at)
+                  });
+                });
+              }
+              if (typeof announcements !== 'undefined' && Array.isArray(announcements)) {
+                announcements.forEach(a => {
+                  _realtimeNotices.push({
+                    badge: 'School Circular',
+                    color: '#2563EB',
+                    title: a.title || 'Announcement',
+                    body: a.content || a.message || '',
+                    dateStr: renderDate(a.created_at)
+                  });
+                });
+              }
+            %>
+            <% if (_realtimeNotices.length > 0) { %>
+              <% _realtimeNotices.forEach((item) => { %>
+                <div style="position:relative;margin-bottom:24px;">
+                  <div style="position:absolute;left:-49px;top:2px;width:26px;height:26px;border-radius:50%;background:<%= item.color %>;color:#fff;display:flex;align-items:center;justify-content:center;font-size:0.75rem;box-shadow:0 0 0 4px #FFFFFF;">
                     <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                   </div>
-                  <div style="background:#2563EB;color:#fff;font-size:0.75rem;font-weight:800;padding:3px 12px;border-radius:999px;width:fit-content;margin-bottom:10px;">
-                    <%= renderDate(a.created_at) %>
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                    <span style="background:<%= item.color %>;color:#fff;font-size:0.72rem;font-weight:800;padding:3px 11px;border-radius:999px;"><%= item.dateStr %></span>
+                    <span style="background:#F1F5F9;color:#334155;font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:999px;"><%= item.badge %></span>
                   </div>
-                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:20px 24px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
-                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                      <h4 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;"><%= a.title %></h4>
-                      <span style="font-size:0.78rem;color:#64748B;display:inline-flex;align-items:center;gap:4px;"><svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Verified Circular</span>
-                    </div>
-                    <p style="margin:0 0 16px 0;font-size:0.88rem;color:#475569;line-height:1.5;">
-                      <%= a.content || a.message %>
-                    </p>
-                    <div style="display:flex;justify-content:flex-end;">
-                      <button type="button" class="btn-secondary" style="font-size:0.8rem;padding:6px 14px;border-radius:8px;font-weight:700;" onclick="openAnnouncementModal('<%= encodeURIComponent(JSON.stringify(a)) %>')">Read more &rarr;</button>
-                    </div>
+                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:16px 20px;box-shadow:0 1px 3px rgba(15,23,42,0.04);">
+                    <h4 style="margin:0 0 6px 0;font-size:1.02rem;font-weight:800;color:#0F172A;"><%= item.title %></h4>
+                    <p style="margin:0;font-size:0.88rem;color:#475569;line-height:1.5;"><%= item.body %></p>
                   </div>
                 </div>
               <% }) %>
+            <% } else { %>
+              <div style="background:#FFFFFF;border:1px dashed #CBD5E1;border-radius:14px;padding:28px;text-align:center;color:#64748B;">
+                <div style="font-weight:800;color:#0F172A;margin-bottom:4px;">No notices yet</div>
+                <div style="font-size:0.85rem;">Real-time alerts for book issues, returns, due dates, fees, and school circulars will appear here automatically.</div>
+              </div>
             <% } %>
-
           </div>
 
         </section>
 
         <!-- ─────────────────────────────────────────────────────────────
-             MODULE 09 — AI ASSISTANT (INSTITUTIONAL DARK SLATE CHAT)
+             MODULE 09 — AI ASSISTANT (CLEAN RESPONSIVE WORKSPACE)
              ───────────────────────────────────────────────────────────── -->
         <section id="module-ai" class="sp-module-view <%= currentModule === 'ai' ? 'active' : '' %>">
-          
-          <div class="std-ai-dark-container">
-            
-            <!-- Left Chat History Sidebar (Matches Reference) -->
-            <div class="std-ai-dark-sidebar">
-              <button type="button" class="btn-primary" style="background:#4361EE;color:#fff;border:none;border-radius:10px;padding:10px;font-size:0.85rem;font-weight:800;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin-bottom:12px;" onclick="resetAiChatSession()">
-                <span>+</span> <span>New Chat</span>
-              </button>
-
-              <div style="font-size:0.68rem;font-weight:800;color:#64748B;letter-spacing:0.05em;text-transform:uppercase;margin:8px 0 4px 6px;">
-                Recent Conversations
+          <div style="background:#0F172A;border-radius:18px;border:1px solid #1E293B;overflow:hidden;display:flex;flex-direction:column;min-height:540px;box-shadow:0 12px 32px rgba(15,23,42,0.16);">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#111C33;border-bottom:1px solid #1E293B;gap:10px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;display:flex;align-items:center;justify-content:center;">
+                  <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </div>
+                <div>
+                  <h3 style="margin:0;font-size:0.98rem;font-weight:800;color:#F8FAFC;">Librika AI Study Assistant</h3>
+                  <span style="font-size:0.72rem;color:#34D399;font-weight:700;">● Online &bull; Scoped to Your School Library</span>
+                </div>
               </div>
+              <button type="button" onclick="resetAiChatSession()" style="background:#1E293B;color:#E2E8F0;border:1px solid #334155;font-size:0.78rem;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;">+ New Chat</button>
+            </div>
 
-              <div style="display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1;">
-                <div class="std-ai-history-item" onclick="sendPresetAiPrompt('My active borrowings & dues')">
-                  <strong style="color:#F1F5F9;font-size:0.82rem;">My active borrowings & dues</strong>
-                  <span style="font-size:0.7rem;color:#64748B;">3 hours ago</span>
+            <div id="aiChatBox" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:18px;min-height:360px;">
+              <div id="aiWelcomeCard" style="text-align:center;margin:auto;max-width:540px;padding:16px 0;">
+                <div style="width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,#4F46E5,#7C3AED);color:#fff;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;box-shadow:0 8px 24px rgba(79,70,229,0.35);">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </div>
-                <div class="std-ai-history-item" onclick="sendPresetAiPrompt('Books due this week')">
-                  <strong style="color:#F1F5F9;font-size:0.82rem;">Books due this week</strong>
-                  <span style="font-size:0.7rem;color:#64748B;">5 months ago</span>
-                </div>
-                <div class="std-ai-history-item" onclick="sendPresetAiPrompt('How to renew a borrowed book?')">
-                  <strong style="color:#F1F5F9;font-size:0.82rem;">How to renew a borrowed book?</strong>
-                  <span style="font-size:0.7rem;color:#64748B;">5 months ago</span>
-                </div>
-                <div class="std-ai-history-item" onclick="sendPresetAiPrompt('Search science & literature e-books')">
-                  <strong style="color:#F1F5F9;font-size:0.82rem;">Search science & literature e-books</strong>
-                  <span style="font-size:0.7rem;color:#64748B;">7 months ago</span>
+                <h2 style="font-family:'Outfit',sans-serif;font-size:1.45rem;font-weight:900;color:#FFFFFF;margin:0 0 6px 0;">How can I help you today?</h2>
+                <p style="font-size:0.84rem;color:#94A3B8;margin:0 0 18px 0;">Ask about your borrowed books, due dates, school catalog, or study topics.</p>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;text-align:left;">
+                  <div class="std-ai-chip" onclick="sendPresetAiPrompt('My active borrowings & dues')"><span>My active borrowings &amp; dues</span></div>
+                  <div class="std-ai-chip" onclick="sendPresetAiPrompt('Books due this week')"><span>Books due this week</span></div>
+                  <div class="std-ai-chip" onclick="sendPresetAiPrompt('How to renew a borrowed book?')"><span>How to renew a borrowed book?</span></div>
+                  <div class="std-ai-chip" onclick="sendPresetAiPrompt('Recommend a book from my school catalog')"><span>Recommend a book from my school catalog</span></div>
                 </div>
               </div>
             </div>
 
-            <!-- Center Chat Workspace (Matches Reference) -->
-            <div class="std-ai-dark-main">
-              
-              <!-- Top Pill -->
-              <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1E293B;padding-bottom:14px;margin-bottom:16px;">
-                <div style="display:flex;align-items:center;gap:10px;">
-                  <div style="width:34px;height:34px;border-radius:10px;background:#4361EE;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">
-                    <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
-                  </div>
-                  <div>
-                    <h3 style="margin:0;font-size:0.95rem;font-weight:800;color:#F8FAFC;">AI Assistant</h3>
-                    <span style="font-size:0.72rem;color:#10B981;font-weight:700;">● Online &bull; School Knowledge Base</span>
-                  </div>
-                </div>
-                <button type="button" class="btn-secondary" style="background:#1E293B;color:#94A3B8;border:1px solid #334155;font-size:0.75rem;padding:5px 12px;border-radius:8px;">
-                  <svg class="erp-icon-sm" style="margin-right:6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>Knowledge Base
-                </button>
+            <div style="padding:12px 16px;background:#111C33;border-top:1px solid #1E293B;">
+              <div style="display:flex;gap:10px;background:#0F172A;border:1.5px solid #334155;border-radius:12px;padding:6px 8px 6px 14px;align-items:center;">
+                <input type="text" id="aiMainInput" placeholder="Ask Librika AI anything..." style="flex:1;background:transparent;border:none;outline:none;color:#FFFFFF;font-size:0.9rem;font-family:inherit;" onkeydown="if(event.key==='Enter') sendAiChatMessage()">
+                <button type="button" onclick="sendAiChatMessage()" style="height:36px;padding:0 16px;border-radius:9px;background:#4F46E5;color:#fff;border:none;font-weight:800;font-size:0.84rem;cursor:pointer;">Send</button>
               </div>
-
-              <!-- Chat Message Scroll Log -->
-              <div id="aiChatBox" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:10px 0;margin-bottom:14px;min-height:300px;">
-                
-                <!-- Central Greeting (When no chat history) -->
-                <div id="aiWelcomeCard" style="text-align:center;margin:auto;max-width:520px;padding:20px 0;">
-                  <div style="width:72px;height:72px;border-radius:50%;background:#1E293B;border:2px solid #334155;display:inline-flex;align-items:center;justify-content:center;font-size:2.2rem;margin-bottom:14px;box-shadow:0 4px 20px rgba(0,0,0,0.4);">
-                    <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>
-                  </div>
-                  <h2 style="font-family:'Outfit',sans-serif;font-size:1.6rem;font-weight:900;color:#FFFFFF;margin:0 0 6px 0;">How can I help you today?</h2>
-                  <p style="font-size:0.85rem;color:#94A3B8;margin:0 0 24px 0;">Ask about book loans, catalog search, reading quizzes, or e-library resources</p>
-
-                  <!-- 4 Quick Suggestion Chips (Matches Reference) -->
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;">
-                    <div class="std-ai-chip" onclick="sendPresetAiPrompt('My active borrowings & dues')">
-                      <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> <span>My active borrowings & dues</span>
-                    </div>
-                    <div class="std-ai-chip" onclick="sendPresetAiPrompt('Books due this week')">
-                      <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> <span>Books due this week</span>
-                    </div>
-                    <div class="std-ai-chip" onclick="sendPresetAiPrompt('How to renew a borrowed book?')">
-                      <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <span>How to renew a borrowed book?</span>
-                    </div>
-                    <div class="std-ai-chip" onclick="sendPresetAiPrompt('Search science & literature e-books')">
-                      <svg class="erp-icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> <span>Search science & literature e-books</span>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-
-              <!-- Bottom Chat Input Bar (Matches Reference) -->
-              <div>
-                <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;color:#64748B;margin-bottom:6px;padding:0 4px;">
-                  <span>Today: <strong style="color:#94A3B8;">0 / 50.0k tokens</strong></span>
-                  <span style="color:#4361EE;font-weight:700;">● Intent Mode</span>
-                </div>
-                <div style="display:flex;gap:10px;background:#0F172A;border:1.5px solid #1E293B;border-radius:14px;padding:6px 8px 6px 16px;align-items:center;">
-                  <input type="text" id="aiMainInput" placeholder="Ask me anything..." style="flex:1;background:transparent;border:none;outline:none;color:#FFFFFF;font-size:0.88rem;font-family:inherit;" onkeydown="if(event.key==='Enter') sendAiChatMessage()">
-                  <button type="button" onclick="sendAiChatMessage()" style="width:38px;height:38px;border-radius:10px;background:#4361EE;color:#fff;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1rem;transition:background 0.15s ease;">
-                    →
-                  </button>
-                </div>
-              </div>
-
             </div>
-
           </div>
-
         </section>
 
         <!-- ─────────────────────────────────────────────────────────────
@@ -4545,7 +4554,7 @@
               <div class="sp-card" style="display:flex;flex-direction:column;gap:14px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                   <h3 class="sp-card-title" style="margin:0;">Quiz Results &amp; Reader Stats</h3>
-                  <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:5px 10px;" onclick="navigateToModule('achievements')">Open Battlegrounds &rarr;</button>
+                  <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:5px 10px;" onclick="switchStudentModule('battlegrounds', document.getElementById('spnav-battlegrounds'))">Open Battlegrounds &rarr;</button>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
                   <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:12px;">

@@ -875,7 +875,7 @@ router.post('/api/ai/chat', async (req, res) => {
       const booksRes = await pool.query(`
         SELECT id, title, author, shelf_location, available_copies, total_copies, genre
         FROM books
-        WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+        WHERE LOWER(school_code) = LOWER($1)
           AND (is_banned IS NULL OR (is_banned != 1 AND is_banned != '1'))
         ORDER BY title ASC
         LIMIT 60
@@ -937,53 +937,67 @@ router.post('/api/gamification/equip', async (req, res) => {
   }
 });
 
-// Knowledge Battlegrounds: Fetch 1v1 Quiz Battle Arena
+// Knowledge Battlegrounds: Solo / 1v1 vs AI Bot Quiz Battle Arena (no second person required)
+const BATTLE_QUESTION_BANK = [
+  { id: 'bg1', q: 'Who wrote "A Brief History of Time"?', options: ['Stephen Hawking', 'Carl Sagan', 'Isaac Newton', 'Albert Einstein'], ans: 0 },
+  { id: 'bg2', q: 'In "The Alchemist", what is the young shepherd boy’s name?', options: ['Paulo', 'Santiago', 'Melchizedek', 'Alonso'], ans: 1 },
+  { id: 'bg3', q: 'Which system is used by libraries to classify books by subject numbers (e.g., 500 = Science)?', options: ['ASCII Table', 'Periodic Index', 'Dewey Decimal System', 'ISBN-13 Checksum'], ans: 2 },
+  { id: 'bg4', q: 'What does "ISBN" stand for on the back of a book?', options: ['Internal School Book Name', 'Indexed Serial Book Note', 'International Series Barcode Network', 'International Standard Book Number'], ans: 3 },
+  { id: 'bg5', q: 'Who is the author of "Clean Code: A Handbook of Agile Software Craftsmanship"?', options: ['Robert C. Martin', 'James Clear', 'Yuval Noah Harari', 'Jane Austen'], ans: 0 },
+  { id: 'bg6', q: 'Which planet is known as the "Morning Star" and "Evening Star"?', options: ['Mars', 'Venus', 'Jupiter', 'Mercury'], ans: 1 },
+  { id: 'bg7', q: 'What is the SI unit of electrical resistance?', options: ['Volt', 'Ampere', 'Ohm', 'Watt'], ans: 2 },
+  { id: 'bg8', q: 'Who wrote the classic novel "Pride and Prejudice"?', options: ['Charlotte Brontë', 'Emily Dickinson', 'Virginia Woolf', 'Jane Austen'], ans: 3 },
+  { id: 'bg9', q: 'Which Indian mathematician is famous for his contributions to infinite series and number theory?', options: ['Srinivasa Ramanujan', 'C. V. Raman', 'Homi Bhabha', 'Vikram Sarabhai'], ans: 0 },
+  { id: 'bg10', q: 'In computer science, what does "HTTP" stand for?', options: ['High Transfer Text Protocol', 'HyperText Transfer Protocol', 'Hyperlink Transport Tool', 'Host Terminal Transmission'], ans: 1 }
+];
+
 router.get('/api/battlegrounds', async (req, res) => {
   const userId = req.session.user_id;
-  const sCode = req.session.school_code || 'DEMO';
+  const difficulty = String(req.query.difficulty || 'medium').toLowerCase();
   try {
     const uRes = await pool.query('SELECT id, name, overall_reader_score, class FROM users WHERE id = $1', [userId]);
     const me = (uRes.rows && uRes.rows[0]) || { id: userId, name: 'Student', overall_reader_score: 0 };
 
-    const rivalRes = await pool.query(
-      `SELECT id, name, overall_reader_score, class FROM users WHERE role = 'student' AND id != $1 AND LOWER(COALESCE(school_code, $2)) = LOWER($2) ORDER BY RANDOM() LIMIT 1`,
-      [userId, sCode]
-    ).catch(() => ({ rows: [] }));
-    const rival = (rivalRes.rows && rivalRes.rows[0]) || { id: 0, name: 'Aarav (AI Challenger)', overall_reader_score: 180, class: 'Class 9' };
+    const botProfiles = {
+      easy: { id: 0, name: 'Libra Bot (Rookie)', overall_reader_score: 120, class: 'AI Sparring Bot', difficulty: 'easy' },
+      medium: { id: 0, name: 'Libra Bot (Scholar)', overall_reader_score: 260, class: 'AI Sparring Bot', difficulty: 'medium' },
+      hard: { id: 0, name: 'Libra Bot (Grandmaster)', overall_reader_score: 520, class: 'AI Sparring Bot', difficulty: 'hard' }
+    };
+    const rival = botProfiles[difficulty] || botProfiles.medium;
 
-    const questions = [
-      { id: 'q1', q: 'Who wrote "A Brief History of Time"?', options: ['Stephen Hawking', 'Carl Sagan', 'Isaac Newton', 'Albert Einstein'], ans: 0 },
-      { id: 'q2', q: 'In "The Alchemist", what is the young shepherd boy’s name?', options: ['Santiago', 'Paulo', 'Melchizedek', 'Alonso'], ans: 0 },
-      { id: 'q3', q: 'Which system is used by libraries to classify books by subject numbers (e.g., 500 = Science)?', options: ['Dewey Decimal System', 'ASCII Table', 'Periodic Index', 'ISBN-13 Checksum'], ans: 0 },
-      { id: 'q4', q: 'What does "ISBN" stand for on the back of a book?', options: ['International Standard Book Number', 'Internal School Book Name', 'Indexed Serial Book Note', 'International Series Barcode Network'], ans: 0 },
-      { id: 'q5', q: 'Who is the author of "Clean Code: A Handbook of Agile Software Craftsmanship"?', options: ['Robert C. Martin', 'James Clear', 'Yuval Noah Harari', 'Jane Austen'], ans: 0 }
-    ];
+    // Pick 5 shuffled questions for solo 1v1
+    const shuffled = [...BATTLE_QUESTION_BANK].sort(() => Math.random() - 0.5).slice(0, 5);
+    const questions = shuffled.map(({ id, q, options }) => ({ id, q, options }));
+    if (req.session) req.session.activeBattleQuestionIds = shuffled.map(q => q.id);
 
-    return res.json({ status: 'success', me, rival, questions });
+    return res.json({ status: 'success', me, rival, difficulty, questions });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: 'Failed to load battlegrounds' });
   }
 });
 
-// Knowledge Battlegrounds: Submit 1v1 Battle & Award Bonus XP
+// Knowledge Battlegrounds: Submit Solo 1v1 Battle & Award Bonus XP
 router.post('/api/battlegrounds/play', async (req, res) => {
   const userId = req.session.user_id;
-  const { answers } = req.body || {};
-  const correctKey = [0, 0, 0, 0, 0];
+  const { answers, questionIds, difficulty } = req.body || {};
+  const ids = Array.isArray(questionIds) && questionIds.length ? questionIds : (req.session && req.session.activeBattleQuestionIds) || [];
   let correctCount = 0;
-  if (Array.isArray(answers)) {
-    correctKey.forEach((ans, idx) => {
-      if (Number(answers[idx]) === ans) correctCount++;
+  const total = Math.max(1, ids.length || 5);
+  if (Array.isArray(answers) && ids.length > 0) {
+    ids.forEach((qid, idx) => {
+      const qObj = BATTLE_QUESTION_BANK.find(b => b.id === qid);
+      if (qObj && Number(answers[idx]) === qObj.ans) correctCount++;
     });
   }
-  const rivalScore = Math.floor(Math.random() * 3) + 2; // 2..4
+  const diff = String(difficulty || 'medium').toLowerCase();
+  const rivalScore = diff === 'hard' ? (Math.floor(Math.random() * 2) + 3) : (diff === 'easy' ? (Math.floor(Math.random() * 2) + 1) : (Math.floor(Math.random() * 3) + 2));
   const won = correctCount >= rivalScore;
   const xpEarned = (correctCount * 15) + (won ? 25 : 5);
   try {
     await pool.query('UPDATE users SET overall_reader_score = COALESCE(overall_reader_score, 0) + $1 WHERE id = $2', [xpEarned, userId]);
     const uRes = await pool.query('SELECT overall_reader_score FROM users WHERE id = $1', [userId]);
     const newXp = (uRes.rows && uRes.rows[0] && uRes.rows[0].overall_reader_score) || xpEarned;
-    return res.json({ status: 'success', correctCount, total: 5, rivalScore, won, xpEarned, newXp });
+    return res.json({ status: 'success', correctCount, total, rivalScore, won, xpEarned, newXp });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: 'Failed to record battle XP' });
   }
@@ -1004,7 +1018,7 @@ router.get('/api/notifications/poll', async (req, res) => {
     const sinceId = parseInt(req.query.since_id || '0', 10);
 
     const countRes = await pool.query(
-      `SELECT COUNT(*) as c FROM notifications WHERE (school_code = $1 OR school_code = 'GLOBAL' OR user_id = $2 OR user_id = 0 OR user_id IS NULL) AND (is_read = false OR is_read = '0' OR is_read IS NULL)`,
+      `SELECT COUNT(*) as c FROM notifications WHERE LOWER(school_code) = LOWER($1) AND (user_id = $2 OR user_id = 0 OR user_id IS NULL) AND (is_read = false OR is_read = '0' OR is_read IS NULL)`,
       [sCode, userId]
     ).catch(() => ({ rows: [{ c: 0 }] }));
     const unreadCount = parseInt(countRes.rows[0].c, 10) || 0;

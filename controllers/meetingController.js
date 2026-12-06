@@ -72,7 +72,7 @@ exports.postCreateMeeting = async (req, res) => {
 
     const hostUserId = req.session.user_id;
     const hostName = req.session.name || req.session.user_name || 'Faculty Host';
-    const schoolCode = req.body.schoolCode || (req.session.role === 'super_admin' ? 'GLOBAL' : (req.session.school_code || 'DPS123'));
+    const schoolCode = req.body.schoolCode || (req.session.role === 'super_admin' ? 'GLOBAL' : (req.session.school_code || 'GLOBAL'));
     const duration = parseInt(durationMinutes, 10) || 60;
 
     const startDt = scheduledStart ? new Date(scheduledStart) : new Date();
@@ -205,15 +205,21 @@ exports.postCreateMeeting = async (req, res) => {
       ]
     ).catch(() => {});
 
-    // Multi-device notification broadcast (DB, Socket.IO, Web Push)
-    notifService.notifySchool({
-      io: req.app ? req.app.get('io') : null,
-      schoolCode,
-      title: '📅 New Live Meeting Scheduled',
-      message: `"${title.trim()}" by ${hostName} (${meetingCode})`,
-      type: 'live_class',
-      url: `/meet/${uid}`
-    }).catch(() => {});
+    // Multi-device notification broadcast with strict Class / School RBAC isolation
+    try {
+      await notifService.notifyLiveClassScheduled({
+        io: req.app ? req.app.get('io') : null,
+        hostName,
+        schoolCode,
+        meetingUid: uid,
+        meetingTitle: title.trim(),
+        targetClass: className || null,
+        targetSection: null,
+        startTime: startStr
+      });
+    } catch (mtgNotifErr) {
+      console.warn('[Meeting] Notification dispatch note:', mtgNotifErr.message);
+    }
 
 
     // Audit log
@@ -258,7 +264,7 @@ exports.postCreateMeeting = async (req, res) => {
  */
 exports.getMeetingsApi = async (req, res) => {
   try {
-    const schoolCode = (req.session && req.session.school_code) || 'DPS123';
+    const schoolCode = (req.session && req.session.school_code) || 'GLOBAL';
     const userId = req.session && req.session.user_id;
     const filter = (req.query.filter || req.query.tab || 'all').toLowerCase();
     const typeFilter = (req.query.type || '').toUpperCase();
@@ -269,7 +275,7 @@ exports.getMeetingsApi = async (req, res) => {
               (SELECT COUNT(*) FROM meeting_sessions ms WHERE ms.meeting_id = m.id AND ms.left_at IS NULL) as active_participants_count,
               (SELECT COUNT(*) FROM meeting_participants mp WHERE mp.meeting_id = m.id) as invitees_count
        FROM meetings m
-       WHERE (LOWER(m.school_code) = LOWER($1) OR m.school_code = 'DPS123' OR m.school_code = 'GLOBAL' OR m.school_code IS NULL OR m.school_code = '')
+       WHERE LOWER(m.school_code) = LOWER($1)
        ORDER BY m.scheduled_start ASC`,
       [schoolCode]
     ).catch(() => ({ rows: [] }));
@@ -508,12 +514,142 @@ exports.postCancelMeeting = async (req, res) => {
       return res.status(403).json({ success: false, message: 'You are not authorized to cancel this meeting.' });
     }
 
-    await query(`UPDATE meetings SET status = 'CANCELLED' WHERE id = $1`, [meeting.id]);
+    await query(`UPDATE meetings SET status = 'CANCELLED', updated_at = CURRENT_TIMESTAMP WHERE id = $1`, [meeting.id]);
     await query(`UPDATE studio_sessions SET status = 'CANCELLED' WHERE meeting_code = $1 OR jaas_room_name = $2`, [meeting.meeting_code, meeting.jaas_room_name]).catch(() => {});
 
-    res.json({ success: true, status: 'CANCELLED', message: 'Meeting cancelled.' });
+    // Notify all invited participants about the cancellation
+    const partRes = await query(
+      `SELECT user_id FROM meeting_participants WHERE meeting_id = $1`,
+      [meeting.id]
+    ).catch(() => ({ rows: [] }));
+
+    if (partRes.rows && partRes.rows.length > 0) {
+      for (const p of partRes.rows) {
+        notifService.notifyUser({
+          io: req.app ? req.app.get('io') : null,
+          userId: p.user_id,
+          schoolCode: meeting.school_code || 'GLOBAL',
+          title: '🚫 Class Cancelled',
+          message: `Class "${meeting.title}" has been cancelled by ${req.session.name || 'Host'}.`,
+          type: 'class_cancelled',
+          url: `/meet/${meeting.uid}`
+        }).catch(() => {});
+      }
+    }
+
+    res.json({ success: true, status: 'CANCELLED', message: 'Meeting cancelled successfully.' });
   } catch (err) {
     console.error('[MEETING] postCancelMeeting error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Update / Reschedule meeting details
+ * PATCH /api/meetings/:uid or PUT /api/meetings/:uid
+ */
+exports.patchUpdateMeeting = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user_id) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const uid = req.params.uid;
+    const mRes = await query(
+      `SELECT * FROM meetings WHERE uid = $1 OR meeting_code = $1 OR CAST(id AS CHAR) = $1`,
+      [uid]
+    );
+
+    if (!mRes.rows || mRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Meeting not found' });
+    }
+    const meeting = mRes.rows[0];
+
+    if (!jaasService.isMeetingModerator(req.session, meeting)) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to update this meeting.' });
+    }
+
+    const {
+      title,
+      description,
+      scheduledStart,
+      scheduledEnd,
+      durationMinutes,
+      className,
+      meetingType,
+      lobbyEnabled,
+      recordingEnabled
+    } = req.body;
+
+    const updatedTitle = title !== undefined ? String(title).trim() : meeting.title;
+    const updatedDesc = description !== undefined ? String(description).trim() : meeting.description;
+    const updatedStart = scheduledStart !== undefined ? scheduledStart : meeting.scheduled_start;
+    const updatedEnd = scheduledEnd !== undefined ? scheduledEnd : meeting.scheduled_end;
+    const updatedDuration = durationMinutes !== undefined ? parseInt(durationMinutes, 10) : meeting.duration_minutes;
+    const updatedClass = className !== undefined ? String(className).trim() : meeting.class_name;
+    const updatedType = meetingType !== undefined ? meetingType : meeting.meeting_type;
+    const updatedLobby = lobbyEnabled !== undefined ? (lobbyEnabled ? 1 : 0) : meeting.lobby_enabled;
+    const updatedRec = recordingEnabled !== undefined ? (recordingEnabled ? 1 : 0) : meeting.recording_enabled;
+
+    await query(
+      `UPDATE meetings 
+       SET title = $1, description = $2, scheduled_start = $3, scheduled_end = $4,
+           duration_minutes = $5, class_name = $6, meeting_type = $7,
+           lobby_enabled = $8, recording_enabled = $9, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $10`,
+      [
+        updatedTitle,
+        updatedDesc,
+        updatedStart,
+        updatedEnd,
+        updatedDuration,
+        updatedClass,
+        updatedType,
+        updatedLobby,
+        updatedRec,
+        meeting.id
+      ]
+    );
+
+    // Notify all participants about the reschedule / update
+    const partRes = await query(
+      `SELECT user_id FROM meeting_participants WHERE meeting_id = $1`,
+      [meeting.id]
+    ).catch(() => ({ rows: [] }));
+
+    if (partRes.rows && partRes.rows.length > 0) {
+      for (const p of partRes.rows) {
+        notifService.notifyUser({
+          io: req.app ? req.app.get('io') : null,
+          userId: p.user_id,
+          schoolCode: meeting.school_code || 'GLOBAL',
+          title: '⏰ Class Rescheduled',
+          message: `"${updatedTitle}" has been updated or rescheduled by ${req.session.name || 'Host'}.`,
+          type: 'class_rescheduled',
+          url: `/meet/${meeting.uid}`
+        }).catch(() => {});
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Meeting updated successfully.',
+      meeting: {
+        id: meeting.id,
+        uid: meeting.uid,
+        title: updatedTitle,
+        description: updatedDesc,
+        scheduledStart: updatedStart,
+        scheduledEnd: updatedEnd,
+        durationMinutes: updatedDuration,
+        className: updatedClass,
+        meetingType: updatedType,
+        lobbyEnabled: updatedLobby,
+        recordingEnabled: updatedRec
+      }
+    });
+  } catch (err) {
+    console.error('[MEETING] patchUpdateMeeting error:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -792,6 +928,16 @@ exports.postJoinMeetingApi = async (req, res) => {
     const userName = user.name || user.user_name || 'Participant';
     const isModerator = jaasService.isMeetingModerator(user, meeting);
 
+    // 0. Institutional tenant isolation check
+    if (meeting.school_code && user.school_code && meeting.school_code !== 'GLOBAL' && user.school_code !== 'GLOBAL') {
+      if (user.school_code !== meeting.school_code && !isModerator && user.role !== 'super_admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Access Denied: This meeting belongs to a different institution.'
+        });
+      }
+    }
+
     // 1. Authorization check based on meeting type
     if (meeting.meeting_type === 'INVITE_ONLY' && !isModerator) {
       const partCheck = await query(
@@ -825,11 +971,11 @@ exports.postJoinMeetingApi = async (req, res) => {
       }
     }
 
-    // 3. Single active meeting enforcement (close any previous open sessions for this user)
+    // 3. Single active meeting enforcement (close any previous open sessions for this user in other meetings)
     await query(
       `UPDATE meeting_sessions 
        SET left_at = CURRENT_TIMESTAMP,
-           duration_seconds = TIMESTAMPDIFF(SECOND, joined_at, CURRENT_TIMESTAMP)
+           duration_seconds = MAX(0, CAST((strftime('%s', 'now') - strftime('%s', joined_at)) AS INTEGER))
        WHERE user_id = $1 AND left_at IS NULL AND meeting_id != $2`,
       [userId, meeting.id]
     ).catch(() => {});
@@ -845,23 +991,45 @@ exports.postJoinMeetingApi = async (req, res) => {
       userUid = (uRow.rows && uRow.rows[0] && uRow.rows[0].uid) || `lib_usr_${String(userId).padStart(6, '0')}`;
     }
 
-    // Record attendance session
-    await query(
-      `INSERT INTO meeting_sessions (
-        meeting_id, meeting_uid, user_id, user_name, user_role, session_token,
-        joined_at, last_heartbeat_at, join_method, device_info
-      ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, $7, $8)`,
-      [
-        meeting.id,
-        meeting.uid,
-        userId,
-        userName,
-        userRole,
-        sessionToken,
-        'direct',
-        (req.headers['user-agent'] || '').slice(0, 255)
-      ]
-    );
+    // Reconnection handling: check if user already has a session record for this meeting
+    const existingSessionRes = await query(
+      `SELECT id, reconnection_count, duration_seconds FROM meeting_sessions WHERE meeting_id = $1 AND user_id = $2 ORDER BY id DESC LIMIT 1`,
+      [meeting.id, userId]
+    ).catch(() => ({ rows: [] }));
+
+    const existingSession = existingSessionRes.rows && existingSessionRes.rows[0];
+
+    if (existingSession) {
+      // Reconnecting to the same meeting: increment reconnection_count, refresh token, reset last_heartbeat_at & clear left_at
+      await query(
+        `UPDATE meeting_sessions 
+         SET session_token = $1,
+             reconnection_count = COALESCE(reconnection_count, 0) + 1,
+             last_heartbeat_at = CURRENT_TIMESTAMP,
+             left_at = NULL,
+             user_role = $2
+         WHERE id = $3`,
+        [sessionToken, userRole, existingSession.id]
+      );
+    } else {
+      // First-time join: record new attendance session
+      await query(
+        `INSERT INTO meeting_sessions (
+          meeting_id, meeting_uid, user_id, user_name, user_role, session_token,
+          joined_at, last_heartbeat_at, join_method, device_info, reconnection_count, attendance_status
+        ) VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, $7, $8, 0, 'ATTENDED')`,
+        [
+          meeting.id,
+          meeting.uid,
+          userId,
+          userName,
+          userRole,
+          sessionToken,
+          'direct',
+          (req.headers['user-agent'] || '').slice(0, 255)
+        ]
+      );
+    }
 
     // Also mirror into legacy studio_attendance table
     await query(
@@ -958,17 +1126,23 @@ exports.postHeartbeatMeetingApi = async (req, res) => {
     await query(
       `UPDATE meeting_sessions 
        SET last_heartbeat_at = CURRENT_TIMESTAMP,
-           duration_seconds = TIMESTAMPDIFF(SECOND, joined_at, CURRENT_TIMESTAMP)
-       WHERE user_id = $1 AND left_at IS NULL
-       ORDER BY id DESC LIMIT 1`,
-      [userId]
+           duration_seconds = MAX(0, CAST((strftime('%s', 'now') - strftime('%s', joined_at)) AS INTEGER))
+       WHERE id = (
+         SELECT id FROM meeting_sessions 
+         WHERE user_id = $1 AND (meeting_uid = $2 OR meeting_id IN (SELECT id FROM meetings WHERE uid = $2)) AND left_at IS NULL
+         ORDER BY id DESC LIMIT 1
+       )`,
+      [userId, uid]
     ).catch(async () => {
       await query(
         `UPDATE meeting_sessions 
          SET last_heartbeat_at = CURRENT_TIMESTAMP,
-             duration_seconds = (strftime('%s', 'now') - strftime('%s', joined_at))
-         WHERE user_id = $1 AND left_at IS NULL
-         ORDER BY id DESC LIMIT 1`,
+             duration_seconds = MAX(0, CAST((strftime('%s', 'now') - strftime('%s', joined_at)) AS INTEGER))
+         WHERE id = (
+           SELECT id FROM meeting_sessions 
+           WHERE user_id = $1 AND left_at IS NULL
+           ORDER BY id DESC LIMIT 1
+         )`,
         [userId]
       ).catch(() => {});
     });
@@ -989,37 +1163,454 @@ exports.postLeaveMeetingApi = async (req, res) => {
     const userId = (req.session && req.session.user_id) || req.body.userId;
 
     if (userId) {
+      const mRes = await query(
+        `SELECT id, duration_minutes FROM meetings WHERE uid = $1 OR meeting_code = $1 OR CAST(id AS CHAR) = $1`,
+        [uid]
+      ).catch(() => ({ rows: [] }));
+      const meeting = mRes.rows && mRes.rows[0];
+      const scheduledSeconds = meeting ? (meeting.duration_minutes || 60) * 60 : 3600;
+
       await query(
         `UPDATE meeting_sessions 
          SET left_at = CURRENT_TIMESTAMP,
-             duration_seconds = TIMESTAMPDIFF(SECOND, joined_at, CURRENT_TIMESTAMP)
-         WHERE user_id = $1 AND left_at IS NULL
-         ORDER BY id DESC LIMIT 1`,
-        [userId]
-      ).catch(async () => {
+             duration_seconds = MAX(0, CAST((strftime('%s', 'now') - strftime('%s', joined_at)) AS INTEGER))
+         WHERE id = (
+           SELECT id FROM meeting_sessions
+           WHERE user_id = $1 AND (meeting_uid = $2 OR meeting_id = $3 OR left_at IS NULL)
+           ORDER BY id DESC LIMIT 1
+         )`,
+        [userId, uid, meeting ? meeting.id : 0]
+      ).catch(() => {});
+
+      // Determine attendance_status based on duration
+      const sRes = await query(
+        `SELECT id, duration_seconds FROM meeting_sessions WHERE user_id = $1 AND (meeting_uid = $2 OR meeting_id = $3) ORDER BY id DESC LIMIT 1`,
+        [userId, uid, meeting ? meeting.id : 0]
+      ).catch(() => ({ rows: [] }));
+
+      if (sRes.rows && sRes.rows[0]) {
+        const dur = sRes.rows[0].duration_seconds || 0;
+        const ratio = scheduledSeconds > 0 ? (dur / scheduledSeconds) : 1;
+        let status = 'ATTENDED';
+        if (ratio < 0.20) {
+          status = 'ABSENT';
+        } else if (ratio < 0.60) {
+          status = 'PARTIAL';
+        }
         await query(
-          `UPDATE meeting_sessions 
-           SET left_at = CURRENT_TIMESTAMP,
-               duration_seconds = (strftime('%s', 'now') - strftime('%s', joined_at))
-           WHERE user_id = $1 AND left_at IS NULL
-           ORDER BY id DESC LIMIT 1`,
-          [userId]
+          `UPDATE meeting_sessions SET attendance_status = $1 WHERE id = $2`,
+          [status, sRes.rows[0].id]
         ).catch(() => {});
-      });
+      }
 
       // Also update legacy studio_attendance
       await query(
         `UPDATE studio_attendance 
          SET left_at = CURRENT_TIMESTAMP,
-             duration_seconds = TIMESTAMPDIFF(SECOND, joined_at, CURRENT_TIMESTAMP)
-         WHERE member_id = $1 AND left_at IS NULL
-         ORDER BY id DESC LIMIT 1`,
+             duration_seconds = MAX(0, CAST((strftime('%s', 'now') - strftime('%s', joined_at)) AS INTEGER))
+         WHERE id = (
+           SELECT id FROM studio_attendance
+           WHERE member_id = $1 AND left_at IS NULL
+           ORDER BY id DESC LIMIT 1
+         )`,
         [userId]
       ).catch(() => {});
     }
 
     res.json({ success: true });
   } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Meeting Attendance Report
+ * GET /api/meetings/:uid/attendance
+ */
+exports.getMeetingAttendanceReport = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user_id) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const uid = req.params.uid;
+    const mRes = await query(
+      `SELECT * FROM meetings WHERE uid = $1 OR meeting_code = $1 OR CAST(id AS CHAR) = $1`,
+      [uid]
+    );
+
+    if (!mRes.rows || mRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Meeting not found' });
+    }
+    const meeting = mRes.rows[0];
+
+    const user = req.session;
+    const role = (user.role || '').toLowerCase();
+    const isMod = jaasService.isMeetingModerator(user, meeting);
+    const isStaff = ['teacher', 'faculty', 'librarian', 'school_admin', 'super_admin', 'admin'].includes(role);
+
+    if (!isMod && !isStaff) {
+      return res.status(403).json({ success: false, message: 'Access denied: You do not have permission to view this attendance report.' });
+    }
+
+    if (meeting.school_code && user.school_code && meeting.school_code !== 'GLOBAL' && user.school_code !== 'GLOBAL') {
+      if (user.school_code !== meeting.school_code && role !== 'super_admin') {
+        return res.status(403).json({ success: false, message: 'Access denied: Institution mismatch.' });
+      }
+    }
+
+    // Get invited students / participants (excluding host)
+    const partRes = await query(
+      `SELECT p.user_id, p.user_name, p.user_uid, p.role, p.invitation_status, p.invited_at,
+              u.email, u.phone
+       FROM meeting_participants p
+       LEFT JOIN (SELECT id, MAX(email) as email, MAX(phone) as phone FROM users GROUP BY id) u ON p.user_id = u.id
+       WHERE p.meeting_id = $1 AND p.role != 'host'`,
+      [meeting.id]
+    ).catch(() => ({ rows: [] }));
+
+    // Get all student/participant sessions for this meeting (excluding host)
+    const sessRes = await query(
+      `SELECT s.*, u.email, u.phone
+       FROM meeting_sessions s
+       LEFT JOIN (SELECT id, MAX(email) as email, MAX(phone) as phone FROM users GROUP BY id) u ON s.user_id = u.id
+       WHERE s.meeting_id = $1 AND s.user_role != 'host'
+       ORDER BY s.id ASC`,
+      [meeting.id]
+    ).catch(() => ({ rows: [] }));
+
+    const scheduledSeconds = (meeting.duration_minutes || 60) * 60;
+    const participantMap = new Map();
+
+    // Map invited participants
+    for (const p of partRes.rows) {
+      participantMap.set(p.user_id, {
+        userId: p.user_id,
+        userUid: p.user_uid,
+        userName: p.user_name,
+        role: p.role || 'participant',
+        email: p.email || '',
+        phone: p.phone || '',
+        invited: true,
+        invitationStatus: p.invitation_status,
+        joinedAt: null,
+        leftAt: null,
+        reconnectionCount: 0,
+        durationSeconds: 0,
+        attendancePercentage: 0,
+        attendanceStatus: 'ABSENT'
+      });
+    }
+
+    // Merge sessions
+    for (const s of sessRes.rows) {
+      let record = participantMap.get(s.user_id);
+      if (!record) {
+        record = {
+          userId: s.user_id,
+          userUid: s.user_uid || `lib_usr_${String(s.user_id).padStart(6, '0')}`,
+          userName: s.user_name,
+          role: s.user_role || 'participant',
+          email: s.email || '',
+          phone: s.phone || '',
+          invited: false,
+          invitationStatus: 'admitted',
+          joinedAt: s.joined_at,
+          leftAt: s.left_at,
+          reconnectionCount: s.reconnection_count || 0,
+          durationSeconds: s.duration_seconds || 0,
+          attendancePercentage: 0,
+          attendanceStatus: s.attendance_status || 'ATTENDED'
+        };
+        participantMap.set(s.user_id, record);
+      } else {
+        record.joinedAt = record.joinedAt || s.joined_at;
+        record.leftAt = s.left_at || record.leftAt;
+        record.reconnectionCount = Math.max(record.reconnectionCount, s.reconnection_count || 0);
+        record.durationSeconds = Math.max(record.durationSeconds, s.duration_seconds || 0);
+      }
+
+      const pct = scheduledSeconds > 0 ? Math.min(100, Math.round((record.durationSeconds / scheduledSeconds) * 100)) : 100;
+      record.attendancePercentage = pct;
+      if (record.durationSeconds === 0 && !record.joinedAt) {
+        record.attendanceStatus = 'ABSENT';
+      } else if (pct >= 60) {
+        record.attendanceStatus = 'ATTENDED';
+      } else if (pct >= 20) {
+        record.attendanceStatus = 'PARTIAL';
+      } else {
+        record.attendanceStatus = 'ABSENT';
+      }
+    }
+
+    const attendanceList = Array.from(participantMap.values());
+    const totalInvited = partRes.rows.length;
+    const totalAttended = attendanceList.filter(a => a.attendanceStatus === 'ATTENDED').length;
+    const totalPartial = attendanceList.filter(a => a.attendanceStatus === 'PARTIAL').length;
+    const totalAbsent = attendanceList.filter(a => a.attendanceStatus === 'ABSENT').length;
+    const totalPresent = totalAttended + totalPartial;
+    const attendanceRate = totalInvited > 0 ? Math.round((totalPresent / totalInvited) * 100) : (attendanceList.length > 0 ? 100 : 0);
+
+    res.json({
+      success: true,
+      meeting: {
+        id: meeting.id,
+        uid: meeting.uid,
+        title: meeting.title,
+        sessionType: meeting.session_type,
+        className: meeting.class_name,
+        scheduledStart: meeting.scheduled_start,
+        durationMinutes: meeting.duration_minutes,
+        status: meeting.status,
+        hostName: meeting.host_name
+      },
+      summary: {
+        totalParticipants: attendanceList.length,
+        totalInvited,
+        totalPresent,
+        totalAttended,
+        totalPartial,
+        totalAbsent,
+        attendanceRate
+      },
+      attendance: attendanceList
+    });
+  } catch (err) {
+    console.error('[MEETING] getMeetingAttendanceReport error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Student meeting attendance view (for student or verified parent or teacher/admin)
+ * GET /api/meetings/student/:studentId/attendance
+ */
+exports.getStudentMeetingAttendance = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user_id) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const targetStudentId = parseInt(req.params.studentId, 10);
+    if (!targetStudentId) {
+      return res.status(400).json({ success: false, message: 'Valid student ID required' });
+    }
+
+    const currentUser = req.session;
+    const currentUserId = currentUser.user_id;
+    const currentRole = (currentUser.role || '').toLowerCase();
+
+    // Authorization check
+    let isAuthorized = (currentUserId === targetStudentId);
+
+    if (!isAuthorized && currentRole === 'parent') {
+      const relCheck = await query(
+        `SELECT 1 FROM parent_student_relationships WHERE parent_user_id = $1 AND student_user_id = $2`,
+        [currentUserId, targetStudentId]
+      ).catch(() => ({ rows: [] }));
+      if (relCheck.rows && relCheck.rows.length > 0) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized && ['teacher', 'faculty', 'librarian', 'school_admin', 'super_admin', 'admin'].includes(currentRole)) {
+      isAuthorized = true;
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ success: false, message: 'Access denied: You are not authorized to view this student’s attendance.' });
+    }
+
+    const attendanceRes = await query(
+      `SELECT m.id AS meeting_id, m.uid AS meeting_uid, m.title, m.session_type, m.class_name,
+              m.scheduled_start, m.duration_minutes, m.status AS meeting_status, m.host_name,
+              p.invitation_status, p.invited_at,
+              s.joined_at, s.left_at, s.duration_seconds, s.reconnection_count, s.attendance_status
+       FROM meeting_participants p
+       JOIN meetings m ON p.meeting_id = m.id
+       LEFT JOIN meeting_sessions s ON s.meeting_id = m.id AND s.user_id = p.user_id
+       WHERE p.user_id = $1
+       ORDER BY m.id DESC`,
+      [targetStudentId]
+    ).catch(() => ({ rows: [] }));
+
+    res.json({
+      success: true,
+      studentId: targetStudentId,
+      attendance: attendanceRes.rows || []
+    });
+  } catch (err) {
+    console.error('[MEETING] getStudentMeetingAttendance error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * List recordings for a meeting
+ * GET /api/meetings/:uid/recordings
+ */
+exports.getMeetingRecordings = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user_id) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const uid = req.params.uid;
+    const mRes = await query(
+      `SELECT * FROM meetings WHERE uid = $1 OR meeting_code = $1 OR CAST(id AS CHAR) = $1`,
+      [uid]
+    );
+
+    if (!mRes.rows || mRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Meeting not found' });
+    }
+    const meeting = mRes.rows[0];
+
+    const currentUser = req.session;
+    const currentUserId = currentUser.user_id;
+    const currentRole = (currentUser.role || '').toLowerCase();
+    const isMod = jaasService.isMeetingModerator(currentUser, meeting);
+
+    // Authorization: Moderator, host, teacher/admin, or invited student, or verified parent of invited student
+    let isAuthorized = isMod || ['super_admin', 'school_admin', 'teacher', 'librarian'].includes(currentRole);
+
+    if (!isAuthorized) {
+      const partCheck = await query(
+        `SELECT 1 FROM meeting_participants WHERE meeting_id = $1 AND user_id = $2`,
+        [meeting.id, currentUserId]
+      ).catch(() => ({ rows: [] }));
+
+      if (partCheck.rows && partCheck.rows.length > 0) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized && currentRole === 'parent') {
+      const parentCheck = await query(
+        `SELECT 1 FROM parent_student_relationships r
+         JOIN meeting_participants p ON r.student_user_id = p.user_id
+         WHERE r.parent_user_id = $1 AND p.meeting_id = $2`,
+        [currentUserId, meeting.id]
+      ).catch(() => ({ rows: [] }));
+
+      if (parentCheck.rows && parentCheck.rows.length > 0) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(403).json({ success: false, message: 'Access denied: You are not authorized to view recordings for this class.' });
+    }
+
+    const recRes = await query(
+      `SELECT * FROM meeting_recordings WHERE meeting_id = $1 OR meeting_uid = $2 ORDER BY created_at DESC`,
+      [meeting.id, meeting.uid]
+    ).catch(() => ({ rows: [] }));
+
+    res.json({
+      success: true,
+      meeting: {
+        id: meeting.id,
+        uid: meeting.uid,
+        title: meeting.title
+      },
+      recordings: recRes.rows || []
+    });
+  } catch (err) {
+    console.error('[MEETING] getMeetingRecordings error:', err);
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+/**
+ * Create/publish a new recording entry for a meeting
+ * POST /api/meetings/:uid/recordings
+ */
+exports.postCreateRecording = async (req, res) => {
+  try {
+    if (!req.session || !req.session.user_id) {
+      return res.status(401).json({ success: false, message: 'Authentication required' });
+    }
+
+    const uid = req.params.uid;
+    const mRes = await query(
+      `SELECT * FROM meetings WHERE uid = $1 OR meeting_code = $1 OR CAST(id AS CHAR) = $1`,
+      [uid]
+    );
+
+    if (!mRes.rows || mRes.rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Meeting not found' });
+    }
+    const meeting = mRes.rows[0];
+
+    if (!jaasService.isMeetingModerator(req.session, meeting)) {
+      return res.status(403).json({ success: false, message: 'Only meeting moderators or instructors can publish recordings.' });
+    }
+
+    const {
+      recordingUrl,
+      durationSeconds = 0,
+      fileSizeBytes = 0,
+      status = 'ready',
+      startedAt = null,
+      endedAt = null
+    } = req.body;
+
+    if (!recordingUrl) {
+      return res.status(400).json({ success: false, message: 'Recording URL is required.' });
+    }
+
+    const insRes = await query(
+      `INSERT INTO meeting_recordings (
+        meeting_id, meeting_uid, recording_url, duration_seconds, file_size_bytes, status, started_at, ended_at, created_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, CURRENT_TIMESTAMP)`,
+      [
+        meeting.id,
+        meeting.uid,
+        recordingUrl,
+        parseInt(durationSeconds, 10) || 0,
+        parseInt(fileSizeBytes, 10) || 0,
+        status,
+        startedAt,
+        endedAt
+      ]
+    );
+
+    // Notify all invited participants that recording is ready
+    const partRes = await query(
+      `SELECT user_id FROM meeting_participants WHERE meeting_id = $1`,
+      [meeting.id]
+    ).catch(() => ({ rows: [] }));
+
+    if (partRes.rows && partRes.rows.length > 0) {
+      for (const p of partRes.rows) {
+        notifService.notifyUser({
+          io: req.app ? req.app.get('io') : null,
+          userId: p.user_id,
+          schoolCode: meeting.school_code || 'GLOBAL',
+          title: '🎥 Class Recording Ready',
+          message: `The recording for "${meeting.title}" is now available to watch.`,
+          type: 'class_recording',
+          url: `/meet/${meeting.uid}`
+        }).catch(() => {});
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Recording published successfully.',
+      recording: {
+        id: insRes.lastId,
+        meetingId: meeting.id,
+        meetingUid: meeting.uid,
+        recordingUrl,
+        durationSeconds,
+        fileSizeBytes,
+        status
+      }
+    });
+  } catch (err) {
+    console.error('[MEETING] postCreateRecording error:', err);
     res.status(500).json({ success: false, message: err.message });
   }
 };
@@ -1256,11 +1847,11 @@ exports.getMeetingClassroom = async (req, res) => {
  */
 exports.getCalendarEventsApi = async (req, res) => {
   try {
-    const schoolCode = (req.session && req.session.school_code) || 'DPS123';
+    const schoolCode = (req.session && req.session.school_code) || 'GLOBAL';
     const result = await query(
       `SELECT id, uid, title, session_type, meeting_type, scheduled_start, scheduled_end, duration_minutes, status, host_name, class_name
        FROM meetings
-       WHERE (LOWER(school_code) = LOWER($1) OR school_code = 'DPS123' OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
+       WHERE LOWER(school_code) = LOWER($1)
        ORDER BY scheduled_start ASC`,
       [schoolCode]
     ).catch(() => ({ rows: [] }));
