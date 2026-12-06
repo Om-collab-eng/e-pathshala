@@ -2537,8 +2537,11 @@ router.get('/api/barcodes/pdf', adminOnly, async (req, res) => {
 });
 
 // ── GET Complete Book Details (Unified Modal) ──
-router.get('/api/books/:id', adminOnly, async (req, res) => {
+router.get('/api/books/:id', adminOnly, async (req, res, next) => {
   const { id } = req.params;
+  if (['lookup', 'find-by-code', 'search-online'].includes(String(id).toLowerCase())) {
+    return next();
+  }
   const sCode = req.session.school_code || 'DEMO01';
 
   try {
