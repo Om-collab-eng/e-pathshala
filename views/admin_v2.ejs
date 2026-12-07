@@ -3115,6 +3115,16 @@
                 </tbody>
               </table>
             </div>
+            <div class="v2-card" style="margin-bottom:16px;">
+              <div class="v2-card-head">
+                <h3 class="v2-card-title">Student Assignment Submissions &amp; Feedback</h3>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;" onclick="v2CreateQuickAssignment()">+ New Assignment</button>
+                  <button type="button" class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;" onclick="v2LoadStudentSubmissions()">Refresh Submissions</button>
+                </div>
+              </div>
+              <div id="v2SpSubmissionsList" style="font-size:0.82rem;color:#475569;">Click Refresh Submissions to view student work and grade it.</div>
+            </div>
             <div class="v2-card">
               <div class="v2-card-head"><h3 class="v2-card-title">AI Quiz Verification Monitor</h3><button type="button" class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;" onclick="loadAdminQuizzesList()">Refresh</button></div>
               <div id="adminQuizzesOverrideContainer" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(260px, 1fr));gap:12px;"><div style="text-align:center;padding:24px;color:#94a3b8;font-size:0.85rem;grid-column:1/-1;">Click Refresh to load live AI verification quizzes.</div></div>
@@ -11060,6 +11070,56 @@
       const d = await res.json();
       if (d.status === 'success') window.location.href = '/admin?module=student-progress';
       else alert(d.message || 'Could not create assessment');
+    }
+
+    async function v2CreateQuickAssignment() {
+      const title = prompt('Assignment Title:');
+      if (!title || !title.trim()) return;
+      const description = prompt('Instructions / Description (optional):') || '';
+      const class_name = prompt('Class (leave blank for All Classes):') || '';
+      const res = await fetch('/admin/api/student-progress/assignment/create', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim(), description, class_name })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || d.error || 'Done');
+    }
+
+    async function v2LoadStudentSubmissions() {
+      const box = document.getElementById('v2SpSubmissionsList');
+      if (!box) return;
+      box.textContent = 'Loading submissions...';
+      const res = await fetch('/admin/api/student-progress/submissions');
+      const d = await res.json().catch(() => ({}));
+      const list = d.submissions || [];
+      if (!list.length) {
+        box.innerHTML = '<div style="text-align:center;padding:18px;color:#64748B;">No student assignment submissions yet.</div>';
+        return;
+      }
+      box.innerHTML = list.map(s => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;border-bottom:1px solid #E2E8F0;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${s.student_name}</strong> (${s.student_class || 'Student'}) — <em>${s.assignment_title}</em>
+            <div style="font-size:0.74rem;color:#64748B;">${s.notes || 'File attached'} · Status: <strong>${s.status}</strong>${s.score ? ' · Score: ' + s.score : ''}</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            ${s.file_url ? `<a href="${s.file_url}" target="_blank" class="btn-secondary" style="padding:4px 9px;font-size:0.74rem;text-decoration:none;">File</a>` : ''}
+            <button type="button" onclick="v2GradeSubmission(${s.id})" class="btn-primary" style="padding:4px 10px;font-size:0.74rem;">Grade</button>
+          </div>
+        </div>`).join('');
+    }
+
+    async function v2GradeSubmission(subId) {
+      const score = prompt('Enter score (e.g. 95% or 10/10):', '100%');
+      if (score === null) return;
+      const feedback = prompt('Feedback for student (optional):', 'Great work!') || '';
+      const res = await fetch(`/admin/api/student-progress/submission/${subId}/grade`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, feedback })
+      });
+      const d = await res.json().catch(() => ({}));
+      alert(d.message || 'Graded!');
+      v2LoadStudentSubmissions();
     }
 
     // ─────────────────────────────────────────────────────────────────

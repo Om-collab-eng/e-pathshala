@@ -353,30 +353,39 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
   ).catch(() => ({ rows: [] }));
   const earnedAchievementIds = (myAchievementsRes.rows || []).map(a => a.achievement_id);
 
-  // 9. Class-Specific Reading Leaderboard (Enforces class system: all students of one class see each other's leaderboard, not others)
+  // 9. Class-Specific Reading Leaderboard (MySQL + SQLite compatible, no `||` string concat)
   const targetClass = String((activeChild ? activeChild.class : student.class) || '').trim();
   let lbQuery = `
-    SELECT u.id, u.name, u.class, u.reading_streak,
+    SELECT u.id, u.name, u.class, u.profile_picture, COALESCE(u.reading_streak, 0) as reading_streak,
            (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id AND t.return_date IS NOT NULL) as books_completed,
            COALESCE(u.overall_reader_score, 0) as score
     FROM users u
-    WHERE LOWER(u.school_code) = LOWER($1)
-      AND LOWER(u.role) = 'student'
+    WHERE LOWER(COALESCE(u.school_code, $1)) = LOWER($1)
+      AND LOWER(COALESCE(u.role, 'student')) = 'student'
+      AND COALESCE(u.is_banned, 0) = 0
   `;
   const lbParams = [sCode];
   if (targetClass) {
-    lbQuery += ` AND (
-      LOWER(u.class) = LOWER($2) OR 
-      LOWER(u.class) LIKE LOWER($3) OR
-      LOWER(TRIM(u.class || '-' || COALESCE(u.section, ''))) = LOWER($2) OR
-      LOWER(TRIM(u.class || ' ' || COALESCE(u.section, ''))) = LOWER($2) OR
-      LOWER(REPLACE(TRIM(u.class || COALESCE(u.section, '')), ' ', '')) = LOWER(REPLACE(REPLACE($2, ' ', ''), '-', ''))
-    )`;
+    lbQuery += ` AND (LOWER(TRIM(COALESCE(u.class, ''))) = LOWER($2) OR LOWER(COALESCE(u.class, '')) LIKE LOWER($3))`;
     lbParams.push(targetClass, `%${targetClass}%`);
   }
-  lbQuery += ` ORDER BY books_completed DESC, score DESC LIMIT 15`;
+  lbQuery += ` ORDER BY books_completed DESC, score DESC, u.id ASC LIMIT 15`;
 
-  const leaderboardRes = await pool.query(lbQuery, lbParams).catch(() => ({ rows: [] }));
+  let leaderboardRes = await pool.query(lbQuery, lbParams).catch(() => ({ rows: [] }));
+  // Fallback to school-wide students if class filter returned 0
+  if ((!leaderboardRes.rows || leaderboardRes.rows.length === 0) && targetClass) {
+    leaderboardRes = await pool.query(
+      `SELECT u.id, u.name, u.class, u.profile_picture, COALESCE(u.reading_streak, 0) as reading_streak,
+              (SELECT COUNT(*) FROM transactions t WHERE t.user_id = u.id AND t.return_date IS NOT NULL) as books_completed,
+              COALESCE(u.overall_reader_score, 0) as score
+       FROM users u
+       WHERE LOWER(COALESCE(u.school_code, $1)) = LOWER($1)
+         AND LOWER(COALESCE(u.role, 'student')) = 'student'
+         AND COALESCE(u.is_banned, 0) = 0
+       ORDER BY books_completed DESC, score DESC, u.id ASC LIMIT 15`,
+      [sCode]
+    ).catch(() => ({ rows: [] }));
+  }
   const leaderboard = leaderboardRes.rows || [];
 
   // 10. Goals & Stats Summary

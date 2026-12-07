@@ -123,6 +123,19 @@
     renderServerQuizzes();
   }
 
+  window.eduRefreshAssignments = async function() {
+    const res = await fetch('/student/api/assignments').catch(() => null);
+    if (res && res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.status === 'success' && Array.isArray(data.assignments)) {
+        _serverLearnData.assignments = data.assignments;
+        const btn = document.getElementById('eduTabBtn-assignments');
+        if (btn) btn.textContent = `Assignments (${data.assignments.length})`;
+      }
+    }
+    renderServerAssignments();
+  };
+
   function renderServerAssignments() {
     const box = document.getElementById('eduAssignmentsBox');
     if (!box) return;
@@ -133,9 +146,13 @@
     }
     box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">${list.map(a => `
       <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
-        <div style="font-weight:800;font-size:0.84rem;color:#0F172A;">${esc(a.title)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <div style="font-weight:800;font-size:0.84rem;color:#0F172A;">${esc(a.title)}</div>
+          <span class="edu-badge" style="background:${a.sub_status === 'GRADED' || a.sub_status === 'SUBMITTED' ? '#DCFCE7' : '#FEF3C7'};color:${a.sub_status === 'GRADED' || a.sub_status === 'SUBMITTED' ? '#15803D' : '#92400E'};">${esc(a.sub_status || 'PENDING')}</span>
+        </div>
         <div style="font-size:0.74rem;color:#64748B;margin:4px 0;">${esc(a.description || 'Assignment')}</div>
-        <button type="button" onclick="typeof openAssignmentModal==='function' && openAssignmentModal('${esc(a.id)}','${esc(a.title)}')" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;border-radius:7px;margin-top:4px;">Open</button>
+        ${a.score ? `<div style="font-size:0.74rem;font-weight:700;color:#059669;">Score: ${esc(a.score)}</div>` : ''}
+        <button type="button" onclick="typeof openAssignmentModal==='function' && openAssignmentModal('${esc(a.id)}','${esc(a.title)}')" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;border-radius:7px;margin-top:6px;">${a.sub_status === 'SUBMITTED' || a.sub_status === 'GRADED' ? 'View / Resubmit' : 'Submit Work'}</button>
       </div>`).join('')}</div>`;
   }
 
@@ -526,6 +543,38 @@
     }
   };
 
+  window.eduLoadParentInsights = async function() {
+    const body = document.getElementById('parentEduInsightsBody');
+    if (!body) return;
+    const [rcRes, rpRes, asRes] = await Promise.all([
+      fetch('/api/edu/report-card').then(r => r.json()).catch(() => ({})),
+      fetch('/api/edu/reading-progress').then(r => r.json()).catch(() => ({})),
+      fetch('/student/api/assignments').then(r => r.json()).catch(() => ({}))
+    ]);
+    const r = rcRes.report || {};
+    const rp = rpRes.items || [];
+    const asg = asRes.assignments || [];
+    const submittedCount = asg.filter(a => a.sub_status === 'SUBMITTED' || a.sub_status === 'GRADED' || a.sub_status === 'resubmitted').length;
+
+    body.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Overall Quiz Accuracy</div>
+          <div style="font-size:1.15rem;font-weight:900;color:#4F46E5;">${r.overall_accuracy || 0}%</div>
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Books Tracked</div>
+          <div style="font-size:1.15rem;font-weight:900;color:#059669;">${rp.length}</div>
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Assessments Submitted</div>
+          <div style="font-size:1.15rem;font-weight:900;color:#2563EB;">${submittedCount} / ${asg.length}</div>
+        </div>
+      </div>
+      ${r.encouragement ? `<div style="font-size:0.78rem;color:#334155;">${esc(r.encouragement)}</div>` : ''}
+    `;
+  };
+
   document.addEventListener('DOMContentLoaded', function() {
     ensureLearnHub();
     ensureNotificationPrefs();
@@ -533,6 +582,8 @@
     eduLoadBookQuizzes();
     eduLoadReportCard();
     eduLoadNotifPrefs();
+    eduRefreshAssignments();
+    eduLoadParentInsights();
     fetch('/api/edu/notifications/check-nudges', { method: 'POST' }).catch(() => {});
   });
 })();

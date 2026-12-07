@@ -560,31 +560,73 @@ router.get('/assignments/:id', async (req, res) => {
 
 router.post('/assignments/:id/submit', upload.single('file'), async (req, res) => {
   const assignmentId = parseInt(req.params.id, 10);
-  const { notes } = req.body;
+  const userId = (req.session && (req.session.user_id || req.session.userId)) || (req.user && req.user.id);
+  const sCode = (req.session && req.session.school_code) || 'DEMO01';
+  const wantsJson = req.xhr || req.headers.accept?.includes('application/json');
+  const { notes } = req.body || {};
+
+  if (!userId) {
+    if (wantsJson) return res.status(401).json({ success: false, error: 'Please sign in first.' });
+    return res.redirect('/login');
+  }
+
   try {
     const assignment = (await pool.query('SELECT * FROM assignments WHERE id = $1', [assignmentId])).rows[0];
-    if (!assignment) return res.redirect('/student/assignments');
+    if (!assignment) {
+      if (wantsJson) return res.status(404).json({ success: false, error: 'Assignment not found.' });
+      return res.redirect('/student/assignments');
+    }
+
     const fileUrl = req.file ? `/uploads/${req.file.filename}` : null;
-    if (!fileUrl && !notes) {
+    if (!fileUrl && (!notes || !String(notes).trim())) {
+      if (wantsJson) return res.status(400).json({ success: false, error: 'Please upload a file or write your answer notes.' });
       req.flash('error', 'Upload a file or add notes to submit.');
       return res.redirect(`/student/assignments/${assignmentId}`);
     }
+
     const existing = (await pool.query(
-      'SELECT id FROM assignment_submissions WHERE assignment_id = $1 AND user_id = $2', [assignmentId, req.session.user_id])).rows;
+      'SELECT id, file_url FROM assignment_submissions WHERE assignment_id = $1 AND user_id = $2', [assignmentId, userId]
+    )).rows;
+
+    let submissionStatus = 'submitted';
     if (existing.length) {
-      await pool.query('UPDATE assignment_submissions SET file_url = $1, notes = $2, submitted_at = $3, status = $4 WHERE id = $5',
-        [fileUrl || (await pool.query('SELECT file_url FROM assignment_submissions WHERE id = $1', [existing[0].id])).rows[0].file_url, notes || '', nowStr(), 'resubmitted', existing[0].id]);
+      submissionStatus = 'resubmitted';
+      await pool.query(
+        'UPDATE assignment_submissions SET file_url = $1, notes = $2, submitted_at = $3, status = $4 WHERE id = $5',
+        [fileUrl || existing[0].file_url, String(notes || '').trim(), nowStr(), 'resubmitted', existing[0].id]
+      );
     } else {
       await pool.query(
         `INSERT INTO assignment_submissions (assignment_id, user_id, file_url, notes, submitted_at, status) VALUES ($1, $2, $3, $4, $5, 'submitted')`,
-        [assignmentId, req.session.user_id, fileUrl, notes || '', nowStr()]);
+        [assignmentId, userId, fileUrl, String(notes || '').trim(), nowStr()]
+      );
+    }
+
+    // Link student submission to librarian: notify school librarian/admin
+    try {
+      const stuName = (req.session && (req.session.name || req.session.user_name)) || 'A student';
+      const libRows = (await pool.query(
+        "SELECT id FROM users WHERE LOWER(COALESCE(school_code, $1)) = LOWER($1) AND role IN ('librarian', 'admin', 'school_admin') LIMIT 5",
+        [sCode]
+      ).catch(() => ({ rows: [] }))).rows || [];
+      for (const lib of libRows) {
+        await pool.query(
+          "INSERT INTO notifications (user_id, title, message, is_read) VALUES ($1, $2, $3, 0)",
+          [lib.id, 'Assignment Submitted', `${stuName} submitted "${assignment.title}".`]
+        ).catch(() => {});
+      }
+    } catch (_) {}
+
+    if (wantsJson) {
+      return res.json({ success: true, status: submissionStatus, message: 'Assignment submitted successfully!' });
     }
     req.flash('success', 'Assignment submitted successfully!');
-    res.redirect(`/student/assignments/${assignmentId}`);
+    return res.redirect(`/student/assignments/${assignmentId}`);
   } catch (err) {
     console.error('Assignment submit error:', err);
+    if (wantsJson) return res.status(500).json({ success: false, error: 'Could not submit assignment: ' + err.message });
     req.flash('error', 'Failed to submit assignment');
-    res.redirect(`/student/assignments/${assignmentId}`);
+    return res.redirect(`/student/assignments/${assignmentId}`);
   }
 });
 

@@ -4467,20 +4467,117 @@ router.post('/api/student-progress/goal/create', schoolAdminOnly, async (req, re
   }
 });
 
-router.post('/api/student-progress/assessment/create', schoolAdminOnly, async (req, res) => {
+router.post('/api/student-progress/assessment/create', adminOnly, async (req, res) => {
   const sCode = req.session.school_code || 'DEMO';
   const { title, description, subject, class_name, difficulty, passing_percentage, duration_minutes } = req.body || {};
   if (!title || !title.trim()) {
     return res.status(400).json({ status: 'error', message: 'Assessment title is required.' });
   }
   try {
-    await db.query(
+    const ins = await db.query(
       `INSERT INTO quizzes (school_code, library_type, title, description, difficulty, passing_percentage, time_limit, status, created_by, subject, class_name, duration_minutes, published, created_at)
        VALUES ($1, 'OFFLINE', $2, $3, $4, $5, $6, 'PUBLISHED', $7, $8, $9, $6, 1, CURRENT_TIMESTAMP)`,
-      [sCode, title.trim(), (description || '').trim(), String(difficulty || 'MEDIUM').toUpperCase(), parseInt(passing_percentage || 60, 10), parseInt(duration_minutes || 15, 10), req.session.user_id || 1, (subject || 'Reading').trim(), (class_name || 'All Classes').trim()]
+      [sCode, title.trim(), (description || '').trim(), String(difficulty || 'MEDIUM').toUpperCase(), parseInt(passing_percentage || 60, 10), parseInt(duration_minutes || 15, 10), req.session.user_id || req.session.userId || 1, (subject || 'Reading').trim(), (class_name || 'All Classes').trim()]
     );
+    const quizId = ins.lastId;
+
+    // Auto-generate 5 questions so students can immediately take & submit this assessment
+    let questions = [];
+    try {
+      const aiService = require('../services/aiService');
+      const prompt = `Create 5 school assessment multiple-choice questions for "${title.trim()}" (Subject: ${subject || 'Reading'}, Level: ${class_name || 'General'}). ${description ? 'Context: ' + description : ''}
+Return ONLY a valid JSON array of 5 objects: [{"question":"...","options":["A","B","C","D"],"correct_index":0}]`;
+      const raw = await aiService.callAI(prompt, { temperature: 0.3 }).catch(() => '');
+      const m = String(raw || '').match(/\[[\s\S]*\]/);
+      if (m) {
+        const parsed = JSON.parse(m[0]);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          questions = parsed.slice(0, 5);
+        }
+      }
+    } catch (_) {}
+
+    if (questions.length === 0) {
+      questions = [
+        { question: `What is the main focus of "${title.trim()}"?`, options: [subject || 'Reading Comprehension', 'Unrelated Topic', 'Hardware Wiring', 'None of these'], correct_index: 0 },
+        { question: 'Which strategy helps best when answering comprehension questions?', options: ['Identify key evidence from the text', 'Guess without reading', 'Skip the summary', 'Ignore vocabulary'], correct_index: 0 },
+        { question: 'How should you verify your final assessment answers?', options: ['Review each question carefully before submitting', 'Submit immediately without checking', 'Leave questions blank', 'Change answers randomly'], correct_index: 0 }
+      ];
+    }
+
+    for (let i = 0; i < questions.length; i++) {
+      const q = questions[i];
+      const opts = Array.isArray(q.options) ? q.options.slice(0, 4) : ['Option A', 'Option B', 'Option C', 'Option D'];
+      const correctIdx = Math.min(3, Math.max(0, parseInt(q.correct_index, 10) || 0));
+      const letters = ['A', 'B', 'C', 'D'];
+      await db.query(
+        `INSERT INTO quiz_questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_option, order_index)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [quizId, String(q.question || ''), String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || ''), letters[correctIdx] || 'A', i + 1]
+      ).catch(() => {});
+    }
+
     await logAdminAudit(req, 'student-progress', 'CREATE_ASSESSMENT', `Created reading assessment: ${title.trim()}`);
-    return res.json({ status: 'success', message: 'Assessment created and published.' });
+    return res.json({ status: 'success', quiz_id: quizId, question_count: questions.length, message: 'Assessment created with questions and published to students.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+// Librarian <-> Student Assignment Creation & Submissions Review
+router.post('/api/student-progress/assignment/create', adminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO01';
+  const { title, description, class_name, due_date } = req.body || {};
+  if (!title || !title.trim()) {
+    return res.status(400).json({ status: 'error', message: 'Assignment title is required.' });
+  }
+  try {
+    const ins = await db.query(
+      `INSERT INTO assignments (school_code, title, description, class, due_at, created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)`,
+      [sCode, title.trim(), (description || '').trim(), (class_name || '').trim() || null, due_date || null, req.session.user_id || req.session.userId || 1]
+    );
+    return res.json({ status: 'success', id: ins.lastId, message: 'Assignment published to students.' });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.get('/api/student-progress/submissions', adminOnly, async (req, res) => {
+  const sCode = req.session.school_code || 'DEMO01';
+  try {
+    const r = await db.query(
+      `SELECT sub.id, sub.assignment_id, sub.user_id, sub.file_url, sub.notes, sub.submitted_at, sub.status, sub.score, sub.feedback,
+              a.title AS assignment_title, u.name AS student_name, u.class AS student_class
+       FROM assignment_submissions sub
+       JOIN assignments a ON a.id = sub.assignment_id
+       JOIN users u ON u.id = sub.user_id
+       WHERE LOWER(COALESCE(a.school_code, $1)) = LOWER($1)
+       ORDER BY sub.submitted_at DESC LIMIT 50`,
+      [sCode]
+    ).catch(() => ({ rows: [] }));
+    return res.json({ status: 'success', submissions: r.rows || [] });
+  } catch (err) {
+    return res.status(500).json({ status: 'error', message: err.message });
+  }
+});
+
+router.post('/api/student-progress/submission/:id/grade', adminOnly, async (req, res) => {
+  const subId = parseInt(req.params.id, 10);
+  const { score, feedback } = req.body || {};
+  try {
+    await db.query(
+      "UPDATE assignment_submissions SET score = $1, feedback = $2, status = 'GRADED' WHERE id = $3",
+      [score !== undefined ? String(score) : '100', String(feedback || '').trim(), subId]
+    );
+    const subRow = (await db.query('SELECT user_id, assignment_id FROM assignment_submissions WHERE id = $1', [subId]).catch(() => ({ rows: [] }))).rows?.[0];
+    if (subRow) {
+      await db.query(
+        "INSERT INTO notifications (user_id, title, message, is_read) VALUES ($1, 'Assignment Graded', $2, 0)",
+        [subRow.user_id, `Your librarian graded your submission (${score || 'Graded'}). ${feedback ? 'Feedback: ' + feedback : ''}`]
+      ).catch(() => {});
+    }
+    return res.json({ status: 'success', message: 'Submission graded and student notified.' });
   } catch (err) {
     return res.status(500).json({ status: 'error', message: err.message });
   }
