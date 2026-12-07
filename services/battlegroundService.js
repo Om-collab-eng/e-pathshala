@@ -23,7 +23,7 @@ async function getStudentPublicRow(userId) {
     `SELECT u.id, u.name, u.class AS class_name, u.friend_code, u.role, u.is_banned,
             COALESCE(s.name, 'Librika School') AS school_name
      FROM users u
-     LEFT JOIN schools s ON LOWER(s.code) = LOWER(u.school_code)
+     LEFT JOIN schools s ON LOWER(s.school_code) = LOWER(u.school_code)
      WHERE u.id = $1 LIMIT 1`,
     [userId]
   ).catch(async () => {
@@ -160,7 +160,7 @@ async function searchSafePlayers(userId, queryText) {
     `SELECT u.id, u.name, u.class AS class_name, u.friend_code,
             COALESCE(s.name, 'Librika School') AS school_name
      FROM users u
-     LEFT JOIN schools s ON LOWER(s.code) = LOWER(u.school_code)
+     LEFT JOIN schools s ON LOWER(s.school_code) = LOWER(u.school_code)
      WHERE u.id != $1
        AND COALESCE(u.is_banned, 0) = 0
        AND u.role IN ('student', 'parent')
@@ -234,7 +234,7 @@ async function listFriendsAndRequests(userId) {
             COALESCE(s.name, 'Librika School') AS school_name
      FROM battleground_friends bf
      JOIN users u ON u.id = CASE WHEN bf.requester_id = $1 THEN bf.addressee_id ELSE bf.requester_id END
-     LEFT JOIN schools s ON LOWER(s.code) = LOWER(u.school_code)
+     LEFT JOIN schools s ON LOWER(s.school_code) = LOWER(u.school_code)
      WHERE (bf.requester_id = $1 OR bf.addressee_id = $1)
        AND bf.status IN ('accepted', 'pending')
      ORDER BY bf.updated_at DESC`,
@@ -313,9 +313,9 @@ async function getInvitations(userId) {
             ru.name AS receiver_name, ru.class AS receiver_class, COALESCE(rs.name, 'Librika School') AS receiver_school
      FROM battleground_invitations bi
      JOIN users su ON su.id = bi.sender_id
-     LEFT JOIN schools ss ON LOWER(ss.code) = LOWER(su.school_code)
+     LEFT JOIN schools ss ON LOWER(ss.school_code) = LOWER(su.school_code)
      JOIN users ru ON ru.id = bi.receiver_id
-     LEFT JOIN schools rs ON LOWER(rs.code) = LOWER(ru.school_code)
+     LEFT JOIN schools rs ON LOWER(rs.school_code) = LOWER(ru.school_code)
      WHERE bi.receiver_id = $1 OR bi.sender_id = $1
      ORDER BY bi.id DESC LIMIT 20`,
     [userId]
@@ -580,9 +580,9 @@ async function getMatchHistory(userId) {
             u2.name AS p2_name, u2.class AS p2_class, COALESCE(s2.name, 'Librika School') AS p2_school
      FROM battleground_matches bm
      LEFT JOIN users u1 ON u1.id = bm.player1_id
-     LEFT JOIN schools s1 ON LOWER(s1.code) = LOWER(u1.school_code)
+     LEFT JOIN schools s1 ON LOWER(s1.school_code) = LOWER(u1.school_code)
      LEFT JOIN users u2 ON u2.id = bm.player2_id
-     LEFT JOIN schools s2 ON LOWER(s2.code) = LOWER(u2.school_code)
+     LEFT JOIN schools s2 ON LOWER(s2.school_code) = LOWER(u2.school_code)
      WHERE (bm.player1_id = $1 OR bm.player2_id = $1)
        AND bm.status = 'completed'
      ORDER BY bm.completed_at DESC

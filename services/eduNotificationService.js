@@ -152,12 +152,11 @@ async function dispatchEduNotification(userId, notifType, { title, message, dedu
 
   try {
     await query(
-      `INSERT INTO notifications (user_id, title, message, type, link, is_read, created_at)
-       VALUES ($1, $2, $3, $4, $5, 0, CURRENT_TIMESTAMP)`,
-      [userId, title, message, notifType, link]
+      `INSERT INTO notifications (user_id, title, message, type, is_read)
+       VALUES ($1, $2, $3, $4, 0)`,
+      [userId, title, message, notifType]
     );
   } catch (_) {
-    // Fallback if notifications table has different columns
     await query(
       `INSERT INTO notifications (user_id, title, message, is_read) VALUES ($1, $2, $3, 0)`,
       [userId, title, message]

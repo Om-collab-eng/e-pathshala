@@ -59,7 +59,7 @@ async function getStudentReadingProgress(userId) {
   const res = await query(
     `SELECT brp.*,
             b.title AS book_title, b.author AS book_author, b.cover_url AS book_cover,
-            dc.title AS digital_title, dc.author AS digital_author, dc.cover_url AS digital_cover
+            dc.title AS digital_title, dc.cover_url AS digital_cover
      FROM book_reading_progress brp
      LEFT JOIN books b ON brp.book_id = b.id
      LEFT JOIN digital_content dc ON brp.digital_content_id = dc.id
@@ -127,7 +127,7 @@ async function getBookQuizStatusList(userId, schoolCode = 'DEMO01') {
 
   // 2. E-library books with reading progress
   const digRes = await query(
-    `SELECT dc.id AS digital_content_id, dc.title, dc.author, dc.subject, dc.cover_url,
+    `SELECT dc.id AS digital_content_id, dc.title, dc.subject, dc.cover_url,
             COALESCE(brp.current_page, rp.current_page, 0) AS pages_read,
             COALESCE(brp.total_pages, rp.total_pages, 0) AS total_pages
      FROM digital_content dc
@@ -146,7 +146,7 @@ async function getBookQuizStatusList(userId, schoolCode = 'DEMO01') {
       kind: 'elibrary',
       digital_content_id: d.digital_content_id,
       title: d.title,
-      author: d.author,
+      author: 'Librika E-Library',
       subject: d.subject || 'General',
       cover_url: d.cover_url || '',
       pages_read: pagesRead,
@@ -511,7 +511,7 @@ async function generateStudentReportCard(userId) {
   const userRow = (await query('SELECT id, name, class FROM users WHERE id = $1 LIMIT 1', [userId]).catch(() => ({ rows: [] }))).rows?.[0] || { name: 'Student' };
 
   const quizAttempts = (await query(
-    `SELECT qa.score, qa.total_questions, qa.completed_at, COALESCE(q.subject, q.title, 'General') AS topic
+    `SELECT qa.score, COALESCE(qa.total_marks, 5) AS total_questions, qa.completed_at, COALESCE(q.subject, q.title, 'General') AS topic
      FROM quiz_attempts qa
      LEFT JOIN quizzes q ON qa.quiz_id = q.id
      WHERE qa.user_id = $1
