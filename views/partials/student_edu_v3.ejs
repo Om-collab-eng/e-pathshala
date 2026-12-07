@@ -6,63 +6,85 @@
   }
   .edu-card { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:18px; margin-bottom:16px; box-shadow:0 4px 12px rgba(15,23,42,0.04); }
   .edu-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; font-size:0.74rem; font-weight:800; }
+  .edu-tab-btn { padding:6px 13px; border-radius:999px; border:none; font-size:0.79rem; font-weight:700; cursor:pointer; background:#F1F5F9; color:#334155; }
+  .edu-tab-btn.active { background:#2563EB; color:#FFFFFF; font-weight:800; }
+  .edu-pill-btn { padding:4px 10px; border-radius:999px; border:1px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:0.73rem; font-weight:700; cursor:pointer; }
+  .edu-pill-btn.active { background:#EFF6FF; border-color:#2563EB; color:#1D4ED8; }
 </style>
 
 <script>
 (function() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  let _allBookQuizItems = [];
+  let _bqFilter = 'all';
+  let _serverLearnData = { quizzes: [], assignments: [] };
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
 
-  // ── 1. Inject Compact Tabbed Learning Hub (Daily Quiz, Book Quizzes, Reading, Report Card) into #module-learn ──
+  function readServerLearnData() {
+    try {
+      const el = document.getElementById('learnHubServerData');
+      if (el && el.textContent) _serverLearnData = JSON.parse(el.textContent);
+    } catch (_) {}
+  }
+
   window.eduSwitchLearnTab = function(tab) {
-    ['daily', 'books', 'reading', 'report'].forEach(t => {
+    ['daily', 'books', 'reading', 'report', 'assignments', 'certificates'].forEach(t => {
       const p = document.getElementById('eduTabPanel-' + t);
       const b = document.getElementById('eduTabBtn-' + t);
       if (p) p.style.display = t === tab ? 'block' : 'none';
-      if (b) {
-        b.style.background = t === tab ? '#2563EB' : '#F1F5F9';
-        b.style.color = t === tab ? '#FFFFFF' : '#334155';
-      }
+      if (b) b.classList.toggle('active', t === tab);
     });
   };
 
   function ensureLearnHub() {
     const learnSec = document.getElementById('module-learn');
     if (!learnSec || document.getElementById('eduLearnV3Root')) return;
+    readServerLearnData();
+    const aCount = (_serverLearnData.assignments || []).length;
+
     const root = document.createElement('div');
     root.id = 'eduLearnV3Root';
     root.className = 'edu-card';
     root.style.marginTop = '12px';
     root.innerHTML = `
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
-        <button type="button" id="eduTabBtn-daily" onclick="eduSwitchLearnTab('daily')" style="padding:6px 14px;border-radius:999px;border:none;background:#2563EB;color:#FFF;font-size:0.8rem;font-weight:800;cursor:pointer;">Daily Quiz</button>
-        <button type="button" id="eduTabBtn-books" onclick="eduSwitchLearnTab('books')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Book Quizzes</button>
-        <button type="button" id="eduTabBtn-reading" onclick="eduSwitchLearnTab('reading')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Reading Progress</button>
-        <button type="button" id="eduTabBtn-report" onclick="eduSwitchLearnTab('report')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Report Card</button>
+        <button type="button" id="eduTabBtn-daily" class="edu-tab-btn active" onclick="eduSwitchLearnTab('daily')">Daily Quiz</button>
+        <button type="button" id="eduTabBtn-books" class="edu-tab-btn" onclick="eduSwitchLearnTab('books')">Book &amp; Practice Quizzes</button>
+        <button type="button" id="eduTabBtn-reading" class="edu-tab-btn" onclick="eduSwitchLearnTab('reading')">Reading Progress</button>
+        <button type="button" id="eduTabBtn-report" class="edu-tab-btn" onclick="eduSwitchLearnTab('report')">Report Card</button>
+        <button type="button" id="eduTabBtn-assignments" class="edu-tab-btn" onclick="eduSwitchLearnTab('assignments')">Assignments (${aCount})</button>
+        <button type="button" id="eduTabBtn-certificates" class="edu-tab-btn" onclick="eduSwitchLearnTab('certificates')">Certificates</button>
       </div>
 
       <!-- Tab 1: Daily Quiz -->
       <div id="eduTabPanel-daily">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <h3 id="dqTitle" style="margin:0;font-size:1rem;font-weight:800;color:#0F172A;">Daily Quiz</h3>
-            <span id="dqSubtitle" style="font-size:0.76rem;color:#64748B;">5 quick questions · 1 attempt/day</span>
+            <h3 id="dqTitle" style="margin:0;font-size:1.02rem;font-weight:800;color:#0F172A;">Daily Quiz</h3>
+            <span id="dqSubtitle" style="font-size:0.76rem;color:#64748B;">5 fresh questions every day · full score &amp; answer explanations</span>
           </div>
-          <button type="button" id="dqStartBtn" onclick="eduOpenDailyQuiz()" class="btn-primary" style="padding:7px 14px;font-size:0.8rem;font-weight:800;border-radius:9px;">Start</button>
+          <button type="button" id="dqStartBtn" onclick="eduOpenDailyQuiz()" class="btn-primary" style="padding:7px 14px;font-size:0.8rem;font-weight:800;border-radius:9px;">Start / View Result</button>
         </div>
-        <div id="dqRunnerBox" style="display:none;margin-top:10px;"></div>
+        <div id="dqRunnerBox" style="display:none;margin-top:12px;"></div>
       </div>
 
-      <!-- Tab 2: Book Quizzes -->
+      <!-- Tab 2: Book & Practice Quizzes -->
       <div id="eduTabPanel-books" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <span style="font-size:0.76rem;color:#64748B;">E-books: based on pages read · Physical: unlocks on return</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" id="bqFilterBar">
+            <button type="button" class="edu-pill-btn active" onclick="eduSetBqFilter('all', this)">All</button>
+            <button type="button" class="edu-pill-btn" onclick="eduSetBqFilter('physical', this)">Physical</button>
+            <button type="button" class="edu-pill-btn" onclick="eduSetBqFilter('elibrary', this)">E-Library</button>
+            <button type="button" class="edu-pill-btn" onclick="eduSetBqFilter('unlocked', this)">Unlocked</button>
+            <button type="button" class="edu-pill-btn" onclick="eduSetBqFilter('locked', this)">Locked</button>
+          </div>
           <button type="button" onclick="eduLoadBookQuizzes()" class="btn-secondary" style="padding:4px 10px;font-size:0.74rem;">Refresh</button>
         </div>
-        <div id="bqListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;"></div>
+        <div id="bqListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+        <div id="bqServerQuizzesBox" style="margin-top:10px;"></div>
         <div id="bqQuizRunner" style="display:none;margin-top:10px;border-top:1px solid #E2E8F0;padding-top:10px;"></div>
       </div>
 
@@ -82,11 +104,57 @@
       <div id="eduTabPanel-report" style="display:none;">
         <div id="rcBodyBox" style="font-size:0.82rem;color:#334155;">Loading...</div>
       </div>
+
+      <!-- Tab 5: Assignments -->
+      <div id="eduTabPanel-assignments" style="display:none;">
+        <div id="eduAssignmentsBox"></div>
+      </div>
+
+      <!-- Tab 6: Certificates -->
+      <div id="eduTabPanel-certificates" style="display:none;">
+        <div style="text-align:center;padding:24px 12px;background:#F8FAFC;border-radius:12px;border:1px solid #E2E8F0;">
+          <h4 style="margin:0 0 6px;font-size:0.96rem;font-weight:800;color:#0F172A;">Reading &amp; Quiz Certificates</h4>
+          <p style="margin:0;font-size:0.8rem;color:#64748B;">Complete reading milestones and pass book quizzes (80%+) to earn verifiable certificates.</p>
+        </div>
+      </div>
     `;
-    learnSec.prepend(root);
+    learnSec.appendChild(root);
+    renderServerAssignments();
+    renderServerQuizzes();
   }
 
-  // ── 3. Inject Notification Preferences into #module-notices ──
+  function renderServerAssignments() {
+    const box = document.getElementById('eduAssignmentsBox');
+    if (!box) return;
+    const list = _serverLearnData.assignments || [];
+    if (!list.length) {
+      box.innerHTML = '<div style="font-size:0.8rem;color:#64748B;padding:12px;text-align:center;background:#F8FAFC;border-radius:10px;">No pending assignments right now.</div>';
+      return;
+    }
+    box.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">${list.map(a => `
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+        <div style="font-weight:800;font-size:0.84rem;color:#0F172A;">${esc(a.title)}</div>
+        <div style="font-size:0.74rem;color:#64748B;margin:4px 0;">${esc(a.description || 'Assignment')}</div>
+        <button type="button" onclick="typeof openAssignmentModal==='function' && openAssignmentModal('${esc(a.id)}','${esc(a.title)}')" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;border-radius:7px;margin-top:4px;">Open</button>
+      </div>`).join('')}</div>`;
+  }
+
+  function renderServerQuizzes() {
+    const box = document.getElementById('bqServerQuizzesBox');
+    if (!box) return;
+    const list = _serverLearnData.quizzes || [];
+    if (!list.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div style="font-size:0.76rem;font-weight:800;color:#475569;margin-bottom:6px;">Assigned / Curriculum Quizzes</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">${list.map(q => `
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;font-size:0.82rem;color:#0F172A;">${esc(q.title)}</div>
+            <div style="font-size:0.7rem;color:#64748B;">${esc(q.subject || q.genre || 'Curriculum')} · ${q.passed ? 'Passed' : 'Ready'}</div>
+          </div>
+          <a href="/quizzes/${q.id}/take" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;border-radius:7px;text-decoration:none;">${q.passed ? 'Result' : 'Start'}</a>
+        </div>`).join('')}</div>`;
+  }
+
   function ensureNotificationPrefs() {
     const notSec = document.getElementById('module-notices');
     if (!notSec || document.getElementById('eduNotifPrefsCard')) return;
@@ -114,7 +182,40 @@
     notSec.prepend(card);
   }
 
-  // ── Exposed Global Handlers ──
+  function renderDailyQuizResults(score, total, percent, breakdown, streakObj, questionsList) {
+    const pct = percent !== undefined ? percent : Math.round((score / Math.max(1, total)) * 100);
+    const items = (breakdown || []).map((b, idx) => {
+      const qObj = b.question ? b : (questionsList && questionsList[idx]) || {};
+      const opts = b.options || qObj.options || [];
+      const chosenTxt = (b.chosen >= 0 && opts[b.chosen] !== undefined) ? opts[b.chosen] : 'No answer';
+      const correctTxt = opts[b.correct_index] !== undefined ? opts[b.correct_index] : '';
+      return `
+        <div style="background:#FFFFFF;border:1px solid ${b.is_correct ? '#86EFAC' : '#FECACA'};border-radius:10px;padding:10px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+            <strong style="font-size:0.82rem;color:#0F172A;">${idx + 1}. ${esc(qObj.question || b.question || '')}</strong>
+            <span class="edu-badge" style="background:${b.is_correct ? '#DCFCE7' : '#FEE2E2'};color:${b.is_correct ? '#15803D' : '#991B1B'};flex-shrink:0;">${b.is_correct ? '✓ Correct' : '✕ Incorrect'}</span>
+          </div>
+          <div style="font-size:0.76rem;color:#475569;">Your Answer: <strong>${esc(chosenTxt)}</strong>${!b.is_correct && correctTxt ? ` · Correct Answer: <strong style="color:#15803D;">${esc(correctTxt)}</strong>` : ''}</div>
+          ${b.explanation ? `<div style="font-size:0.74rem;color:#64748B;margin-top:3px;">${esc(b.explanation)}</div>` : ''}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="edu-anim-win" style="background:linear-gradient(135deg,#EFF6FF,#ECFDF5);border:1.5px solid #86EFAC;border-radius:12px;padding:14px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:0.74rem;font-weight:800;color:#047857;text-transform:uppercase;">Daily Quiz Score</div>
+            <div style="font-size:1.45rem;font-weight:900;color:#0F172A;">${score} / ${total} <span style="font-size:0.95rem;color:#2563EB;">(${pct}%)</span></div>
+          </div>
+          ${streakObj ? `<div class="edu-badge" style="background:#FEF3C7;color:#B45309;font-size:0.8rem;padding:6px 12px;">Streak: ${streakObj.current_streak} day(s)</div>` : ''}
+        </div>
+      </div>
+      ${items}
+    `;
+  }
+
+  window._dailyQuizQuestionsCache = [];
+
   window.eduOpenDailyQuiz = async function() {
     const box = document.getElementById('dqRunnerBox');
     if (!box) return;
@@ -124,18 +225,24 @@
     const data = await res.json().catch(() => ({}));
     if (!data.success || !data.quiz) { box.innerHTML = 'Could not load Daily Quiz.'; return; }
     const q = data.quiz;
+    window._dailyQuizQuestionsCache = q.questions || [];
     document.getElementById('dqTitle').textContent = q.title;
     if (q.completed && q.attempt) {
-      box.innerHTML = `<div style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;font-weight:700;">
-        Completed today! Score: ${q.attempt.score} / ${q.attempt.total_questions}
-      </div>`;
+      box.innerHTML = renderDailyQuizResults(
+        q.attempt.score,
+        q.attempt.total_questions,
+        q.attempt.percent,
+        q.attempt.breakdown || [],
+        null,
+        q.questions
+      );
       return;
     }
     box.innerHTML = q.questions.map((item, idx) => `
-      <div style="margin-bottom:12px;padding:10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;">
-        <div style="font-weight:800;font-size:0.86rem;margin-bottom:6px;">${idx + 1}. ${esc(item.question)}</div>
+      <div style="margin-bottom:10px;padding:10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+        <div style="font-weight:800;font-size:0.84rem;margin-bottom:6px;">${idx + 1}. ${esc(item.question)}</div>
         ${item.options.map((opt, oi) => `
-          <label style="display:block;font-size:0.82rem;margin:4px 0;cursor:pointer;">
+          <label style="display:block;font-size:0.8rem;margin:4px 0;cursor:pointer;">
             <input type="radio" name="dq_q_${idx}" value="${oi}"> ${esc(opt)}
           </label>`).join('')}
       </div>`).join('') + `<button type="button" onclick="eduSubmitDailyQuiz(${q.questions.length})" class="btn-primary" style="padding:9px 18px;font-weight:800;border-radius:10px;">Submit Daily Quiz</button>`;
@@ -154,10 +261,17 @@
     const data = await res.json().catch(() => ({}));
     const box = document.getElementById('dqRunnerBox');
     if (data.success) {
-      box.innerHTML = `<div class="edu-anim-win" style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;">
-        <strong>Daily Quiz Complete!</strong> You scored ${data.score} / ${data.total_questions} (${data.percent}%).
-        ${data.streak ? `<div style="margin-top:4px;font-size:0.8rem;">Current Streak: <strong>${data.streak.current_streak} day(s)</strong></div>` : ''}
-      </div>`;
+      if (data.already_completed) {
+        return eduOpenDailyQuiz();
+      }
+      box.innerHTML = renderDailyQuizResults(
+        data.score,
+        data.total_questions,
+        data.percent,
+        data.breakdown || [],
+        data.streak,
+        window._dailyQuizQuestionsCache
+      );
       eduLoadReportCard();
     }
   };
@@ -207,23 +321,28 @@
     }).join('');
   };
 
-  window.eduLoadBookQuizzes = async function() {
-    const res = await fetch('/api/edu/book-quizzes');
-    const data = await res.json().catch(() => ({}));
-    const items = data.items || [];
-    const sel = document.getElementById('rpBookSelect');
-    if (sel) {
-      sel.innerHTML = '<option value="">Select a book...</option>' + items.map(it =>
-        `<option value="${it.kind === 'elibrary' ? 'digital:' + it.digital_content_id : 'physical:' + it.book_id}">${esc(it.title)} (${it.kind === 'elibrary' ? 'E-Library' : 'Physical'})</option>`
-      ).join('');
-    }
+  window.eduSetBqFilter = function(filter, btn) {
+    _bqFilter = filter || 'all';
+    document.querySelectorAll('#bqFilterBar .edu-pill-btn').forEach(el => el.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    renderBookQuizzesList();
+  };
+
+  function renderBookQuizzesList() {
     const box = document.getElementById('bqListBox');
     if (!box) return;
-    if (items.length === 0) {
-      box.innerHTML = '<div style="font-size:0.8rem;color:#64748B;">Borrow a physical book or open an e-library book to see quizzes here.</div>';
+    const filtered = _allBookQuizItems.filter(it => {
+      if (_bqFilter === 'physical') return it.kind === 'physical';
+      if (_bqFilter === 'elibrary') return it.kind === 'elibrary';
+      if (_bqFilter === 'unlocked') return !!it.unlocked;
+      if (_bqFilter === 'locked') return !it.unlocked;
+      return true;
+    });
+    if (filtered.length === 0) {
+      box.innerHTML = '<div style="font-size:0.8rem;color:#64748B;">No matching book quizzes. Borrow a book or record e-book reading progress to unlock quizzes.</div>';
       return;
     }
-    box.innerHTML = items.slice(0, 12).map(it => `
+    box.innerHTML = filtered.slice(0, 12).map(it => `
       <div style="background:#F8FAFC;border:1px solid ${it.unlocked ? '#86EFAC' : '#E2E8F0'};border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
         <div style="min-width:0;">
           <div style="font-weight:800;font-size:0.82rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.title)}</div>
@@ -232,6 +351,19 @@
         <button type="button" ${it.unlocked ? '' : 'disabled'} onclick="eduStartBookQuiz('${it.kind}', ${it.kind === 'elibrary' ? it.digital_content_id : it.book_id})" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;font-weight:800;border-radius:7px;flex-shrink:0;opacity:${it.unlocked ? 1 : 0.45};">${it.unlocked ? 'Quiz' : 'Locked'}</button>
       </div>
     `).join('');
+  }
+
+  window.eduLoadBookQuizzes = async function() {
+    const res = await fetch('/api/edu/book-quizzes');
+    const data = await res.json().catch(() => ({}));
+    _allBookQuizItems = data.items || [];
+    const sel = document.getElementById('rpBookSelect');
+    if (sel) {
+      sel.innerHTML = '<option value="">Select a book...</option>' + _allBookQuizItems.map(it =>
+        `<option value="${it.kind === 'elibrary' ? 'digital:' + it.digital_content_id : 'physical:' + it.book_id}">${esc(it.title)} (${it.kind === 'elibrary' ? 'E-Library' : 'Physical'})</option>`
+      ).join('');
+    }
+    renderBookQuizzesList();
   };
 
   window.eduStartBookQuiz = async function(kind, id) {
@@ -265,13 +397,14 @@
     const runner = document.getElementById('bqQuizRunner');
     if (!q || !runner) return;
     let score = 0;
-    q.questions.forEach((item, idx) => {
+    const breakdown = q.questions.map((item, idx) => {
       const sel = document.querySelector(`input[name="bq_q_${idx}"]:checked`);
-      if (sel && Number(sel.value) === item.correct_index) score++;
+      const chosen = sel ? Number(sel.value) : -1;
+      const is_correct = chosen === item.correct_index;
+      if (is_correct) score++;
+      return { ...item, chosen, is_correct };
     });
-    runner.innerHTML = `<div class="edu-anim-win" style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;">
-      <strong>Quiz Completed!</strong> Score: ${score} / ${q.questions.length} (${Math.round((score / q.questions.length) * 100)}%).
-    </div>`;
+    runner.innerHTML = renderDailyQuizResults(score, q.questions.length, Math.round((score / q.questions.length) * 100), breakdown, null, q.questions);
   };
 
   window.eduLoadReportCard = async function() {
@@ -281,18 +414,77 @@
     const data = await res.json().catch(() => ({}));
     if (!data.success || !data.report) { box.innerHTML = 'Report card unavailable.'; return; }
     const r = data.report;
+    const acc = Number(r.overall_accuracy) || 0;
+    const grade = r.total_assessments === 0 ? 'NEW' : (acc >= 90 ? 'A+' : acc >= 80 ? 'A' : acc >= 70 ? 'B+' : acc >= 60 ? 'B' : 'C');
+    const gradeColor = acc >= 80 ? '#059669' : acc >= 60 ? '#2563EB' : '#D97706';
+
     box.innerHTML = `
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:0.82rem;">
-        <span>Accuracy: <strong>${r.overall_accuracy}%</strong></span>
-        <span>Quizzes/Matches: <strong>${r.total_assessments}</strong></span>
-        <span>Streak: <strong>${r.current_streak}d</strong></span>
+      <div style="background:linear-gradient(135deg,#F8FAFC,#EEF2FF);border:1.5px solid #C7D2FE;border-radius:14px;padding:14px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:52px;height:52px;border-radius:14px;background:${gradeColor};color:#FFF;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:900;">${grade}</div>
+            <div>
+              <div style="font-weight:900;font-size:1rem;color:#0F172A;">${esc(r.student_name || 'Student')} · Report Card</div>
+              <div style="font-size:0.76rem;color:#475569;">${r.class_name ? esc(r.class_name) + ' · ' : ''}${r.total_assessments} completed assessment(s)</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:6px 12px;text-align:center;">
+              <div style="font-size:1.05rem;font-weight:900;color:#4F46E5;">${acc}%</div>
+              <div style="font-size:0.68rem;color:#64748B;">Accuracy</div>
+            </div>
+            <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:6px 12px;text-align:center;">
+              <div style="font-size:1.05rem;font-weight:900;color:#D97706;">${r.current_streak}d</div>
+              <div style="font-size:0.68rem;color:#64748B;">Streak (Best ${r.longest_streak}d)</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:10px;font-size:0.8rem;color:#1E293B;font-weight:600;">${esc(r.encouragement)}</div>
       </div>
-      <div style="background:#F8FAFC;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:0.8rem;">${esc(r.encouragement)}</div>
-      ${r.breakdown.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${r.breakdown.map(b => `<span class="edu-badge" style="background:#EEF2FF;color:#3730A3;">${esc(b.topic)}: ${b.accuracy}%</span>`).join('')}</div>` : ''}
-      <div style="font-size:0.78rem;color:#334155;">
-        ${r.strengths.length ? `<div><strong style="color:#065F46;">Strengths:</strong> ${esc(r.strengths.join(', '))}</div>` : ''}
-        ${r.topics_to_improve.length ? `<div><strong style="color:#92400E;">Improve:</strong> ${esc(r.topics_to_improve.join(', '))}</div>` : ''}
-        <div><strong>Next:</strong> ${esc(r.next_steps[0] || '')}</div>
+
+      ${r.breakdown.length ? `
+        <div style="margin-bottom:12px;">
+          <div style="font-size:0.78rem;font-weight:800;color:#0F172A;margin-bottom:6px;">Subject &amp; Quiz Breakdown</div>
+          <div style="display:grid;gap:7px;">
+            ${r.breakdown.map(b => {
+              const barColor = b.accuracy >= 75 ? '#10B981' : b.accuracy >= 50 ? '#3B82F6' : '#F59E0B';
+              return `
+                <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:9px;padding:8px 10px;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:4px;">
+                    <strong>${esc(b.topic)}</strong>
+                    <span>${b.correct}/${b.total} (${b.accuracy}%)</span>
+                  </div>
+                  <div style="height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden;">
+                    <div style="height:100%;width:${b.accuracy}%;background:${barColor};"></div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>` : ''}
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
+        <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px;">
+          <strong style="color:#065F46;font-size:0.8rem;">Strengths</strong>
+          <ul style="margin:5px 0 0;padding-left:16px;font-size:0.76rem;color:#065F46;">
+            ${(r.strengths.length ? r.strengths : ['Take a quiz to highlight strengths']).map(s => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+        <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px;">
+          <strong style="color:#92400E;font-size:0.8rem;">Focus Areas</strong>
+          <ul style="margin:5px 0 0;padding-left:16px;font-size:0.76rem;color:#92400E;">
+            ${(r.topics_to_improve.length ? r.topics_to_improve : ['Keep practicing across subjects']).map(s => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+      </div>
+
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;">
+        <div>
+          <strong style="font-size:0.8rem;color:#0F172A;">Practical Next Steps</strong>
+          <ul style="margin:4px 0 0;padding-left:16px;font-size:0.76rem;color:#334155;">
+            ${r.next_steps.map(s => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+        <button type="button" onclick="window.print()" class="btn-secondary" style="padding:5px 12px;font-size:0.74rem;font-weight:700;">Print Report</button>
       </div>
     `;
   };

@@ -339,6 +339,20 @@ async function getDailyQuiz(userId, timezone = 'Asia/Kolkata') {
   const attempt = (await query('SELECT * FROM daily_quiz_attempts WHERE user_id = $1 AND quiz_date = $2 LIMIT 1', [userId, today]).catch(() => ({ rows: [] }))).rows?.[0];
   const parsedQuestions = row ? JSON.parse(row.questions_json || '[]') : DAILY_QUIZ_BANK[0].questions;
 
+  const attemptAnswers = attempt ? (() => { try { return JSON.parse(attempt.answers_json || '[]'); } catch (_) { return []; } })() : [];
+  const attemptBreakdown = attempt ? parsedQuestions.map((q, idx) => {
+    const chosen = parseInt(attemptAnswers[idx], 10);
+    return {
+      index: idx,
+      question: q.question,
+      options: q.options,
+      chosen: isNaN(chosen) ? -1 : chosen,
+      correct_index: q.correct_index,
+      is_correct: chosen === q.correct_index,
+      explanation: q.explanation
+    };
+  }) : [];
+
   return {
     quiz_date: today,
     topic: row?.topic || 'Daily Mixed Challenge',
@@ -347,7 +361,9 @@ async function getDailyQuiz(userId, timezone = 'Asia/Kolkata') {
     attempt: attempt ? {
       score: attempt.score,
       total_questions: attempt.total_questions,
-      completed_at: attempt.completed_at
+      percent: Math.round((Number(attempt.score) / Math.max(1, Number(attempt.total_questions))) * 100),
+      completed_at: attempt.completed_at,
+      breakdown: attemptBreakdown
     } : null,
     questions: parsedQuestions.map((q, idx) => ({
       index: idx,
