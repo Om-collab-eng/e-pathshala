@@ -2740,31 +2740,27 @@ router.post('/api/books/smart-scan', adminOnly, async (req, res) => {
       const cleanFront = frontImageBase64.replace(/^data:image\/\w+;base64,/, '');
       const frontFilename = `front_${timestamp}_${rand}.jpg`;
       frontDiskPath = path.join(booksDir, frontFilename);
-      const fBuf = Buffer.from(cleanFront, 'base64');
-      fs.writeFileSync(frontDiskPath, fBuf);
-      localFrontUrl = `/uploads/books/${frontFilename}`;
-      frontMeta.sizeKb = Math.round((fBuf.length / 1024) * 10) / 10;
+      let fBuf = Buffer.from(cleanFront, 'base64');
 
       try {
         let sharpLib = null;
-        try { sharpLib = require('sharp'); } catch(e) {}
+        try { sharpLib = require('sharp'); } catch (e) {}
         if (sharpLib) {
-          const m = await sharpLib(frontDiskPath).metadata();
+          fBuf = await sharpLib(fBuf)
+            .rotate()
+            .resize({ width: 600, withoutEnlargement: true })
+            .jpeg({ quality: 76, mozjpeg: true })
+            .toBuffer();
+          const m = await sharpLib(fBuf).metadata();
           frontMeta.width = m.width || 0;
           frontMeta.height = m.height || 0;
           frontMeta.format = (m.format || 'JPEG').toUpperCase();
         }
       } catch (e) {}
-    }
 
-    if (backImageBase64 && backImageBase64.includes('base64,')) {
-      const cleanBack = backImageBase64.replace(/^data:image\/\w+;base64,/, '');
-      const backFilename = `back_${timestamp}_${rand}.jpg`;
-      backDiskPath = path.join(booksDir, backFilename);
-      const bBuf = Buffer.from(cleanBack, 'base64');
-      fs.writeFileSync(backDiskPath, bBuf);
-      localBackUrl = `/uploads/books/${backFilename}`;
-      backMeta.sizeKb = Math.round((bBuf.length / 1024) * 10) / 10;
+      fs.writeFileSync(frontDiskPath, fBuf);
+      localFrontUrl = `/uploads/books/${frontFilename}`;
+      frontMeta.sizeKb = Math.round((fBuf.length / 1024) * 10) / 10;
     }
 
     debugTrace.push({
@@ -2897,43 +2893,33 @@ router.post('/api/books/smart-scan', adminOnly, async (req, res) => {
       details: `${apiDiag.status || 'HTTP 200 OK'} (${apiDiag.itemsCount || 0} item(s) found in ${apiDiag.durationMs || 0}ms)`
     });
 
-    const finalBook = enriched.book || aiBook;
+    let finalBook = enriched.book || aiBook;
+    finalBook = await bookMetadataService.enrichMissingFieldsWithAI(finalBook).catch(() => finalBook);
     const finalCoverUrl = finalBook.cover_url || localFrontUrl;
-    const finalBackCoverUrl = finalBook.back_cover_url || localBackUrl;
     const missingFields = (enriched.diagnostics && enriched.diagnostics.missingFields) || [];
     const manualActionRequired = (enriched.diagnostics && enriched.diagnostics.manualActionRequired) || false;
     const userPromptMessage = (enriched.diagnostics && enriched.diagnostics.userPromptMessage) || '';
 
-    // Step 14: Final matching result
-    debugTrace.push({
-      step: '14',
-      title: 'Final matching result',
-      details: `Title: "${finalBook.title || 'Untitled'}" | Author: "${finalBook.author || 'Unknown'}" | Publisher: "${finalBook.publisher || 'Unknown'}" | ISBN: "${finalBook.isbn || 'N/A'}" | Front Cover: ${finalBook.cover_url ? 'Online Catalog' : 'Camera Snapshot'} | Back Cover: ${finalBook.back_cover_url ? 'Online Catalog' : (localBackUrl ? 'Camera Snapshot' : 'None')}`
-    });
+    const { duplicateBook, matchingAcquisition } = await bookMetadataService.checkDuplicateAndAcquisitions(
+      finalBook.isbn || '', finalBook.title || '', finalBook.author || '', sCode
+    ).catch(() => ({ duplicateBook: null, matchingAcquisition: null }));
 
-    // Step 15: Pipeline completed
-    const totalTimeMs = Date.now() - timestamp;
-    const enrichCount = (enriched.diagnostics && enriched.diagnostics.fieldsEnriched && enriched.diagnostics.fieldsEnriched.length) || 0;
-    debugTrace.push({
-      step: '15',
-      title: 'Pipeline completed',
-      details: `Success. ${enrichCount} fields enriched from online databases in ${totalTimeMs}ms.${missingFields.length > 0 ? ' Missing fields: [' + missingFields.join(', ') + '].' : ' All fields complete.'}`
-    });
+    const { barcode: nextLibrikaBarcode } = await bookCopyService.generateCollisionSafeLibrikaBarcode(sCode, new Date()).catch(() => ({ barcode: nextBookId }));
 
     return res.json({
       success: true,
       bookId: nextBookId,
-      barcodeUrl: `/admin/api/barcode/${nextBookId}`,
+      librikaBarcode: nextLibrikaBarcode,
+      barcodeUrl: `/admin/api/barcode/${nextLibrikaBarcode}`,
       onlineFound: !!(finalBook.cover_url || finalBook.publisher),
       onlineCoverUrl: finalBook.cover_url || '',
-      onlineBackCoverUrl: finalBook.back_cover_url || '',
       localFrontUrl,
-      localBackUrl,
       missingFields,
       manualActionRequired,
       userPromptMessage,
-      diagnostics: enriched.diagnostics,
-      debugTrace,
+      duplicateBook,
+      matchingAcquisition,
+      metadata_inferred: finalBook.metadata_inferred || {},
       book: {
         book_id: nextBookId,
         title: finalBook.title || '',
@@ -2943,12 +2929,13 @@ router.post('/api/books/smart-scan', adminOnly, async (req, res) => {
         publication_year: finalBook.publication_year || '',
         isbn: finalBook.isbn || '',
         price: finalBook.price || '',
-        subject: finalBook.subject || 'General',
+        genre: finalBook.genre || finalBook.category || '',
+        subject: finalBook.subject || finalBook.genre || '',
         class: finalBook.class || '',
-        language: finalBook.language || 'English',
+        language: finalBook.language || '',
         description: finalBook.synopsis || finalBook.description || '',
         cover_url: finalCoverUrl,
-        back_cover_url: finalBackCoverUrl,
+        metadata_inferred: finalBook.metadata_inferred || {},
         total_copies: 1,
         rack: 'A',
         shelf: '1',
@@ -3115,22 +3102,84 @@ router.all('/api/books/search-online', adminOnly, async (req, res) => {
   }
 });
 
-// Metadata Lookup via Google Books / OpenLibrary (Single Lookup)
+// Upload & Compress Cropped Front Cover Image (when no online cover is found)
+router.post('/api/books/upload-cover', adminOnly, async (req, res) => {
+  const { imageBase64 } = req.body || {};
+  if (!imageBase64 || !String(imageBase64).includes('base64,')) {
+    return res.status(400).json({ success: false, error: 'Valid front cover image is required.' });
+  }
+  try {
+    const booksDir = path.join(__dirname, '..', 'static', 'uploads', 'books');
+    if (!fs.existsSync(booksDir)) fs.mkdirSync(booksDir, { recursive: true });
+    const clean = String(imageBase64).replace(/^data:image\/\w+;base64,/, '');
+    let buf = Buffer.from(clean, 'base64');
+    try {
+      const sharpLib = require('sharp');
+      buf = await sharpLib(buf)
+        .rotate()
+        .resize({ width: 600, withoutEnlargement: true })
+        .jpeg({ quality: 78, mozjpeg: true })
+        .toBuffer();
+    } catch (_) {}
+    const filename = `cover_${Date.now()}_${Math.random().toString(36).substring(2, 7)}.jpg`;
+    fs.writeFileSync(path.join(booksDir, filename), buf);
+    return res.json({ success: true, cover_url: `/uploads/books/${filename}`, size_kb: Math.round((buf.length / 1024) * 10) / 10 });
+  } catch (err) {
+    console.error('Upload cover error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to save cover image.' });
+  }
+});
+
+// Metadata Lookup via Google Books / OpenLibrary / Bookswagon / Barcode Resolution (Single & Bulk)
 router.get('/api/books/lookup', adminOnly, async (req, res) => {
-  const isbn = (req.query.isbn || req.query.q || '').trim();
+  const rawQuery = (req.query.isbn || req.query.q || '').trim();
   const title = (req.query.title || '').trim();
   const author = (req.query.author || '').trim();
   const sCode = req.session.school_code || 'GLOBAL';
 
-  if (!isbn && !title) {
+  if (!rawQuery && !title) {
     return res.status(400).json({ error: 'Please provide an ISBN or book title to search' });
   }
 
   try {
-    const meta = await bookMetadataService.fetchBookMetadata(isbn || title);
-    const resolvedIsbn = (meta && meta.isbn) ? meta.isbn : isbn;
+    // 1. Check if scanned code is a Librika barcode or mapped standard barcode
+    const barcodeMatch = await bookMetadataService.resolveBarcodeLookup(rawQuery, sCode);
+    if (barcodeMatch && barcodeMatch.book) {
+      const b = barcodeMatch.book;
+      const { duplicateBook, matchingAcquisition } = await bookMetadataService.checkDuplicateAndAcquisitions(
+        b.isbn || '', b.title || '', b.author || '', sCode
+      );
+      return res.json({
+        success: true,
+        resolved_from: barcodeMatch.type,
+        hide_raw_barcode: !!barcodeMatch.hideRawBarcode,
+        metadata: {
+          title: b.title || '',
+          author: b.author || '',
+          isbn: b.isbn || '',
+          category: b.genre || b.subject || 'General',
+          genre: b.genre || '',
+          subject: b.subject || '',
+          class: b.class || '',
+          language: b.language || '',
+          publisher: b.publisher || '',
+          published_year: '',
+          description: b.description || '',
+          cover_url: b.cover_url || ''
+        },
+        duplicateBook: duplicateBook || b,
+        matchingAcquisition
+      });
+    }
+
+    const meta = await bookMetadataService.fetchBookMetadata(rawQuery || title);
+    const resolvedIsbn = (meta && meta.isbn) ? meta.isbn : (bookMetadataService.extractPrintedIsbn(rawQuery) || '');
     const resolvedTitle = (meta && meta.title) ? meta.title : title;
     const resolvedAuthor = (meta && meta.author) ? meta.author : author;
+
+    // Detect if rawQuery was a standard non-ISBN retail barcode (digits only, not matching resolvedIsbn)
+    const rawDigits = rawQuery.replace(/[^0-9]/g, '');
+    const isStandardBarcode = rawDigits.length >= 8 && rawDigits.length <= 14 && rawDigits !== resolvedIsbn;
 
     const { duplicateBook, matchingAcquisition } = await bookMetadataService.checkDuplicateAndAcquisitions(
       resolvedIsbn, resolvedTitle, resolvedAuthor, sCode
@@ -3138,22 +3187,29 @@ router.get('/api/books/lookup', adminOnly, async (req, res) => {
 
     return res.json({
       success: true,
+      hide_raw_barcode: isStandardBarcode,
+      has_standard_barcode: isStandardBarcode,
       metadata: meta || {
         title: resolvedTitle,
         author: resolvedAuthor,
         isbn: resolvedIsbn,
-        category: 'General',
+        category: '',
+        genre: '',
+        subject: '',
+        class: '',
+        language: '',
         publisher: '',
         published_year: '',
         description: '',
-        cover_url: ''
+        cover_url: '',
+        metadata_inferred: {}
       },
       duplicateBook,
       matchingAcquisition
     });
   } catch (err) {
     console.error('Book lookup error:', err);
-    return res.status(500).json({ error: 'Failed to look up book metadata: ' + err.message });
+    return res.status(500).json({ error: 'Unable to look up book right now. Please try again.' });
   }
 });
 
@@ -3170,7 +3226,8 @@ router.post(['/book/add', '/books/add', '/api/books/create'], adminOnly, async (
   const { 
     book_id: inputBookId, title, author, publisher, edition, isbn, language, subject,
     class: bookClass, price, publication_year, total_copies, shelf_location, rack, shelf,
-    book_condition, description, cover_url, back_cover_url, acquisition_item_id, genre
+    book_condition, description, cover_url, acquisition_item_id, genre,
+    metadata_inferred, standard_barcode
   } = req.body;
 
   if (!title || !title.trim()) {
@@ -3205,7 +3262,9 @@ router.post(['/book/add', '/books/add', '/api/books/create'], adminOnly, async (
       book_condition: book_condition || 'GOOD',
       description: description || '',
       cover_url: cover_url || '',
-      back_cover_url: back_cover_url || ''
+      genre: genre || cleanSub,
+      metadata_inferred: metadata_inferred || null,
+      standard_barcode: standard_barcode || null
     }, sCode);
 
     const book = groupRes.book;
@@ -3933,32 +3992,31 @@ router.post('/api/books/:id/edit', adminOnly, requirePermission('books.edit'), a
   }
 });
 
-// Fast Add Copy endpoint (used by Smart Duplicate Book Scan Modal)
+// Fast Add Copy endpoint (used by Smart Duplicate Book Scan Modal in Single & Bulk modes)
 router.post('/api/books/:id/add-copy', adminOnly, requirePermission('books.edit'), async (req, res) => {
   const { id } = req.params;
   const sCode = req.session.school_code || 'DEMO01';
   try {
     const bRes = await db.query(
-      'SELECT * FROM books WHERE id = $1 AND LOWER(school_code) = LOWER($2)',
+      'SELECT * FROM books WHERE id = $1 AND LOWER(school_code) = LOWER($2) AND COALESCE(is_deleted, 0) = 0 AND COALESCE(is_banned, 0) = 0',
       [id, sCode]
     );
     const book = bRes.rows && bRes.rows[0];
     if (!book) return res.status(404).json({ success: false, error: 'Book not found' });
 
-    const newTotal = (Number(book.total_copies) || 1) + 1;
-    const newAvail = (Number(book.available_copies) || 0) + 1;
-    await db.query('UPDATE books SET total_copies = $1, available_copies = $2 WHERE id = $3', [newTotal, newAvail, book.id]);
-
-    const copyBarcode = `CP-${book.id}-${Date.now().toString().slice(-5)}`;
-    await db.query(
-      `INSERT INTO book_copies (book_id, school_code, barcode, status, book_condition, created_at)
-       VALUES ($1, $2, $3, 'AVAILABLE', 'GOOD', CURRENT_TIMESTAMP)`,
-      [book.id, sCode, copyBarcode]
-    ).catch(() => {});
+    const copyRes = await bookCopyService.addPhysicalCopies(book.id, 1, {
+      school_code: sCode,
+      added_by: req.session.user_name || req.session.name || 'Librarian',
+      edition: book.edition || '1st Edition'
+    });
+    const refreshed = await db.query('SELECT total_copies, available_copies FROM books WHERE id = $1', [book.id]);
+    const newTotal = Number(refreshed.rows?.[0]?.total_copies ?? (Number(book.total_copies || 0) + 1));
+    const newAvail = Number(refreshed.rows?.[0]?.available_copies ?? (Number(book.available_copies || 0) + 1));
+    const copyBarcode = copyRes.copies?.[0]?.barcode || '';
 
     return res.json({ success: true, total_copies: newTotal, available_copies: newAvail, copy_barcode: copyBarcode });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message });
+    return res.status(500).json({ success: false, error: 'Unable to add copy right now.' });
   }
 });
 
@@ -4140,7 +4198,7 @@ router.post(['/api/books/:id/delete', '/books/delete/:id', '/api/books/delete/:i
       await db.query('DELETE FROM books WHERE id = $1', [id]);
     } catch (delErr) {
       console.warn('Hard delete blocked by FK, soft-hiding book:', delErr.message);
-      await db.query('UPDATE books SET is_banned = 1, available_copies = 0, total_copies = 0 WHERE id = $1', [id]);
+      await db.query('UPDATE books SET is_deleted = 1, deleted_at = CURRENT_TIMESTAMP, is_banned = 1, available_copies = 0, total_copies = 0 WHERE id = $1', [id]);
     }
 
     await logActivity(req, {

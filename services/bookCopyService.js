@@ -19,7 +19,11 @@ class BookCopyService {
       if (parseInt(seqCheck.rows[0]?.count, 10) === 0) {
         const maxCopy = await db.query('SELECT COALESCE(MAX(serial_number), 0) as max_s FROM book_copies');
         const startSerial = parseInt(maxCopy.rows[0]?.max_s, 10) || 0;
-        await db.query('INSERT OR IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, $2)', ['GLOBAL', startSerial]);
+        if (db.mysqlPool) {
+          await db.query('INSERT IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, $2)', ['GLOBAL', startSerial]);
+        } else {
+          await db.query('INSERT OR IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, $2)', ['GLOBAL', startSerial]);
+        }
       }
     } catch (e) {
       console.warn('Sequence table init note:', e.message);
@@ -112,7 +116,11 @@ class BookCopyService {
       await this.ensureSequenceTable();
 
       // Ensure row exists
-      await db.query('INSERT OR IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, 0)', [sKey]);
+      if (db.mysqlPool) {
+        await db.query('INSERT IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, 0)', [sKey]);
+      } else {
+        await db.query('INSERT OR IGNORE INTO barcode_sequences (school_code, last_serial) VALUES ($1, 0)', [sKey]);
+      }
 
       // Atomic update
       await db.query('UPDATE barcode_sequences SET last_serial = last_serial + $1 WHERE school_code = $2', [count, sKey]);
@@ -129,6 +137,65 @@ class BookCopyService {
     } finally {
       releaseLock();
     }
+  }
+
+  /**
+   * Normalize school code to exact 3 uppercase A-Z letters for Librika barcodes.
+   * Strips non-alphabetic characters, uppercases, takes first 3 letters, and pads with 'X' (or 'LIB' if none).
+   */
+  normalizeSchoolPrefix(schoolCode = 'LIB') {
+    const letters = String(schoolCode || '').replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (!letters) return 'LIB';
+    return letters.slice(0, 3).padEnd(3, 'X');
+  }
+
+  /**
+   * Format date in ddmmyyyy format for Librika barcodes.
+   */
+  formatDdMmYyyy(dateObj = new Date()) {
+    const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = String(d.getFullYear());
+    return `${dd}${mm}${yyyy}`;
+  }
+
+  /**
+   * Generate a collision-safe Librika barcode:
+   *   Format: <3-LETTER-SCHOOL><DDMMYYYY><4-DIGIT-SEQ>  (e.g. VBP071220260001)
+   * Collision-handling strategy:
+   *   1. Atomically allocate the next sequence number scoped by `${prefix}_${ddmmyyyy}` in `barcode_sequences`.
+   *   2. Verify against both `book_copies` (`barcode` / `librika_barcode`) and `books` (`barcode_id`) that the candidate
+   *      is not already in use (e.g. from legacy/manual records or concurrent imports).
+   *   3. If a collision is detected, advance the sequence and re-check up to 50 times (falling back to a random suffix
+   *      if needed), guaranteeing we never silently overwrite another record.
+   */
+  async generateCollisionSafeLibrikaBarcode(schoolCode = 'LIB', dateObj = new Date()) {
+    const prefix = this.normalizeSchoolPrefix(schoolCode);
+    const ddmmyyyy = this.formatDdMmYyyy(dateObj);
+    const seqKey = `${prefix}_${ddmmyyyy}`;
+
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const [seq] = await this.allocateNextSerials(seqKey, 1);
+      const seqStr = String(seq).padStart(4, '0');
+      const candidate = `${prefix}${ddmmyyyy}${seqStr}`;
+
+      const copyCheck = await db.query(
+        'SELECT id FROM book_copies WHERE barcode = $1 OR librika_barcode = $1 OR book_code = $1 LIMIT 1',
+        [candidate]
+      ).catch(() => ({ rows: [] }));
+      const bookCheck = await db.query(
+        'SELECT id FROM books WHERE barcode_id = $1 LIMIT 1',
+        [candidate]
+      ).catch(() => ({ rows: [] }));
+
+      if ((!copyCheck.rows || copyCheck.rows.length === 0) && (!bookCheck.rows || bookCheck.rows.length === 0)) {
+        return { barcode: candidate, serial: seq, prefix, ddmmyyyy };
+      }
+    }
+
+    const fallbackRand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    return { barcode: `${prefix}${ddmmyyyy}${fallbackRand}`, serial: Date.now() % 100000, prefix, ddmmyyyy };
   }
 
   /**
@@ -183,11 +250,13 @@ class BookCopyService {
 
     let matchedBook = null;
 
-    // 1. Preferred matching: ISBN + Edition
+    // 1. Preferred matching: ISBN + Edition (exclude deleted/banned books!)
     if (cleanIsbn) {
       let query = `
         SELECT * FROM books 
         WHERE (isbn = $1 OR barcode_id = $1)
+          AND COALESCE(is_deleted, 0) = 0
+          AND COALESCE(is_banned, 0) = 0
           AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
       `;
       let params = [cleanIsbn, sCode];
@@ -204,12 +273,14 @@ class BookCopyService {
       }
     }
 
-    // 2. Fallback matching: Normalized Title + Author + Edition
+    // 2. Fallback matching: Normalized Title + Author + Edition (exclude deleted/banned books!)
     if (!matchedBook && cleanTitle && cleanAuthor) {
       let query = `
         SELECT * FROM books 
         WHERE LOWER(TRIM(title)) = LOWER($1) 
           AND LOWER(TRIM(author)) = LOWER($2)
+          AND COALESCE(is_deleted, 0) = 0
+          AND COALESCE(is_banned, 0) = 0
           AND (LOWER(school_code) = LOWER($3) OR school_code = 'GLOBAL' OR school_code IS NULL OR school_code = '')
       `;
       let params = [cleanTitle, cleanAuthor, sCode];
@@ -282,20 +353,22 @@ class BookCopyService {
         book_id, title, author, publisher, edition, isbn, language, subject, class,
         price, publication_year, genre, barcode_id, total_copies, available_copies,
         school_code, description, shelf_location, book_condition, cover_url, back_cover_url,
-        summary, synopsis
+        summary, synopsis, metadata_inferred, standard_barcode
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9,
         $10, $11, $12, $13, 0, 0,
         $14, $15, $16, $17, $18, $19,
-        $20, $21
+        $20, $21, $22, $23
       )
     `, [
       finalBookId, cleanTitle, cleanAuthor || 'Unknown', bookData.publisher || '', cleanEdition || '1st Edition',
-      cleanIsbn || '', bookData.language || 'English', cleanSub, bookData.class || '',
-      bookData.price || '', bookData.publication_year || '', cleanSub, finalBookId,
+      cleanIsbn || '', bookData.language || '', cleanSub, bookData.class || '',
+      bookData.price || '', bookData.publication_year || '', bookData.genre || cleanSub, finalBookId,
       sCode, bookData.description || '', shelfLoc, bookData.book_condition || 'GOOD',
-      bookData.cover_url || '', bookData.back_cover_url || '',
-      bookSummary, bookSummary
+      bookData.cover_url || '', '',
+      bookSummary, bookSummary,
+      bookData.metadata_inferred ? (typeof bookData.metadata_inferred === 'string' ? bookData.metadata_inferred : JSON.stringify(bookData.metadata_inferred)) : null,
+      bookData.standard_barcode || null
     ]);
 
     const createdId = insRes.lastId;
@@ -313,11 +386,7 @@ class BookCopyService {
       throw new Error(`Book Group with ID ${bookId} not found.`);
     }
     const book = bookRes.rows[0];
-    const sCode = options.school_code || book.school_code || 'VBPGZ';
-    const settings = await this.getBarcodeSettings(sCode);
-
-    // Allocate sequential serials
-    const serials = await this.allocateNextSerials(sCode, copiesCount);
+    const sCode = options.school_code || book.school_code || 'LIB';
 
     // Get current max copy_number for this book
     const maxCopyRes = await db.query('SELECT COALESCE(MAX(copy_number), 0) as max_c FROM book_copies WHERE book_id = $1', [bookId]);
@@ -331,19 +400,19 @@ class BookCopyService {
 
     for (let i = 0; i < copiesCount; i++) {
       currentCopyNum++;
-      const serial = serials[i];
-      const barcode = this.buildBarcodeString(settings, serial);
-      const copyId = `CP-${bookId}-${currentCopyNum}`;
+      const { barcode, serial } = await this.generateCollisionSafeLibrikaBarcode(sCode, new Date());
+      const copyId = `CP-${bookId}-${currentCopyNum}-${Date.now().toString().slice(-4)}`;
 
       await db.query(`
         INSERT INTO book_copies (
-          id, book_id, barcode, book_code, edition_id, serial_number, copy_number,
+          id, book_id, barcode, librika_barcode, book_code, edition_id, serial_number, copy_number,
           shelf, rack, status, availability_status, condition_status,
           added_date, added_by, school_code
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'AVAILABLE', 'AVAILABLE', $10, $11, $12, $13)
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'AVAILABLE', 'AVAILABLE', $11, $12, $13, $14)
       `, [
         copyId,
         bookId,
+        barcode,
         barcode,
         barcode,
         book.edition || options.edition || '1st Edition',

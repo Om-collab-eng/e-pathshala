@@ -1092,6 +1092,7 @@ app.get(['/saves', '/wishlist'], (req, res) => {
 app.use('/analytics', (req, res) => res.redirect('/admin/analytics'));
 app.use('/settings', (req, res) => res.redirect('/admin/settings'));
 app.use('/api/notifications', require('./routes/notificationRoutes'));
+app.use('/api/edu', require('./routes/eduRoutes'));
 
 app.use('/api', require('./routes/apiRoutes'));
 app.use('/', require('./routes/idCardRoutes'));

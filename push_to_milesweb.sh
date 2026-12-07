@@ -86,6 +86,7 @@ node db/migrateBookAdding3Modes.js || true
 node db/migrateSuperAdminRbacUserManagement.js || true
 node db/migrateParentStudentRelationships.js || true
 node db/migrateIsolatedDemoSandbox.js || true
+node db/initEduFeaturesV3.js || true
 node scripts/make_books_real_and_copies.js || true
 node -e "const db=require('./db'); (async()=>{ await db.query('ALTER TABLE transactions ADD COLUMN barcode VARCHAR(100) NULL').catch(()=>{}); process.exit(0); })()" || true
 node -e "const db=require('./db'); (async()=>{ await db.query('ALTER TABLE users ADD COLUMN two_factor_enabled INT DEFAULT 0').catch(()=>{}); await db.query('ALTER TABLE users ADD COLUMN two_factor_secret VARCHAR(255) NULL').catch(()=>{}); process.exit(0); })()" || true
@@ -133,6 +134,7 @@ node db/migrateBookAdding3Modes.js || true
 node db/migrateSuperAdminRbacUserManagement.js || true
 node db/migrateParentStudentRelationships.js || true
 node db/migrateIsolatedDemoSandbox.js || true
+node db/initEduFeaturesV3.js || true
 node scripts/make_books_real_and_copies.js || true
 node -e "const db=require('./db'); (async()=>{ await db.query('ALTER TABLE transactions ADD COLUMN barcode VARCHAR(100) NULL').catch(()=>{}); process.exit(0); })()" || true
 node -e "const db=require('./db'); (async()=>{ await db.query('ALTER TABLE users ADD COLUMN two_factor_enabled INT DEFAULT 0').catch(()=>{}); await db.query('ALTER TABLE users ADD COLUMN two_factor_secret VARCHAR(255) NULL').catch(()=>{}); process.exit(0); })()" || true

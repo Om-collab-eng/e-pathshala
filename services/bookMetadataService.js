@@ -50,7 +50,28 @@ async function fetchJsonDetailed(url, timeoutMs = 5000) {
 }
 
 function cleanIsbn(str) {
-  return String(str || '').replace(/[^0-9X]/gi, '').trim();
+  const raw = String(str || '').trim();
+  // Support printed ISBN formats like "ISBN-99123456", "ISBN: 978-...", "ISBN-13 978..."
+  const stripped = raw.replace(/^isbn[-\s:]*(?:10|13)?[-\s:]*/i, '');
+  const digits = stripped.replace(/[^0-9X]/gi, '').trim();
+  return digits;
+}
+
+/**
+ * Extract printed ISBN text (including non-barcode formats like ISBN-99xxxxxx)
+ */
+function extractPrintedIsbn(str) {
+  const raw = String(str || '').trim();
+  const match = raw.match(/\bISBN[-\s:]*(?:10|13)?[-\s:]*([0-9][0-9\-X\s]{5,20})/i);
+  if (match && match[1]) {
+    const cleaned = match[1].replace(/[^0-9X]/gi, '').toUpperCase();
+    if (cleaned.length >= 6) return cleaned;
+  }
+  const pure = cleanIsbn(raw);
+  if (/^99\d{4,}$/.test(pure) || pure.length === 10 || pure.length === 13) {
+    return pure;
+  }
+  return '';
 }
 
 /**
@@ -67,8 +88,9 @@ async function fetchBookMetadata(searchQuery) {
     return _metaCache.get(cacheKey);
   }
 
-  const isbn = cleanIsbn(q);
-  const isLikelyIsbn = (isbn.length === 10 || isbn.length === 13);
+  const printedIsbn = extractPrintedIsbn(q);
+  const isbn = printedIsbn || cleanIsbn(q);
+  const isLikelyIsbn = (isbn.length === 10 || isbn.length === 13 || /^99\d{4,}$/.test(isbn));
 
   let result = null;
 
@@ -311,10 +333,125 @@ async function fetchBookMetadata(searchQuery) {
     }
   }
 
+  // 5. AI Enrichment for missing genre, class, subject, language, synopsis (clearly marked as AI-inferred)
   if (result && result.title) {
+    result = await enrichMissingFieldsWithAI(result);
     _metaCache.set(cacheKey, result);
   }
   return result;
+}
+
+/**
+ * Use AI to infer missing genre, class, subject, language, and synopsis when APIs omit them.
+ * Never invents uncertain facts: leaves unknown fields empty and marks inferred fields in metadata_inferred.
+ */
+async function enrichMissingFieldsWithAI(meta) {
+  if (!meta || !meta.title) return meta;
+  const inferred = { ...(meta.metadata_inferred || {}) };
+  const needsGenre = !meta.genre && (!meta.category || meta.category === 'General');
+  const needsClass = !meta.class;
+  const needsSubject = !meta.subject;
+  const needsLanguage = !meta.language;
+  const needsSynopsis = !meta.description && !meta.synopsis;
+
+  if (!needsGenre && !needsClass && !needsSubject && !needsLanguage && !needsSynopsis) {
+    return { ...meta, metadata_inferred: inferred };
+  }
+
+  try {
+    const aiService = require('./aiService');
+    const prompt = `You are a school library cataloguer. Given this book metadata, infer ONLY the missing fields that can be determined reliably from the title, author, publisher, and description.
+If a field cannot be determined reliably (for example, exact school class/grade level for a general novel), return "" for that field — do NOT guess.
+Return ONLY valid JSON:
+{"genre":"","class":"","subject":"","language":"","synopsis":""}
+
+BOOK:
+Title: ${meta.title}
+Author: ${meta.author || 'Unknown'}
+Publisher: ${meta.publisher || 'Unknown'}
+ISBN: ${meta.isbn || 'N/A'}
+Existing Category: ${meta.category || ''}
+Existing Description: ${(meta.description || '').slice(0, 400)}`;
+
+    const raw = await aiService.callAI(prompt, { temperature: 0.1 }).catch(() => '');
+    const m = String(raw || '').match(/\{[\s\S]*\}/);
+    if (m) {
+      const parsed = JSON.parse(m[0]);
+      if (needsGenre && parsed.genre && String(parsed.genre).trim()) {
+        meta.genre = String(parsed.genre).trim();
+        meta.category = meta.genre;
+        inferred.genre = true;
+      }
+      if (needsClass && parsed.class && String(parsed.class).trim() && !/^(unknown|n\/a|none)$/i.test(parsed.class)) {
+        meta.class = String(parsed.class).trim();
+        inferred.class = true;
+      }
+      if (needsSubject && parsed.subject && String(parsed.subject).trim() && !/^(unknown|n\/a|none)$/i.test(parsed.subject)) {
+        meta.subject = String(parsed.subject).trim();
+        inferred.subject = true;
+      }
+      if (needsLanguage && parsed.language && String(parsed.language).trim() && !/^(unknown|n\/a|none)$/i.test(parsed.language)) {
+        meta.language = String(parsed.language).trim();
+        inferred.language = true;
+      }
+      if (needsSynopsis && parsed.synopsis && String(parsed.synopsis).trim().length > 20) {
+        meta.description = String(parsed.synopsis).trim();
+        meta.synopsis = meta.description;
+        inferred.synopsis = true;
+      }
+    }
+  } catch (aiErr) {
+    console.warn('[METADATA] AI field enrichment note:', aiErr.message);
+  }
+
+  return { ...meta, metadata_inferred: inferred };
+}
+
+/**
+ * Resolve a scanned Librika barcode or standard retail barcode.
+ * - Librika barcodes retrieve the associated book & ISBN.
+ * - Standard barcodes resolve book/ISBN when possible and never expose raw standard barcode in UI.
+ */
+async function resolveBarcodeLookup(rawCode, schoolCode = 'GLOBAL') {
+  const code = String(rawCode || '').trim();
+  if (!code) return null;
+
+  // 1. Check Librika copy/book barcode
+  try {
+    const copyRes = await query(
+      `SELECT bc.book_id, b.id, b.title, b.author, b.isbn, b.publisher, b.genre, b.subject, b.class, b.language, b.description, b.cover_url
+       FROM book_copies bc
+       JOIN books b ON bc.book_id = b.id
+       WHERE (bc.barcode = $1 OR bc.librika_barcode = $1 OR bc.book_code = $1)
+         AND COALESCE(b.is_deleted, 0) = 0
+         AND COALESCE(b.is_banned, 0) = 0
+         AND (LOWER(b.school_code) = LOWER($2) OR b.school_code = 'GLOBAL')
+       LIMIT 1`,
+      [code, schoolCode]
+    );
+    if (copyRes.rows && copyRes.rows[0]) {
+      return { type: 'librika_barcode', book: copyRes.rows[0], isbn: copyRes.rows[0].isbn || '' };
+    }
+  } catch (_) {}
+
+  // 2. Check internal standard_barcode mapping (never expose raw standard_barcode back to UI)
+  try {
+    const stdRes = await query(
+      `SELECT id, title, author, isbn, publisher, genre, subject, class, language, description, cover_url
+       FROM books
+       WHERE standard_barcode = $1
+         AND COALESCE(is_deleted, 0) = 0
+         AND COALESCE(is_banned, 0) = 0
+         AND (LOWER(school_code) = LOWER($2) OR school_code = 'GLOBAL')
+       LIMIT 1`,
+      [code, schoolCode]
+    );
+    if (stdRes.rows && stdRes.rows[0]) {
+      return { type: 'standard_barcode', book: stdRes.rows[0], isbn: stdRes.rows[0].isbn || '', hideRawBarcode: true };
+    }
+  } catch (_) {}
+
+  return null;
 }
 
 /**
@@ -330,14 +467,16 @@ async function checkDuplicateAndAcquisitions(isbn, title, author, schoolCode) {
   let matchingAcquisition = null;
 
   try {
-    // 1. Check existing books
+    // 1. Check existing ACTIVE books (exclude deleted/banned books so rescanning deleted defaults never prompts Add copy)
     const bookRes = await query(
       `SELECT id, title, author, isbn, barcode_id, total_copies, available_copies, shelf_location
        FROM books 
-       WHERE (
-         ($1 != '' AND (isbn = $1 OR barcode_id = $1))
-         OR ($2 != '' AND LOWER(title) = $2 AND ($3 = '' OR LOWER(author) = $3))
-       ) AND (school_code = $4 OR school_code = 'GLOBAL')
+       WHERE COALESCE(is_deleted, 0) = 0
+         AND COALESCE(is_banned, 0) = 0
+         AND (
+           ($1 != '' AND (isbn = $1 OR barcode_id = $1))
+           OR ($2 != '' AND LOWER(title) = $2 AND ($3 = '' OR LOWER(author) = $3))
+         ) AND (school_code = $4 OR school_code = 'GLOBAL')
        LIMIT 1`,
       [cleanI, cleanT, cleanA, sCode]
     );
@@ -481,8 +620,11 @@ async function searchOnlineBooks(searchParams, limit = 8) {
 
 module.exports = {
   cleanIsbn,
+  extractPrintedIsbn,
   fetchBookMetadata,
   fetchJsonDetailed,
   searchOnlineBooks,
-  checkDuplicateAndAcquisitions
+  checkDuplicateAndAcquisitions,
+  enrichMissingFieldsWithAI,
+  resolveBarcodeLookup
 };

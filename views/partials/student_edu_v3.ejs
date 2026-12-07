@@ -1,0 +1,776 @@
+<style>
+  @keyframes eduPulseRing { 0% { transform: scale(0.95); opacity: 0.9; } 50% { transform: scale(1.06); opacity: 0.45; } 100% { transform: scale(0.95); opacity: 0.9; } }
+  @keyframes eduCelebratePop { 0% { transform: scale(0.85); opacity: 0; } 60% { transform: scale(1.04); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes eduGentleFade { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
+  .edu-anim-matchmaking { animation: eduPulseRing 1.6s ease-in-out infinite; }
+  .edu-anim-win { animation: eduCelebratePop 0.55s ease-out both; }
+  .edu-anim-loss { animation: eduGentleFade 0.45s ease-out both; }
+  .edu-anim-streak { animation: eduCelebratePop 0.5s ease-out both; }
+  @media (prefers-reduced-motion: reduce) {
+    .edu-anim-matchmaking, .edu-anim-win, .edu-anim-loss, .edu-anim-streak {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+  .edu-card { background:#FFFFFF; border:1px solid #E2E8F0; border-radius:16px; padding:18px; margin-bottom:16px; box-shadow:0 4px 12px rgba(15,23,42,0.04); }
+  .edu-badge { display:inline-flex; align-items:center; gap:4px; padding:3px 10px; border-radius:999px; font-size:0.74rem; font-weight:800; }
+</style>
+
+<!-- In-App Battleground Invitation Pop-up Modal (Accept / Decline, NO Chat) -->
+<div id="bgInvitePopupModal" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,0.58);align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:#FFFFFF;border-radius:18px;padding:1.4rem;max-width:420px;width:100%;border:1px solid #E2E8F0;box-shadow:0 24px 48px rgba(15,23,42,0.24);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span class="edu-badge" style="background:#EEF2FF;color:#4338CA;">1v1 Match Invitation</span>
+      <button type="button" onclick="document.getElementById('bgInvitePopupModal').style.display='none'" style="border:none;background:transparent;font-size:1.1rem;cursor:pointer;color:#64748B;">✕</button>
+    </div>
+    <h3 id="bgInvitePopupTitle" style="margin:0 0 6px;font-size:1.08rem;font-weight:800;color:#0F172A;">Friend Match Invite</h3>
+    <p id="bgInvitePopupDesc" style="margin:0 0 14px;font-size:0.85rem;color:#475569;"></p>
+    <div style="display:flex;gap:10px;">
+      <button type="button" id="bgInviteAcceptBtn" class="btn-primary" style="flex:1;padding:10px;font-weight:800;border-radius:10px;">Accept</button>
+      <button type="button" id="bgInviteDeclineBtn" class="btn-secondary" style="flex:1;padding:10px;font-weight:800;border-radius:10px;">Decline</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata';
+  let _bgPollTimer = null;
+  let _activeMatchId = null;
+  let _activeMatchAnswers = [];
+  let _seenPopupInvites = new Set();
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // ── 1. Inject Learning Hub (Daily Quiz, Reading Progress, Book Quizzes, Report Card) into #module-learn ──
+  function ensureLearnHub() {
+    const learnSec = document.getElementById('module-learn');
+    if (!learnSec || document.getElementById('eduLearnV3Root')) return;
+    const root = document.createElement('div');
+    root.id = 'eduLearnV3Root';
+    root.style.marginTop = '18px';
+    root.innerHTML = `
+      <!-- Daily Quiz Card -->
+      <div class="edu-card" style="border:1.5px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#EFF6FF);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <span class="edu-badge" style="background:#DBEAFE;color:#1D4ED8;margin-bottom:4px;">Daily Quiz</span>
+            <h3 id="dqTitle" style="margin:0;font-size:1.12rem;font-weight:800;color:#0F172A;">Today's Fresh Daily Quiz</h3>
+            <div id="dqSubtitle" style="font-size:0.8rem;color:#475569;">5 educational questions refreshed every day</div>
+          </div>
+          <button type="button" id="dqStartBtn" onclick="eduOpenDailyQuiz()" class="btn-primary" style="padding:8px 16px;font-size:0.84rem;font-weight:800;border-radius:10px;">Start Daily Quiz</button>
+        </div>
+        <div id="dqRunnerBox" style="display:none;margin-top:12px;border-top:1px solid #BFDBFE;padding-top:12px;"></div>
+      </div>
+
+      <!-- Reading Progress Recorder -->
+      <div class="edu-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">My Reading Progress</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748B;">Record your pages read for physical or e-library books to track progress and unlock quizzes.</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;">
+          <select id="rpBookSelect" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;"></select>
+          <input type="number" id="rpCurPage" min="0" placeholder="Current page" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;">
+          <input type="number" id="rpTotPage" min="1" placeholder="Total pages" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;">
+          <button type="button" onclick="eduSaveReadingProgress()" class="btn-primary" style="padding:8px 12px;font-size:0.82rem;font-weight:800;border-radius:9px;">Save Progress</button>
+        </div>
+        <div id="rpStatusMsg" style="font-size:0.78rem;font-weight:700;margin-bottom:8px;display:none;"></div>
+        <div id="rpProgressList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+      </div>
+
+      <!-- Book Quizzes (Physical & E-Library with Lock Rules) -->
+      <div class="edu-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Book Quizzes (Physical &amp; E-Library)</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748B;">E-library quizzes adapt to the pages you've read. Physical book quizzes unlock after you return the book.</p>
+          </div>
+          <button type="button" onclick="eduLoadBookQuizzes()" class="btn-secondary" style="padding:5px 12px;font-size:0.78rem;">Refresh</button>
+        </div>
+        <div id="bqListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;"></div>
+        <div id="bqQuizRunner" style="display:none;margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px;"></div>
+      </div>
+
+      <!-- Personalized Report Card -->
+      <div class="edu-card" style="border:1.5px solid #DDD6FE;background:linear-gradient(135deg,#FFFFFF,#F5F3FF);">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <span class="edu-badge" style="background:#EDE9FE;color:#6D28D9;margin-bottom:4px;">Report Card</span>
+            <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0F172A;">Your Learning Report Card</h3>
+          </div>
+          <button type="button" onclick="eduLoadReportCard()" class="btn-secondary" style="padding:5px 12px;font-size:0.78rem;">Refresh Report</button>
+        </div>
+        <div id="rcBodyBox" style="font-size:0.84rem;color:#334155;">Loading your learning report card...</div>
+      </div>
+    `;
+    learnSec.prepend(root);
+  }
+
+  // ── 2. Upgrade #module-battlegrounds with Librika-Wide 1v1, Topic Voting, Friends, History, Streaks ──
+  function ensureBattlegroundHub() {
+    const bgSec = document.getElementById('module-battlegrounds');
+    if (!bgSec || document.getElementById('eduBgV3Root')) return;
+    const root = document.createElement('div');
+    root.id = 'eduBgV3Root';
+    root.style.marginTop = '18px';
+    root.innerHTML = `
+      <!-- Streak Banner -->
+      <div id="bgStreakCard" class="edu-card edu-anim-streak" style="border:1.5px solid #FDE68A;background:linear-gradient(135deg,#FFFBEB,#FFFFFF);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div style="font-size:0.76rem;font-weight:800;color:#B45309;text-transform:uppercase;">Daily Learning Streak</div>
+          <div style="font-size:1.35rem;font-weight:900;color:#0F172A;" id="bgStreakValue">0 Days</div>
+          <div style="font-size:0.78rem;color:#78350F;" id="bgStreakHint">Complete a Battleground match or Daily Quiz to start your streak (1 day max per calendar day).</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.74rem;color:#64748B;">Best Streak: <strong id="bgBestStreak">0</strong> days</div>
+          <div style="font-size:0.74rem;color:#64748B;" id="bgRecordLine">0 W · 0 L · 0 D</div>
+        </div>
+      </div>
+
+      <!-- Random 1v1 Matchmaking & Topic Voting -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:16px;">
+        <div class="edu-card" style="margin-bottom:0;">
+          <h3 style="margin:0 0 6px;font-size:1.05rem;font-weight:800;color:#0F172A;">1v1 Random Matchmaking</h3>
+          <p style="margin:0 0 10px;font-size:0.78rem;color:#64748B;">Play a fair 1v1 against a student anywhere in Librika (matched by class when available).</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <select id="bgTopicSelect" style="flex:1;min-width:150px;padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;"></select>
+            <button type="button" onclick="bgEnterRandomMatchmaking()" class="btn-primary" style="padding:8px 14px;font-size:0.82rem;font-weight:800;border-radius:9px;">Find Opponent</button>
+          </div>
+          <div id="bgMatchmakingBox" style="display:none;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:12px;text-align:center;">
+            <div class="edu-anim-matchmaking" style="display:inline-block;padding:8px 16px;border-radius:999px;background:#2563EB;color:#FFF;font-weight:800;font-size:0.82rem;margin-bottom:8px;">Searching Librika-wide for an opponent...</div>
+            <div id="bgMatchmakingNote" style="font-size:0.78rem;color:#1E3A8A;margin-bottom:8px;">You can cancel anytime or practice against LibraBot (Practice AI).</div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" onclick="bgCancelMatchmaking()" class="btn-secondary" style="padding:6px 12px;font-size:0.78rem;">Cancel</button>
+              <button type="button" onclick="bgPlayPracticeBot()" class="btn-primary" style="padding:6px 12px;font-size:0.78rem;background:#7C3AED;">Play LibraBot (Practice AI)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Topic Voting -->
+        <div class="edu-card" style="margin-bottom:0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Topic Voting</h3>
+            <span id="bgFeaturedTopicBadge" class="edu-badge" style="background:#DCFCE7;color:#15803D;">Featured: Math</span>
+          </div>
+          <p style="margin:0 0 8px;font-size:0.78rem;color:#64748B;">Vote for today's featured Battleground topic.</p>
+          <div id="bgTopicsVoteList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- Active 1v1 Match Arena -->
+      <div id="bgLiveMatchArena" class="edu-card" style="display:none;border:2px solid #6366F1;"></div>
+
+      <!-- Friends & Safe Invitations (NO chat or messaging) -->
+      <div class="edu-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Librika Friends &amp; 1v1 Invites</h3>
+            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748B;">Your Friend Code: <strong id="bgMyFriendCode">...</strong> · Only Name, School Name, and Class are shared.</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <input type="text" id="bgFriendSearchInput" placeholder="Search friend by name or friend code (LIB-...)" style="flex:1;min-width:200px;padding:8px 12px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;">
+          <button type="button" onclick="bgSearchPlayers()" class="btn-secondary" style="padding:8px 14px;font-size:0.82rem;font-weight:700;">Find Friend</button>
+        </div>
+        <div id="bgFriendSearchResults" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+        <div id="bgFriendRequestsBox" style="margin-bottom:10px;"></div>
+        <div id="bgFriendsListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;"></div>
+        <div id="bgInvitesStatusBox" style="margin-top:10px;font-size:0.78rem;color:#475569;"></div>
+      </div>
+
+      <!-- Match History -->
+      <div class="edu-card">
+        <h3 style="margin:0 0 8px;font-size:1.05rem;font-weight:800;color:#0F172A;">Match History</h3>
+        <div id="bgMatchHistoryBox" style="font-size:0.82rem;color:#475569;">No matches played yet.</div>
+      </div>
+    `;
+    bgSec.appendChild(root);
+  }
+
+  // ── 3. Inject Notification Preferences into #module-notices ──
+  function ensureNotificationPrefs() {
+    const notSec = document.getElementById('module-notices');
+    if (!notSec || document.getElementById('eduNotifPrefsCard')) return;
+    const card = document.createElement('div');
+    card.id = 'eduNotifPrefsCard';
+    card.className = 'edu-card';
+    card.style.marginTop = '16px';
+    card.innerHTML = `
+      <h3 style="margin:0 0 4px;font-size:1.05rem;font-weight:800;color:#0F172A;">Notification Preferences &amp; Quiet Hours</h3>
+      <p style="margin:0 0 12px;font-size:0.78rem;color:#64748B;">Control which reminders you receive and set quiet hours in your local timezone.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px;font-size:0.82rem;">
+        <label><input type="checkbox" id="npDailyQuiz" checked> Daily Quiz Availability</label>
+        <label><input type="checkbox" id="npDailyBg" checked> Daily Battleground Availability</label>
+        <label><input type="checkbox" id="npStreak" checked> Daily Streak Earned / At Risk</label>
+        <label><input type="checkbox" id="npLossSupport" checked> Supportive Practice Tips</label>
+        <label><input type="checkbox" id="npClassUpdates" checked> Class Updates &amp; Reminders</label>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:0.8rem;">
+        <label>Quiet Start: <input type="time" id="npQuietStart" value="22:00" style="padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;"></label>
+        <label>Quiet End: <input type="time" id="npQuietEnd" value="07:00" style="padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;"></label>
+        <label>Timezone: <input type="text" id="npTimezone" value="${esc(tz)}" style="padding:4px 8px;border:1px solid #CBD5E1;border-radius:6px;width:150px;"></label>
+        <button type="button" onclick="eduSaveNotifPrefs()" class="btn-primary" style="padding:6px 14px;font-size:0.8rem;font-weight:800;border-radius:8px;">Save Preferences</button>
+      </div>
+      <div id="npSaveMsg" style="font-size:0.78rem;font-weight:700;display:none;"></div>
+    `;
+    notSec.prepend(card);
+  }
+
+  // ── Exposed Global Handlers ──
+  window.eduOpenDailyQuiz = async function() {
+    const box = document.getElementById('dqRunnerBox');
+    if (!box) return;
+    box.style.display = 'block';
+    box.innerHTML = 'Loading today\'s Daily Quiz...';
+    const res = await fetch('/api/edu/daily-quiz?tz=' + encodeURIComponent(tz));
+    const data = await res.json().catch(() => ({}));
+    if (!data.success || !data.quiz) { box.innerHTML = 'Could not load Daily Quiz.'; return; }
+    const q = data.quiz;
+    document.getElementById('dqTitle').textContent = q.title;
+    if (q.completed && q.attempt) {
+      box.innerHTML = `<div style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;font-weight:700;">
+        Completed today! Score: ${q.attempt.score} / ${q.attempt.total_questions}
+      </div>`;
+      return;
+    }
+    box.innerHTML = q.questions.map((item, idx) => `
+      <div style="margin-bottom:12px;padding:10px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;">
+        <div style="font-weight:800;font-size:0.86rem;margin-bottom:6px;">${idx + 1}. ${esc(item.question)}</div>
+        ${item.options.map((opt, oi) => `
+          <label style="display:block;font-size:0.82rem;margin:4px 0;cursor:pointer;">
+            <input type="radio" name="dq_q_${idx}" value="${oi}"> ${esc(opt)}
+          </label>`).join('')}
+      </div>`).join('') + `<button type="button" onclick="eduSubmitDailyQuiz(${q.questions.length})" class="btn-primary" style="padding:9px 18px;font-weight:800;border-radius:10px;">Submit Daily Quiz</button>`;
+  };
+
+  window.eduSubmitDailyQuiz = async function(count) {
+    const answers = [];
+    for (let i = 0; i < count; i++) {
+      const sel = document.querySelector(`input[name="dq_q_${i}"]:checked`);
+      answers.push(sel ? Number(sel.value) : -1);
+    }
+    const res = await fetch('/api/edu/daily-quiz/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers, timezone: tz })
+    });
+    const data = await res.json().catch(() => ({}));
+    const box = document.getElementById('dqRunnerBox');
+    if (data.success) {
+      box.innerHTML = `<div class="edu-anim-win" style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;">
+        <strong>Daily Quiz Complete!</strong> You scored ${data.score} / ${data.total_questions} (${data.percent}%).
+        ${data.streak ? `<div style="margin-top:4px;font-size:0.8rem;">Current Streak: <strong>${data.streak.current_streak} day(s)</strong></div>` : ''}
+      </div>`;
+      eduLoadReportCard();
+    }
+  };
+
+  window.eduSaveReadingProgress = async function() {
+    const val = document.getElementById('rpBookSelect')?.value || '';
+    const cur = parseInt(document.getElementById('rpCurPage')?.value || '0', 10);
+    const tot = parseInt(document.getElementById('rpTotPage')?.value || '0', 10);
+    const msg = document.getElementById('rpStatusMsg');
+    if (!val) { alert('Please select a book first.'); return; }
+    const [kind, id] = val.split(':');
+    const payload = { current_page: cur, total_pages: tot };
+    if (kind === 'digital') payload.digital_content_id = Number(id);
+    else payload.book_id = Number(id);
+
+    const res = await fetch('/api/edu/reading-progress', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (msg) {
+      msg.style.display = 'block';
+      msg.style.color = data.success ? '#047857' : '#BE123C';
+      msg.textContent = data.success ? `Saved: ${data.progress.current_page} / ${data.progress.total_pages} pages (${data.progress.percent}%)` : (data.error || 'Failed');
+    }
+    eduLoadReadingProgress();
+    eduLoadBookQuizzes();
+  };
+
+  window.eduLoadReadingProgress = async function() {
+    const res = await fetch('/api/edu/reading-progress');
+    const data = await res.json().catch(() => ({}));
+    const list = document.getElementById('rpProgressList');
+    if (!list) return;
+    const items = data.items || [];
+    if (items.length === 0) {
+      list.innerHTML = '<div style="font-size:0.78rem;color:#64748B;">No reading progress recorded yet.</div>';
+      return;
+    }
+    list.innerHTML = items.map(it => {
+      const title = it.digital_title || it.book_title || 'Book';
+      return `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+        <div style="font-weight:800;font-size:0.82rem;color:#0F172A;">${esc(title)}</div>
+        <div style="font-size:0.74rem;color:#475569;margin:3px 0;">Page ${it.current_page} of ${it.total_pages || '?'} (${Math.round(it.percent || 0)}%)</div>
+        <div style="height:6px;background:#E2E8F0;border-radius:999px;overflow:hidden;"><div style="height:100%;width:${Math.min(100, Math.round(it.percent || 0))}%;background:#2563EB;"></div></div>
+      </div>`;
+    }).join('');
+  };
+
+  window.eduLoadBookQuizzes = async function() {
+    const res = await fetch('/api/edu/book-quizzes');
+    const data = await res.json().catch(() => ({}));
+    const items = data.items || [];
+    const sel = document.getElementById('rpBookSelect');
+    if (sel) {
+      sel.innerHTML = '<option value="">Select a book...</option>' + items.map(it =>
+        `<option value="${it.kind === 'elibrary' ? 'digital:' + it.digital_content_id : 'physical:' + it.book_id}">${esc(it.title)} (${it.kind === 'elibrary' ? 'E-Library' : 'Physical'})</option>`
+      ).join('');
+    }
+    const box = document.getElementById('bqListBox');
+    if (!box) return;
+    if (items.length === 0) {
+      box.innerHTML = '<div style="font-size:0.8rem;color:#64748B;">Borrow a physical book or open an e-library book to see quizzes here.</div>';
+      return;
+    }
+    box.innerHTML = items.map(it => `
+      <div style="background:#F8FAFC;border:1px solid ${it.unlocked ? '#86EFAC' : '#E2E8F0'};border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
+            <span class="edu-badge" style="background:${it.kind === 'elibrary' ? '#EFF6FF' : '#FAF5FF'};color:${it.kind === 'elibrary' ? '#1D4ED8' : '#7C3AED'};">${it.kind === 'elibrary' ? 'E-Library' : 'Physical'}</span>
+            <span class="edu-badge" style="background:${it.unlocked ? '#DCFCE7' : '#FEE2E2'};color:${it.unlocked ? '#15803D' : '#991B1B'};">${esc(it.status_label)}</span>
+          </div>
+          <div style="font-weight:800;font-size:0.86rem;color:#0F172A;">${esc(it.title)}</div>
+          <div style="font-size:0.75rem;color:#64748B;margin-top:2px;">${esc(it.reason)}</div>
+        </div>
+        <button type="button" ${it.unlocked ? '' : 'disabled'} onclick="eduStartBookQuiz('${it.kind}', ${it.kind === 'elibrary' ? it.digital_content_id : it.book_id})" class="btn-primary" style="padding:7px 12px;font-size:0.78rem;font-weight:800;border-radius:8px;opacity:${it.unlocked ? 1 : 0.5};cursor:${it.unlocked ? 'pointer' : 'not-allowed'};">${it.unlocked ? 'Take Book Quiz' : 'Locked'}</button>
+      </div>
+    `).join('');
+  };
+
+  window.eduStartBookQuiz = async function(kind, id) {
+    const runner = document.getElementById('bqQuizRunner');
+    if (!runner) return;
+    runner.style.display = 'block';
+    runner.innerHTML = 'Generating quiz from your reading...';
+    const payload = kind === 'elibrary' ? { digital_content_id: id } : { book_id: id };
+    const res = await fetch('/api/edu/book-quizzes/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data.success || !data.quiz) {
+      runner.innerHTML = `<div style="color:#BE123C;font-weight:700;">${esc(data.error || 'Quiz is currently locked.')}</div>`;
+      return;
+    }
+    const q = data.quiz;
+    window._activeBookQuiz = q;
+    runner.innerHTML = `<h4 style="margin:0 0 8px;">${esc(q.title)}</h4>` +
+      q.questions.map((item, idx) => `
+        <div style="margin-bottom:10px;padding:10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+          <div style="font-weight:800;font-size:0.84rem;margin-bottom:5px;">${idx + 1}. ${esc(item.question)}</div>
+          ${item.options.map((opt, oi) => `<label style="display:block;font-size:0.8rem;margin:3px 0;"><input type="radio" name="bq_q_${idx}" value="${oi}"> ${esc(opt)}</label>`).join('')}
+        </div>`).join('') +
+      `<button type="button" onclick="eduGradeBookQuiz()" class="btn-primary" style="padding:8px 16px;font-weight:800;border-radius:9px;">Check Answers</button>`;
+  };
+
+  window.eduGradeBookQuiz = function() {
+    const q = window._activeBookQuiz;
+    const runner = document.getElementById('bqQuizRunner');
+    if (!q || !runner) return;
+    let score = 0;
+    q.questions.forEach((item, idx) => {
+      const sel = document.querySelector(`input[name="bq_q_${idx}"]:checked`);
+      if (sel && Number(sel.value) === item.correct_index) score++;
+    });
+    runner.innerHTML = `<div class="edu-anim-win" style="background:#ECFDF5;border:1px solid #86EFAC;border-radius:10px;padding:12px;color:#065F46;">
+      <strong>Quiz Completed!</strong> Score: ${score} / ${q.questions.length} (${Math.round((score / q.questions.length) * 100)}%).
+    </div>`;
+  };
+
+  window.eduLoadReportCard = async function() {
+    const box = document.getElementById('rcBodyBox');
+    if (!box) return;
+    const res = await fetch('/api/edu/report-card');
+    const data = await res.json().catch(() => ({}));
+    if (!data.success || !data.report) { box.innerHTML = 'Report card unavailable.'; return; }
+    const r = data.report;
+    box.innerHTML = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px;">
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:1.3rem;font-weight:900;color:#4F46E5;">${r.overall_accuracy}%</div>
+          <div style="font-size:0.72rem;color:#64748B;">Overall Accuracy</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:1.3rem;font-weight:900;color:#059669;">${r.total_assessments}</div>
+          <div style="font-size:0.72rem;color:#64748B;">Assessments</div>
+        </div>
+        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:1.3rem;font-weight:900;color:#D97706;">${r.current_streak}d</div>
+          <div style="font-size:0.72rem;color:#64748B;">Current Streak</div>
+        </div>
+      </div>
+      <div style="background:#FFF;border:1px solid #DDD6FE;border-radius:10px;padding:10px;margin-bottom:10px;font-weight:600;color:#1E293B;">${esc(r.encouragement)}</div>
+      ${r.breakdown.length ? `<div style="margin-bottom:10px;"><strong>Score Breakdown:</strong><div style="display:grid;gap:6px;margin-top:6px;">${r.breakdown.map(b => `
+        <div style="background:#FFF;padding:7px 10px;border-radius:8px;border:1px solid #E2E8F0;display:flex;justify-content:space-between;font-size:0.8rem;">
+          <span>${esc(b.topic)}</span><strong>${b.correct}/${b.total} (${b.accuracy}%)</strong>
+        </div>`).join('')}</div></div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
+        <div style="background:#ECFDF5;border-radius:10px;padding:10px;"><strong style="color:#065F46;">Strengths</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${(r.strengths.length ? r.strengths : ['Complete quizzes to discover strengths']).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+        <div style="background:#FFFBEB;border-radius:10px;padding:10px;"><strong style="color:#92400E;">Topics to Improve</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${(r.topics_to_improve.length ? r.topics_to_improve : ['Keep practicing across subjects']).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+      </div>
+      <div style="margin-top:10px;background:#FFF;border-radius:10px;padding:10px;border:1px solid #E2E8F0;"><strong>Next Steps:</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${r.next_steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+    `;
+  };
+
+  // ── Battleground Handlers ──
+  window.bgLoadOverview = async function() {
+    const res = await fetch('/api/edu/battleground/overview');
+    const data = await res.json().catch(() => ({}));
+    if (!data.success) return;
+
+    const st = data.streak || {};
+    const sv = document.getElementById('bgStreakValue');
+    const sb = document.getElementById('bgBestStreak');
+    const sr = document.getElementById('bgRecordLine');
+    if (sv) sv.textContent = `${st.current_streak || 0} Day${Number(st.current_streak) === 1 ? '' : 's'}`;
+    if (sb) sb.textContent = String(st.longest_streak || 0);
+    if (sr) sr.textContent = `${st.total_wins || 0} W · ${st.total_losses || 0} L · ${st.total_draws || 0} D`;
+
+    const topics = data.topics || [];
+    const tSel = document.getElementById('bgTopicSelect');
+    if (tSel) {
+      tSel.innerHTML = topics.map(t => `<option value="${esc(t.slug)}">${esc(t.name)}</option>`).join('');
+    }
+    const feat = data.featured_topic;
+    const fBadge = document.getElementById('bgFeaturedTopicBadge');
+    if (fBadge && feat) fBadge.textContent = `Featured: ${feat.name}`;
+
+    const voteList = document.getElementById('bgTopicsVoteList');
+    if (voteList) {
+      voteList.innerHTML = topics.map(t => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#F8FAFC;border-radius:8px;border:1px solid ${Number(t.is_featured) === 1 ? '#86EFAC' : '#E2E8F0'};font-size:0.78rem;">
+          <span><strong>${esc(t.name)}</strong> (${t.vote_count || 0} votes)</span>
+          <button type="button" ${data.user_voted_topic_id ? 'disabled' : ''} onclick="bgVoteTopic(${t.id})" class="btn-secondary" style="padding:3px 9px;font-size:0.72rem;">${data.user_voted_topic_id === t.id ? 'Voted' : 'Vote'}</button>
+        </div>`).join('');
+    }
+
+    const fc = document.getElementById('bgMyFriendCode');
+    if (fc) fc.textContent = data.my_friend_code || '';
+
+    const reqBox = document.getElementById('bgFriendRequestsBox');
+    if (reqBox) {
+      const inc = data.incoming_requests || [];
+      reqBox.innerHTML = inc.map(r => `
+        <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:9px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:0.8rem;">
+          <span>Friend Request: <strong>${esc(r.name)}</strong> · ${esc(r.school_name)} · ${esc(r.class_name)}</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" onclick="bgRespondFriend(${r.request_id}, 'accept')" class="btn-primary" style="padding:4px 10px;font-size:0.74rem;">Accept</button>
+            <button type="button" onclick="bgRespondFriend(${r.request_id}, 'decline')" class="btn-secondary" style="padding:4px 10px;font-size:0.74rem;">Decline</button>
+          </div>
+        </div>`).join('');
+    }
+
+    const fBox = document.getElementById('bgFriendsListBox');
+    if (fBox) {
+      const fr = data.friends || [];
+      fBox.innerHTML = fr.length ? fr.map(f => `
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;font-size:0.84rem;">${esc(f.name)}</div>
+            <div style="font-size:0.74rem;color:#64748B;">${esc(f.school_name)} · ${esc(f.class_name)}</div>
+          </div>
+          <button type="button" onclick="bgInviteFriend('${esc(f.player_ref)}')" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;font-weight:800;border-radius:8px;">Invite 1v1</button>
+        </div>`).join('') : '<div style="font-size:0.78rem;color:#64748B;">No friends added yet. Search above to add Librika friends!</div>';
+    }
+
+    // Invitations & pop-up for incoming pending invites
+    const invs = data.invitations || [];
+    const invStatus = document.getElementById('bgInvitesStatusBox');
+    if (invStatus && invs.length) {
+      invStatus.innerHTML = '<strong>Recent Invitations:</strong> ' + invs.slice(0, 4).map(i =>
+        `${esc(i.direction === 'incoming' ? i.sender.name : i.receiver.name)} (${esc(i.status)})`
+      ).join(' · ');
+    }
+    const pendingIn = invs.find(i => i.direction === 'incoming' && i.status === 'pending' && !_seenPopupInvites.has(i.id));
+    if (pendingIn) {
+      _seenPopupInvites.add(pendingIn.id);
+      bgShowInvitePopup(pendingIn);
+    }
+
+    // Match history
+    const hBox = document.getElementById('bgMatchHistoryBox');
+    const hist = data.history || [];
+    if (hBox) {
+      hBox.innerHTML = hist.length ? hist.map(h => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-bottom:1px solid #E2E8F0;flex-wrap:wrap;gap:6px;">
+          <div>
+            <strong>${esc(h.topic)}</strong> vs ${esc(h.opponent.name)} (${esc(h.opponent.school_name)} · ${esc(h.opponent.class_name)})
+          </div>
+          <span class="edu-badge" style="background:${h.result === 'win' ? '#DCFCE7' : h.result === 'loss' ? '#FEF3C7' : '#E2E8F0'};color:${h.result === 'win' ? '#15803D' : h.result === 'loss' ? '#92400E' : '#334155'};">
+            ${h.result.toUpperCase()} (${h.my_score} - ${h.opponent_score})
+          </span>
+        </div>`).join('') : 'No matches played yet.';
+    }
+  };
+
+  function bgShowInvitePopup(inv) {
+    const m = document.getElementById('bgInvitePopupModal');
+    if (!m) return;
+    document.getElementById('bgInvitePopupTitle').textContent = `${inv.sender.name} invited you to a 1v1!`;
+    document.getElementById('bgInvitePopupDesc').textContent = `${inv.sender.school_name} · ${inv.sender.class_name} · Topic: ${inv.topic_slug}`;
+    document.getElementById('bgInviteAcceptBtn').onclick = async () => {
+      const r = await fetch('/api/edu/battleground/invite/respond', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invite_id: inv.id, action: 'accept' })
+      });
+      const d = await r.json().catch(() => ({}));
+      m.style.display = 'none';
+      if (d.success && d.match_id) {
+        if (typeof switchStudentModule === 'function') switchStudentModule('battlegrounds', document.getElementById('spnav-battlegrounds'));
+        bgOpenMatch(d.match_id);
+      }
+    };
+    document.getElementById('bgInviteDeclineBtn').onclick = async () => {
+      await fetch('/api/edu/battleground/invite/respond', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ invite_id: inv.id, action: 'decline' })
+      });
+      m.style.display = 'none';
+      bgLoadOverview();
+    };
+    m.style.display = 'flex';
+  }
+
+  window.bgVoteTopic = async function(topicId) {
+    await fetch('/api/edu/battleground/topics/vote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic_id: topicId })
+    });
+    bgLoadOverview();
+  };
+
+  window.bgSearchPlayers = async function() {
+    const q = document.getElementById('bgFriendSearchInput')?.value || '';
+    const res = await fetch('/api/edu/battleground/friends/search?q=' + encodeURIComponent(q));
+    const data = await res.json().catch(() => ({}));
+    const box = document.getElementById('bgFriendSearchResults');
+    if (!box) return;
+    const list = data.players || [];
+    box.innerHTML = list.length ? list.map(p => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;font-size:0.8rem;">
+        <span><strong>${esc(p.name)}</strong> · ${esc(p.school_name)} · ${esc(p.class_name)}</span>
+        <button type="button" onclick="bgSendFriendReq('${esc(p.player_ref)}')" class="btn-primary" style="padding:4px 10px;font-size:0.74rem;">Add Friend</button>
+      </div>`).join('') : '<div style="font-size:0.78rem;color:#64748B;">No matching students found.</div>';
+  };
+
+  window.bgSendFriendReq = async function(ref) {
+    const r = await fetch('/api/edu/battleground/friends/request', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player_ref: ref })
+    });
+    const d = await r.json().catch(() => ({}));
+    alert(d.message || d.error || 'Request sent!');
+    bgLoadOverview();
+  };
+
+  window.bgRespondFriend = async function(reqId, action) {
+    await fetch('/api/edu/battleground/friends/respond', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id: reqId, action })
+    });
+    bgLoadOverview();
+  };
+
+  window.bgInviteFriend = async function(ref) {
+    const topicSlug = document.getElementById('bgTopicSelect')?.value || 'mathematics';
+    const r = await fetch('/api/edu/battleground/invite', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player_ref: ref, topic_slug: topicSlug })
+    });
+    const d = await r.json().catch(() => ({}));
+    alert(d.success ? 'Match invitation sent! Your friend will see an Accept/Decline pop-up.' : (d.error || 'Could not send invite.'));
+    bgLoadOverview();
+  };
+
+  window.bgEnterRandomMatchmaking = async function() {
+    const topicSlug = document.getElementById('bgTopicSelect')?.value || 'mathematics';
+    const mmBox = document.getElementById('bgMatchmakingBox');
+    if (mmBox) mmBox.style.display = 'block';
+    const res = await fetch('/api/edu/battleground/matchmaking/enter', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic_slug: topicSlug })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data.success) { alert(data.error || 'Matchmaking unavailable.'); return; }
+    _activeMatchId = data.match_id;
+    if (data.status === 'active') {
+      if (mmBox) mmBox.style.display = 'none';
+      bgOpenMatch(data.match_id);
+      return;
+    }
+    if (_bgPollTimer) clearInterval(_bgPollTimer);
+    _bgPollTimer = setInterval(async () => {
+      if (!_activeMatchId) return;
+      const mRes = await fetch('/api/edu/battleground/match/' + _activeMatchId);
+      const mData = await mRes.json().catch(() => ({}));
+      if (mData.success && mData.match && mData.match.status === 'active') {
+        clearInterval(_bgPollTimer);
+        if (mmBox) mmBox.style.display = 'none';
+        bgOpenMatch(_activeMatchId);
+      }
+    }, 2500);
+  };
+
+  window.bgCancelMatchmaking = async function() {
+    if (_bgPollTimer) clearInterval(_bgPollTimer);
+    if (_activeMatchId) {
+      await fetch('/api/edu/battleground/matchmaking/cancel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ match_id: _activeMatchId })
+      });
+    }
+    _activeMatchId = null;
+    const mmBox = document.getElementById('bgMatchmakingBox');
+    if (mmBox) mmBox.style.display = 'none';
+  };
+
+  window.bgPlayPracticeBot = async function() {
+    if (_bgPollTimer) clearInterval(_bgPollTimer);
+    const topicSlug = document.getElementById('bgTopicSelect')?.value || 'mathematics';
+    const res = await fetch('/api/edu/battleground/matchmaking/practice-bot', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ match_id: _activeMatchId, topic_slug: topicSlug })
+    });
+    const data = await res.json().catch(() => ({}));
+    const mmBox = document.getElementById('bgMatchmakingBox');
+    if (mmBox) mmBox.style.display = 'none';
+    if (data.success && data.match_id) bgOpenMatch(data.match_id);
+  };
+
+  window.bgOpenMatch = async function(matchId) {
+    _activeMatchId = matchId;
+    const res = await fetch('/api/edu/battleground/match/' + matchId);
+    const data = await res.json().catch(() => ({}));
+    if (!data.success || !data.match) return;
+    const m = data.match;
+    _activeMatchAnswers = new Array(m.questions.length).fill(null);
+    const arena = document.getElementById('bgLiveMatchArena');
+    if (!arena) return;
+    arena.style.display = 'block';
+    renderMatchArena(m);
+  };
+
+  function renderMatchArena(m) {
+    const arena = document.getElementById('bgLiveMatchArena');
+    if (!arena) return;
+    const p1 = m.player1 || { name: 'Player 1', school_name: '', class_name: '' };
+    const p2 = m.player2 || { name: 'Waiting...', school_name: '', class_name: '' };
+    const pr = m.progress || { p1: { answered: 0, correct: 0, score: 0 }, p2: { answered: 0, correct: 0, score: 0 } };
+    const totalQ = m.questions.length;
+
+    let resultBanner = '';
+    if (m.status === 'completed') {
+      const youWon = m.winner_side === m.you_are;
+      const draw = m.winner_side === 'draw';
+      const cls = youWon ? 'edu-anim-win' : 'edu-anim-loss';
+      const bg = youWon ? '#ECFDF5' : draw ? '#EFF6FF' : '#FFFBEB';
+      const msg = youWon ? 'Victory! Great job!' : draw ? 'Draw! Well played by both learners!' : 'Good effort! Every match sharpens your skills — try another round!';
+      resultBanner = `<div class="${cls}" style="background:${bg};border:1px solid #CBD5E1;border-radius:12px;padding:12px;margin-bottom:12px;font-weight:800;color:#0F172A;">${msg}</div>`;
+    }
+
+    arena.innerHTML = `
+      ${resultBanner}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid #E2E8F0;">
+          <div style="font-weight:800;font-size:0.84rem;">${esc(p1.name)}</div>
+          <div style="font-size:0.72rem;color:#64748B;">${esc(p1.school_name)} · ${esc(p1.class_name)}</div>
+          <div style="font-size:0.76rem;font-weight:700;color:#2563EB;margin-top:4px;">Answered: ${pr.p1.answered}/${totalQ} · Correct: ${pr.p1.correct} · Score: ${pr.p1.score}</div>
+        </div>
+        <div style="background:#F8FAFC;padding:10px;border-radius:10px;border:1px solid #E2E8F0;">
+          <div style="font-weight:800;font-size:0.84rem;">${esc(p2.name)}</div>
+          <div style="font-size:0.72rem;color:#64748B;">${esc(p2.school_name)} · ${esc(p2.class_name)}</div>
+          <div style="font-size:0.76rem;font-weight:700;color:#7C3AED;margin-top:4px;">Answered: ${pr.p2.answered}/${totalQ} · Correct: ${pr.p2.correct} · Score: ${pr.p2.score}</div>
+        </div>
+      </div>
+      ${m.status === 'completed' ? '' : m.questions.map((q, idx) => `
+        <div style="margin-bottom:10px;padding:10px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;">
+          <div style="font-weight:800;font-size:0.84rem;margin-bottom:5px;">${idx + 1}. ${esc(q.question)}</div>
+          ${q.options.map((opt, oi) => `
+            <label style="display:block;font-size:0.8rem;margin:3px 0;cursor:pointer;">
+              <input type="radio" name="bgm_q_${idx}" value="${oi}" onchange="bgTrackAnswer(${m.id}, ${idx}, ${oi})"> ${esc(opt)}
+            </label>`).join('')}
+        </div>`).join('') + `<button type="button" onclick="bgSubmitMatch(${m.id})" class="btn-primary" style="padding:9px 18px;font-weight:800;border-radius:10px;">Submit Match Answers</button>`}
+    `;
+  }
+
+  window.bgTrackAnswer = async function(matchId, idx, optIdx) {
+    _activeMatchAnswers[idx] = optIdx;
+    const answered = _activeMatchAnswers.filter(v => v !== null).length;
+    await fetch(`/api/edu/battleground/match/${matchId}/progress`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answered, answers: _activeMatchAnswers })
+    }).catch(() => {});
+  };
+
+  window.bgSubmitMatch = async function(matchId) {
+    const res = await fetch(`/api/edu/battleground/match/${matchId}/submit`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ answers: _activeMatchAnswers, timezone: tz })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data.success && data.match) {
+      renderMatchArena(data.match);
+      bgLoadOverview();
+    }
+  };
+
+  window.eduLoadNotifPrefs = async function() {
+    const res = await fetch('/api/edu/notifications/preferences');
+    const data = await res.json().catch(() => ({}));
+    if (!data.success || !data.preferences) return;
+    const p = data.preferences;
+    if (document.getElementById('npDailyQuiz')) document.getElementById('npDailyQuiz').checked = !!Number(p.daily_quiz);
+    if (document.getElementById('npDailyBg')) document.getElementById('npDailyBg').checked = !!Number(p.daily_battleground);
+    if (document.getElementById('npStreak')) document.getElementById('npStreak').checked = !!Number(p.streak_status);
+    if (document.getElementById('npLossSupport')) document.getElementById('npLossSupport').checked = !!Number(p.loss_streak_support);
+    if (document.getElementById('npClassUpdates')) document.getElementById('npClassUpdates').checked = !!Number(p.class_updates);
+    if (document.getElementById('npQuietStart')) document.getElementById('npQuietStart').value = p.quiet_hours_start || '22:00';
+    if (document.getElementById('npQuietEnd')) document.getElementById('npQuietEnd').value = p.quiet_hours_end || '07:00';
+    if (document.getElementById('npTimezone')) document.getElementById('npTimezone').value = p.timezone || tz;
+  };
+
+  window.eduSaveNotifPrefs = async function() {
+    const payload = {
+      daily_quiz: document.getElementById('npDailyQuiz')?.checked ? 1 : 0,
+      daily_battleground: document.getElementById('npDailyBg')?.checked ? 1 : 0,
+      streak_status: document.getElementById('npStreak')?.checked ? 1 : 0,
+      loss_streak_support: document.getElementById('npLossSupport')?.checked ? 1 : 0,
+      class_updates: document.getElementById('npClassUpdates')?.checked ? 1 : 0,
+      quiet_hours_start: document.getElementById('npQuietStart')?.value || '22:00',
+      quiet_hours_end: document.getElementById('npQuietEnd')?.value || '07:00',
+      timezone: document.getElementById('npTimezone')?.value || tz
+    };
+    const res = await fetch('/api/edu/notifications/preferences', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    const msg = document.getElementById('npSaveMsg');
+    if (msg) {
+      msg.style.display = 'block';
+      msg.style.color = data.success ? '#047857' : '#BE123C';
+      msg.textContent = data.success ? 'Notification preferences saved!' : 'Could not save preferences.';
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+    ensureLearnHub();
+    ensureBattlegroundHub();
+    ensureNotificationPrefs();
+    eduLoadReadingProgress();
+    eduLoadBookQuizzes();
+    eduLoadReportCard();
+    bgLoadOverview();
+    eduLoadNotifPrefs();
+    fetch('/api/edu/notifications/check-nudges', { method: 'POST' }).catch(() => {});
+  });
+})();
+</script>

@@ -1940,10 +1940,17 @@
                       data-status="<%= isBanned ? 'suspended' : 'active' %>">
                     <td>
                       <div style="display:flex;align-items:center;gap:10px;">
-                        <div style="position:relative;">
-                          <div class="lp-preview-avatar" style="width:36px;height:36px;font-size:0.95rem;background:#EEF2FF;color:#4F46E5;">
-                            <%= (u.name || 'M')[0].toUpperCase() %>
-                          </div>
+                        <div style="position:relative;width:36px;height:36px;flex-shrink:0;">
+                          <% if (u.profile_picture) { %>
+                            <img src="<%= u.profile_picture %>" alt="<%= u.name %>" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1.5px solid #E2E8F0;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+                            <div class="lp-preview-avatar" style="display:none;width:36px;height:36px;font-size:0.95rem;background:#EEF2FF;color:#4F46E5;">
+                              <%= (u.name || 'M')[0].toUpperCase() %>
+                            </div>
+                          <% } else { %>
+                            <div class="lp-preview-avatar" style="width:36px;height:36px;font-size:0.95rem;background:#EEF2FF;color:#4F46E5;">
+                              <%= (u.name || 'M')[0].toUpperCase() %>
+                            </div>
+                          <% } %>
                           <% if (u.isOnline) { %>
                             <span style="position:absolute;bottom:0;right:0;width:10px;height:10px;background:#10B981;border:2px solid #FFFFFF;border-radius:50%;" title="Currently Online"></span>
                           <% } %>
@@ -5022,30 +5029,46 @@
   <div id="addBookModal" class="lp-drawer-overlay" style="display:none;align-items:center;justify-content:center;z-index:9999;">
     <div class="card" style="width:96%;max-width:880px;max-height:92vh;overflow-y:auto;position:relative;padding:1.4rem;box-shadow:0 20px 40px rgba(0,0,0,0.18);border-radius:16px;">
       <!-- Header -->
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid #E2E8F0;padding-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;border-bottom:1px solid #E2E8F0;padding-bottom:12px;flex-wrap:wrap;gap:8px;">
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="width:40px;height:40px;border-radius:10px;background:linear-gradient(135deg, #3B82F6, #1D4ED8);display:flex;align-items:center;justify-content:center;color:#FFF;font-size:1.3rem;">
             <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
           </div>
           <div>
-            <h3 style="margin:0;font-size:1.25rem;font-weight:800;color:#0F172A;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Google Lens AI Book Scanner</h3>
-            <p style="margin:2px 0 0 0;font-size:0.8rem;color:#64748B;">
-              Powered by Google Lens Multimodal Vision — snap front &amp; back covers to identify stylized titles, authors, barcode ISBN, and synopsis instantly.
+            <h3 style="margin:0;font-size:1.15rem;font-weight:800;color:#0F172A;">Add Book to Catalog</h3>
+            <p style="margin:2px 0 0 0;font-size:0.78rem;color:#64748B;">
+              Scan an ISBN barcode, printed ISBN text, or snap the front cover.
             </p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <a href="/admin/book-analyzer-test" target="_blank" class="btn-secondary" style="padding:6px 12px;font-size:0.78rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:4px;" title="Open Book Analyzer Test & Training Playground">
-            <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6l-4.5 8.5A2 2 0 0 0 7.26 20h9.48a2 2 0 0 0 1.76-2.5L14 9V3"/></svg> Test Engine
-          </a>
           <button type="button" class="btn-secondary" onclick="toggleManualEntryMode()" id="btnToggleManual" style="padding:6px 12px;font-size:0.78rem;font-weight:700;">
-            <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" ry="2"/><path d="M6 8h.001"/><path d="M10 8h.001"/><path d="M14 8h.001"/><path d="M18 8h.001"/><path d="M8 12h.001"/><path d="M12 12h.001"/><path d="M16 12h.001"/><path d="M7 16h10"/></svg> Manual Entry
+            Manual Entry
           </button>
-          <button onclick="closeAddBookModal()" style="background:transparent;border:none;font-size:1.3rem;cursor:pointer;color:#64748B;line-height:1;padding:4px;">✕</button>
+          <button onclick="closeAddBookModal()" style="background:transparent;border:none;font-size:1.3rem;cursor:pointer;color:#64748B;line-height:1;padding:4px;" aria-label="Close">✕</button>
         </div>
       </div>
 
-      <!-- PURE ISBN CAMERA SCANNER SECTION -->
+      <!-- TWO BOOK-ADD METHODS + SINGLE / BULK MODE -->
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:10px 12px;margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <button type="button" id="btnMethodIsbn" onclick="setAddBookMethod('isbn')" style="padding:10px 12px;border-radius:10px;border:2px solid #2563EB;background:#EFF6FF;color:#1D4ED8;font-weight:800;font-size:0.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span>ISBN Scan</span>
+          </button>
+          <button type="button" id="btnMethodScanner" onclick="setAddBookMethod('scanner')" style="padding:10px 12px;border-radius:10px;border:1.5px solid #CBD5E1;background:#FFFFFF;color:#334155;font-weight:700;font-size:0.86rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">
+            <span>Book Scanner</span>
+          </button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span style="font-size:0.74rem;font-weight:700;color:#64748B;">Scan Mode:</span>
+          <div style="display:inline-flex;background:#E2E8F0;border-radius:999px;padding:2px;">
+            <button type="button" id="btnModeSingle" onclick="setAddBookScanMode('single')" style="padding:4px 14px;border-radius:999px;border:none;background:#FFFFFF;color:#0F172A;font-weight:800;font-size:0.76rem;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,0.08);">Single</button>
+            <button type="button" id="btnModeBulk" onclick="setAddBookScanMode('bulk')" style="padding:4px 14px;border-radius:999px;border:none;background:transparent;color:#475569;font-weight:700;font-size:0.76rem;cursor:pointer;">Bulk</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCANNER CAMERA SECTION (ISBN SCAN & FRONT-COVER BOOK SCANNER) -->
       <div id="smartScannerSection" style="display:block;">
         <div style="background:#0B132B;border-radius:16px;padding:16px;position:relative;overflow:hidden;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,0.22);border:1px solid #1E293B;">
           <div style="display:flex;justify-content:center;margin-bottom:12px;">
@@ -5053,32 +5076,54 @@
               <video id="smartBookVideo" autoplay playsinline muted style="width:100%;height:100%;object-fit:cover;"></video>
               <canvas id="smartBookCanvas" style="display:none;"></canvas>
 
-              <!-- Barcode Alignment Guide -->
+              <!-- Alignment Guide -->
               <div id="bookViewfinderGuide" style="position:absolute;inset:22px 32px;border:2px dashed rgba(56,189,248,0.8);border-radius:10px;pointer-events:none;z-index:2;box-shadow:inset 0 0 16px rgba(0,0,0,0.35);">
                 <div id="smartLaserLine" style="position:absolute;left:4px;right:4px;top:50%;height:2.5px;background:linear-gradient(90deg, transparent, #38BDF8, #818CF8, transparent);box-shadow:0 0 12px #38BDF8;animation:smartLaser 2s infinite ease-in-out;pointer-events:none;"></div>
                 <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.88);color:#F8FAFC;font-size:0.74rem;padding:4px 12px;border-radius:20px;white-space:nowrap;border:1px solid rgba(255,255,255,0.15);font-weight:700;" id="cameraGuidelineText">
-                  Point camera at ISBN barcode
+                  Point camera at ISBN barcode or printed ISBN
                 </div>
               </div>
 
               <!-- Camera Inactive Fallback -->
               <div id="cameraFallbackNotice" style="display:none;position:absolute;inset:0;background:rgba(15,23,42,0.94);flex-direction:column;align-items:center;justify-content:center;color:#FFF;padding:20px;text-align:center;z-index:3;">
                 <div style="font-size:0.92rem;font-weight:800;margin-bottom:4px;" id="cameraFallbackTitle">Camera inactive or waiting for permission</div>
-                <div style="font-size:0.78rem;color:#94A3B8;max-width:300px;margin-bottom:12px;" id="cameraFallbackDesc">Click below to start camera or type the ISBN below.</div>
+                <div style="font-size:0.78rem;color:#94A3B8;max-width:300px;margin-bottom:12px;" id="cameraFallbackDesc">Click below to start camera, upload a front cover, or type the ISBN below.</div>
                 <button type="button" class="btn-primary" onclick="startSmartCamera()" style="padding:7px 16px;font-size:0.82rem;">Start Camera</button>
               </div>
             </div>
           </div>
 
-          <!-- Direct ISBN Input & Flip Camera -->
-          <div style="display:flex;gap:8px;align-items:center;max-width:420px;margin:0 auto;flex-wrap:wrap;">
-            <input type="text" id="directIsbnScanInput" class="lp-scanner-input" style="flex:1;min-width:180px;height:38px;font-size:0.86rem;padding:0 12px;background:#fff;color:#0F172A;" placeholder="Auto-fills on scan or type ISBN-10 / ISBN-13..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); directScanIsbn(); }">
-            <button type="button" id="btnDirectIsbnLookup" onclick="directScanIsbn()" class="btn-primary" style="height:38px;padding:0 14px;font-size:0.82rem;font-weight:800;border-radius:9px;">Lookup ISBN</button>
-            <button type="button" class="btn-secondary" onclick="flipSmartCamera()" style="height:38px;padding:0 10px;font-size:0.75rem;background:rgba(255,255,255,0.15);color:#FFF;border:none;border-radius:9px;cursor:pointer;">
-              <span id="cameraFlipLabel">Flip Cam</span>
+          <!-- ISBN Scan Controls -->
+          <div id="isbnScanControls" style="display:flex;gap:8px;align-items:center;max-width:460px;margin:0 auto;flex-wrap:wrap;">
+            <input type="text" id="directIsbnScanInput" class="lp-scanner-input" style="flex:1;min-width:180px;height:40px;font-size:0.86rem;padding:0 12px;background:#fff;color:#0F172A;border-radius:9px;" placeholder="Scan or type ISBN (e.g. 978... or ISBN-99xxxxxx)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); directScanIsbn(); }">
+            <button type="button" id="btnDirectIsbnLookup" onclick="directScanIsbn()" class="btn-primary" style="height:40px;padding:0 14px;font-size:0.82rem;font-weight:800;border-radius:9px;">Lookup ISBN</button>
+            <button type="button" class="btn-secondary" onclick="flipSmartCamera()" style="height:40px;padding:0 10px;font-size:0.75rem;background:rgba(255,255,255,0.15);color:#FFF;border:none;border-radius:9px;cursor:pointer;">
+              <span id="cameraFlipLabel">Flip</span>
             </button>
           </div>
-          <div style="text-align:center;font-size:0.72rem;color:#94A3B8;margin-top:8px;" id="cameraDeviceBadge">Ready to scan ISBN barcode</div>
+
+          <!-- Front-Cover Book Scanner Controls -->
+          <div id="bookScannerControls" style="display:none;max-width:460px;margin:0 auto;justify-content:center;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btnSnapFrontCoverScan" onclick="captureAndScanFrontCover()" class="btn-primary" style="height:40px;padding:0 16px;font-size:0.84rem;font-weight:800;border-radius:9px;background:linear-gradient(135deg,#2563EB,#1D4ED8);">Snap Front Cover &amp; Identify</button>
+            <label class="btn-secondary" style="height:40px;padding:0 14px;font-size:0.8rem;font-weight:700;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.14);color:#FFF;border:1px solid rgba(255,255,255,0.22);border-radius:9px;cursor:pointer;">
+              Upload Front Cover
+              <input type="file" accept="image/*" style="display:none;" onchange="handleFrontCoverFileScan(event)">
+            </label>
+            <button type="button" class="btn-secondary" onclick="flipSmartCamera()" style="height:40px;padding:0 10px;font-size:0.75rem;background:rgba(255,255,255,0.15);color:#FFF;border:none;border-radius:9px;cursor:pointer;">Flip</button>
+          </div>
+
+          <div style="text-align:center;font-size:0.74rem;color:#CBD5E1;margin-top:8px;" id="cameraDeviceBadge">Ready to scan ISBN barcode or printed ISBN</div>
+        </div>
+
+        <!-- BULK SCAN QUEUE PANEL -->
+        <div id="bulkScanQueuePanel" style="display:none;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:12px;padding:12px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+            <div style="font-weight:800;font-size:0.88rem;color:#0F172A;">Bulk Scan Session (<span id="bulkQueueCount">0</span> processed)</div>
+            <button type="button" onclick="clearBulkScanQueue()" class="btn-secondary" style="padding:4px 10px;font-size:0.74rem;">Clear List</button>
+          </div>
+          <div id="bulkQueueList" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;">
+            <div style="font-size:0.78rem;color:#64748B;text-align:center;padding:8px;">Scan books one after another. Each book is processed automatically without restarting.</div>
+          </div>
         </div>
       </div>
 
@@ -5135,35 +5180,45 @@
             </span>
           </div>
 
-          <!-- 3-Item Photo Gallery: Front Photo, Back Photo, Official Online Cover -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(105px, 1fr));gap:10px;margin-bottom:10px;">
+          <!-- Front Cover & Official Online Cover -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));gap:10px;margin-bottom:10px;">
             <!-- Front Camera Snapshot Card -->
             <div style="background:#FFF;border:1.5px solid #93C5FD;border-radius:10px;padding:8px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
-              <div style="font-size:0.7rem;font-weight:800;color:#1D4ED8;margin-bottom:4px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Front Photo</div>
+              <div style="font-size:0.7rem;font-weight:800;color:#1D4ED8;margin-bottom:4px;">Front Cover Photo</div>
               <div style="width:100%;height:125px;border-radius:6px;overflow:hidden;background:#E2E8F0;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
                 <img id="showcaseFrontImg" style="display:none;width:100%;height:100%;object-fit:cover;" alt="Front Cover">
                 <span id="showcaseFrontEmpty" style="font-size:0.68rem;color:#94A3B8;">No Front</span>
               </div>
-              <span style="font-size:0.65rem;color:#64748B;">Camera Capture</span>
-            </div>
-
-            <!-- Back Camera Snapshot Card -->
-            <div style="background:#FFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:8px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.04);" id="showcaseBackBox">
-              <div style="font-size:0.7rem;font-weight:800;color:#475569;margin-bottom:4px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Back Photo</div>
-              <div style="width:100%;height:125px;border-radius:6px;overflow:hidden;background:#E2E8F0;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
-                <img id="showcaseBackImg" style="display:none;width:100%;height:100%;object-fit:cover;" alt="Back Cover">
-                <span id="showcaseBackEmpty" style="font-size:0.68rem;color:#94A3B8;">Optional</span>
-              </div>
-              <span style="font-size:0.65rem;color:#64748B;">Blurb &amp; Barcode</span>
+              <button type="button" class="btn-secondary" onclick="openFrontCoverCropTool()" style="padding:3px 8px;font-size:0.68rem;width:100%;cursor:pointer;">Capture / Crop Front</button>
             </div>
 
             <!-- Google Books Official Cover Card -->
             <div id="showcaseOnlineBox" style="display:none;background:#FFF;border:1.5px solid #86EFAC;border-radius:10px;padding:8px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.04);">
-              <div style="font-size:0.7rem;font-weight:800;color:#15803D;margin-bottom:4px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Google Store</div>
+              <div style="font-size:0.7rem;font-weight:800;color:#15803D;margin-bottom:4px;">Catalog Cover</div>
               <div style="width:100%;height:125px;border-radius:6px;overflow:hidden;background:#E2E8F0;display:flex;align-items:center;justify-content:center;margin-bottom:4px;">
                 <img id="showcaseOnlineImg" style="display:none;width:100%;height:100%;object-fit:cover;" alt="Store Cover">
               </div>
               <button type="button" class="btn-secondary" onclick="useOnlineCover()" style="padding:2px 8px;font-size:0.68rem;width:100%;background:#F0FDF4;color:#15803D;border-color:#BBF7D0;cursor:pointer;">Use Cover</button>
+            </div>
+          </div>
+
+          <!-- Front-Cover Scanner-Style Crop & Perspective Enhancer -->
+          <div id="frontCoverCropBox" style="display:none;background:#FFF;border:1.5px solid #3B82F6;border-radius:12px;padding:12px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+              <div style="font-size:0.82rem;font-weight:800;color:#0F172A;">Front Cover Scanner &amp; Perspective Crop</div>
+              <button type="button" onclick="document.getElementById('frontCoverCropBox').style.display='none'" class="btn-secondary" style="padding:2px 8px;font-size:0.72rem;">Close</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <button type="button" onclick="snapVideoToCropTool()" class="btn-primary" style="padding:5px 10px;font-size:0.75rem;">Snap from Camera</button>
+              <label class="btn-secondary" style="padding:5px 10px;font-size:0.75rem;cursor:pointer;">Choose Photo<input type="file" accept="image/*" style="display:none;" onchange="loadFileIntoCropTool(event)"></label>
+              <label style="font-size:0.72rem;color:#475569;display:inline-flex;align-items:center;gap:4px;">Tilt/Align <input type="range" id="cropPerspectiveRange" min="-15" max="15" value="0" oninput="renderCropPreview()" style="width:70px;"></label>
+              <label style="font-size:0.72rem;color:#475569;display:inline-flex;align-items:center;gap:4px;">Enhance <input type="range" id="cropContrastRange" min="90" max="150" value="112" oninput="renderCropPreview()" style="width:70px;"></label>
+            </div>
+            <div style="text-align:center;background:#0F172A;border-radius:8px;padding:8px;">
+              <canvas id="frontCoverCropCanvas" style="max-width:100%;max-height:240px;border-radius:6px;cursor:crosshair;"></canvas>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+              <button type="button" onclick="applyAndUploadCroppedCover()" class="btn-primary" style="padding:6px 14px;font-size:0.78rem;font-weight:800;">Apply &amp; Save Cover</button>
             </div>
           </div>
 
@@ -5226,7 +5281,8 @@
         <form id="commonBookForm" onsubmit="submitCommonBookForm(event)">
           <input type="hidden" name="book_id" id="cbfBookId" value="">
           <input type="hidden" name="cover_url" id="cbfCoverUrl" value="">
-          <input type="hidden" name="back_cover_url" id="cbfBackCoverUrl" value="">
+          <input type="hidden" name="metadata_inferred" id="cbfMetadataInferred" value="">
+          <input type="hidden" name="standard_barcode" id="cbfStandardBarcode" value="">
           <input type="hidden" name="acquisition_item_id" id="cbfAcqItemId" value="">
 
           <!-- Row 1: Title & Author -->
@@ -5257,8 +5313,8 @@
               <input type="text" name="publication_year" id="cbfYear" class="lp-search-input" style="width:100%;" placeholder="e.g. 2024">
             </div>
             <div>
-              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Language</label>
-              <input type="text" name="language" id="cbfLanguage" value="English" class="lp-search-input" style="width:100%;" placeholder="e.g. English, Hindi">
+              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Language <span id="badgeInferredLanguage" style="display:none;font-size:0.66rem;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:999px;margin-left:4px;">AI-inferred</span></label>
+              <input type="text" name="language" id="cbfLanguage" value="" class="lp-search-input" style="width:100%;" placeholder="Unknown if not detected">
             </div>
           </div>
 
@@ -5277,12 +5333,12 @@
           <!-- Row 4: Subject/Category, Class/Grade -->
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
             <div>
-              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Subject / Category</label>
+              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Subject / Genre <span id="badgeInferredSubject" style="display:none;font-size:0.66rem;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:999px;margin-left:4px;">AI-inferred</span></label>
               <input type="text" name="subject" id="cbfSubject" class="lp-search-input" style="width:100%;" placeholder="e.g. Science, Mathematics, Fiction">
             </div>
             <div>
-              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Class / Grade (Optional)</label>
-              <input type="text" name="class" id="cbfClass" class="lp-search-input" style="width:100%;" placeholder="e.g. Class 10, Grade 8, General">
+              <label style="font-size:0.8rem;font-weight:700;color:#334155;">Class / Grade <span id="badgeInferredClass" style="display:none;font-size:0.66rem;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:999px;margin-left:4px;">AI-inferred</span></label>
+              <input type="text" name="class" id="cbfClass" class="lp-search-input" style="width:100%;" placeholder="Leave blank if unknown">
             </div>
           </div>
 
@@ -5313,8 +5369,8 @@
 
           <!-- Row 6: Description / Notes -->
           <div style="margin-bottom:16px;">
-            <label style="font-size:0.8rem;font-weight:700;color:#334155;">Short Summary / Synopsis</label>
-            <textarea name="description" id="cbfDescription" class="lp-search-input" style="width:100%;height:68px;resize:vertical;" placeholder="Synopsis from Google Books store or back cover blurb..."></textarea>
+            <label style="font-size:0.8rem;font-weight:700;color:#334155;">Short Summary / Synopsis <span id="badgeInferredSynopsis" style="display:none;font-size:0.66rem;background:#FEF3C7;color:#92400E;padding:1px 6px;border-radius:999px;margin-left:4px;">AI-inferred</span></label>
+            <textarea name="description" id="cbfDescription" class="lp-search-input" style="width:100%;height:68px;resize:vertical;" placeholder="Synopsis from catalog or AI summary..."></textarea>
           </div>
 
           <!-- Submit Action Button -->
@@ -11452,21 +11508,361 @@
       }, 250);
     }
 
+    let _addBookMethod = 'isbn'; // 'isbn' | 'scanner'
+    let _addBookScanMode = 'single'; // 'single' | 'bulk'
+    let _bulkQueueItems = [];
+    let _cropSourceImage = null;
+
+    function setAddBookMethod(method) {
+      _addBookMethod = method === 'scanner' ? 'scanner' : 'isbn';
+      const btnIsbn = document.getElementById('btnMethodIsbn');
+      const btnScanner = document.getElementById('btnMethodScanner');
+      const isbnCtrl = document.getElementById('isbnScanControls');
+      const scanCtrl = document.getElementById('bookScannerControls');
+      const guide = document.getElementById('cameraGuidelineText');
+      const badge = document.getElementById('cameraDeviceBadge');
+      if (btnIsbn && btnScanner) {
+        btnIsbn.style.border = _addBookMethod === 'isbn' ? '2px solid #2563EB' : '1.5px solid #CBD5E1';
+        btnIsbn.style.background = _addBookMethod === 'isbn' ? '#EFF6FF' : '#FFFFFF';
+        btnIsbn.style.color = _addBookMethod === 'isbn' ? '#1D4ED8' : '#334155';
+        btnScanner.style.border = _addBookMethod === 'scanner' ? '2px solid #2563EB' : '1.5px solid #CBD5E1';
+        btnScanner.style.background = _addBookMethod === 'scanner' ? '#EFF6FF' : '#FFFFFF';
+        btnScanner.style.color = _addBookMethod === 'scanner' ? '#1D4ED8' : '#334155';
+      }
+      if (isbnCtrl) isbnCtrl.style.display = _addBookMethod === 'isbn' ? 'flex' : 'none';
+      if (scanCtrl) scanCtrl.style.display = _addBookMethod === 'scanner' ? 'flex' : 'none';
+      if (guide) guide.textContent = _addBookMethod === 'isbn' ? 'Point camera at ISBN barcode or printed ISBN' : 'Align front cover inside frame and tap Snap';
+      if (badge) badge.textContent = _addBookMethod === 'isbn' ? 'Ready to scan ISBN barcode or printed ISBN' : 'Front-cover Book Scanner ready';
+    }
+
+    function setAddBookScanMode(mode) {
+      _addBookScanMode = mode === 'bulk' ? 'bulk' : 'single';
+      const bS = document.getElementById('btnModeSingle');
+      const bB = document.getElementById('btnModeBulk');
+      const qPanel = document.getElementById('bulkScanQueuePanel');
+      if (bS && bB) {
+        bS.style.background = _addBookScanMode === 'single' ? '#FFFFFF' : 'transparent';
+        bS.style.color = _addBookScanMode === 'single' ? '#0F172A' : '#475569';
+        bB.style.background = _addBookScanMode === 'bulk' ? '#FFFFFF' : 'transparent';
+        bB.style.color = _addBookScanMode === 'bulk' ? '#0F172A' : '#475569';
+      }
+      if (qPanel) qPanel.style.display = _addBookScanMode === 'bulk' ? 'block' : 'none';
+    }
+
+    function clearBulkScanQueue() {
+      _bulkQueueItems = [];
+      renderBulkQueue();
+    }
+
+    function renderBulkQueue() {
+      const list = document.getElementById('bulkQueueList');
+      const cnt = document.getElementById('bulkQueueCount');
+      if (cnt) cnt.textContent = String(_bulkQueueItems.length);
+      if (!list) return;
+      if (_bulkQueueItems.length === 0) {
+        list.innerHTML = '<div style="font-size:0.78rem;color:#64748B;text-align:center;padding:8px;">Scan books one after another. Each book is processed automatically without restarting.</div>';
+        return;
+      }
+      list.innerHTML = _bulkQueueItems.map((it, idx) => {
+        if (it.duplicateBook) {
+          const d = it.duplicateBook;
+          return `<div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:800;font-size:0.82rem;color:#92400E;">Duplicate: ${escapeHtmlSimple(d.title || 'Book')}</div>
+              <div style="font-size:0.74rem;color:#78350F;">${escapeHtmlSimple(d.author || '')} · Copies: ${d.available_copies ?? 0}/${d.total_copies ?? 1}</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" onclick="bulkDupAction(${idx}, 'add-copy')" style="padding:4px 9px;border-radius:7px;border:1px solid #86EFAC;background:#ECFDF5;color:#047857;font-size:0.74rem;font-weight:800;cursor:pointer;">Add copy</button>
+              <button type="button" onclick="bulkDupAction(${idx}, 'issue')" style="padding:4px 9px;border-radius:7px;border:none;background:#4361EE;color:#FFF;font-size:0.74rem;font-weight:800;cursor:pointer;">Issue book</button>
+              <button type="button" onclick="bulkDupAction(${idx}, 'ignore')" style="padding:4px 9px;border-radius:7px;border:1px solid #CBD5E1;background:#FFF;color:#475569;font-size:0.74rem;font-weight:700;cursor:pointer;">Ignore</button>
+            </div>
+          </div>`;
+        }
+        return `<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;padding:9px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;font-size:0.82rem;color:#0F172A;">${escapeHtmlSimple(it.title || 'Untitled Book')}</div>
+            <div style="font-size:0.73rem;color:#64748B;">${escapeHtmlSimple(it.author || 'Unknown')}${it.isbn ? ' · ISBN ' + escapeHtmlSimple(it.isbn) : ''}</div>
+          </div>
+          <span style="font-size:0.72rem;font-weight:800;padding:3px 9px;border-radius:999px;background:${it.saved ? '#DCFCE7' : '#EFF6FF'};color:${it.saved ? '#15803D' : '#1D4ED8'};">${escapeHtmlSimple(it.statusText || 'Saved')}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function escapeHtmlSimple(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    async function bulkDupAction(idx, action) {
+      const item = _bulkQueueItems[idx];
+      if (!item || !item.duplicateBook) return;
+      const d = item.duplicateBook;
+      if (action === 'ignore') {
+        _bulkQueueItems[idx] = { title: d.title, author: d.author, isbn: d.isbn, saved: true, statusText: 'Ignored' };
+        renderBulkQueue();
+        return;
+      }
+      if (action === 'add-copy') {
+        const res = await fetch('/admin/api/books/' + d.id + '/add-copy', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+        const data = await res.json().catch(() => ({}));
+        if (data.success) {
+          updateCatalogCopyTotalsInDom(d.id, data.total_copies, data.available_copies);
+          _bulkQueueItems[idx] = { title: d.title, author: d.author, isbn: d.isbn, saved: true, statusText: `Copy Added (${data.total_copies} total)` };
+        } else {
+          _bulkQueueItems[idx].statusText = data.error || 'Error';
+        }
+        renderBulkQueue();
+        return;
+      }
+      if (action === 'issue') {
+        _currentDupBook = d;
+        dupActionGoCirc('issue');
+      }
+    }
+
+    async function captureAndScanFrontCover() {
+      const video = document.getElementById('smartBookVideo');
+      const canvas = document.getElementById('smartBookCanvas') || document.createElement('canvas');
+      if (!video || !video.videoWidth) {
+        alert('Camera is not active yet. Please start the camera or upload a front cover image.');
+        return;
+      }
+      const w = Math.min(video.videoWidth, 900);
+      const h = Math.round((video.videoHeight / video.videoWidth) * w) || 675;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      if (alwaysFlippedModel) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, 0, 0, w, h);
+      ctx.restore();
+      const frontBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      await runFrontCoverSmartScan(frontBase64);
+    }
+
+    function handleFrontCoverFileScan(ev) {
+      const file = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        if (reader.result) await runFrontCoverSmartScan(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function runFrontCoverSmartScan(frontBase64) {
+      frontSnapBase64 = frontBase64;
+      const proc = document.getElementById('smartScanProcessing');
+      if (proc) proc.style.display = 'block';
+      try {
+        const res = await fetch('/admin/api/books/smart-scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ frontImageBase64: frontBase64 })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (proc) proc.style.display = 'none';
+
+        if (!data.success) {
+          alert(data.error || 'Could not identify the book from the front cover. Please try again or enter details manually.');
+          return;
+        }
+
+        if (_addBookScanMode === 'bulk') {
+          if (data.duplicateBook) {
+            _bulkQueueItems.unshift({ duplicateBook: data.duplicateBook });
+            renderBulkQueue();
+            return;
+          }
+          const b = data.book || {};
+          if (b.title) {
+            const saveRes = await fetch('/admin/api/books/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ ...b, total_copies: 1 })
+            });
+            const saveData = await saveRes.json().catch(() => ({}));
+            _bulkQueueItems.unshift({
+              title: b.title,
+              author: b.author,
+              isbn: b.isbn,
+              saved: !!saveData.success,
+              statusText: saveData.success ? 'Added to Catalog' : (saveData.error || 'Needs Review')
+            });
+            renderBulkQueue();
+            return;
+          }
+        }
+
+        if (data.duplicateBook && typeof openDuplicateBookModal === 'function') {
+          stopSmartCamera();
+          closeAddBookModal();
+          openDuplicateBookModal(data.duplicateBook);
+          return;
+        }
+
+        stopSmartCamera();
+        populateSmartBookForm(data);
+        const scanSec = document.getElementById('smartScannerSection');
+        const verifSec = document.getElementById('smartBookVerificationSection');
+        if (scanSec) scanSec.style.display = 'none';
+        if (verifSec) {
+          verifSec.style.display = 'block';
+          verifSec.scrollIntoView({ behavior: 'smooth' });
+        }
+      } catch (err) {
+        if (proc) proc.style.display = 'none';
+        alert('Book scan could not complete. Please check your connection and try again.');
+      }
+    }
+
+    function openFrontCoverCropTool() {
+      const box = document.getElementById('frontCoverCropBox');
+      if (box) box.style.display = 'block';
+      if (frontSnapBase64) {
+        const img = new Image();
+        img.onload = () => { _cropSourceImage = img; renderCropPreview(); };
+        img.src = frontSnapBase64;
+      }
+    }
+
+    function snapVideoToCropTool() {
+      const video = document.getElementById('smartBookVideo');
+      if (!video || !video.videoWidth) {
+        alert('Camera is not active. You can also choose a photo from your device.');
+        return;
+      }
+      const c = document.createElement('canvas');
+      c.width = video.videoWidth;
+      c.height = video.videoHeight;
+      const ctx = c.getContext('2d');
+      if (alwaysFlippedModel) { ctx.translate(c.width, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(video, 0, 0);
+      const img = new Image();
+      img.onload = () => { _cropSourceImage = img; renderCropPreview(); };
+      img.src = c.toDataURL('image/jpeg', 0.9);
+    }
+
+    function loadFileIntoCropTool(ev) {
+      const f = ev && ev.target && ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => { _cropSourceImage = img; renderCropPreview(); };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function renderCropPreview() {
+      const canvas = document.getElementById('frontCoverCropCanvas');
+      if (!canvas || !_cropSourceImage) return;
+      const tiltDeg = parseFloat(document.getElementById('cropPerspectiveRange')?.value || '0') || 0;
+      const contrast = parseFloat(document.getElementById('cropContrastRange')?.value || '112') || 112;
+      const targetW = 420;
+      const targetH = 580;
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, targetW, targetH);
+      ctx.save();
+      ctx.filter = `contrast(${contrast}%) brightness(103%)`;
+      ctx.translate(targetW / 2, targetH / 2);
+      ctx.rotate((tiltDeg * Math.PI) / 180);
+      // Center-crop book cover aspect ratio cleanly
+      const scale = Math.max(targetW / _cropSourceImage.width, targetH / _cropSourceImage.height);
+      const dw = _cropSourceImage.width * scale;
+      const dh = _cropSourceImage.height * scale;
+      ctx.drawImage(_cropSourceImage, -dw / 2, -dh / 2, dw, dh);
+      ctx.restore();
+    }
+
+    async function applyAndUploadCroppedCover() {
+      const canvas = document.getElementById('frontCoverCropCanvas');
+      if (!canvas || !_cropSourceImage) {
+        alert('Please snap or choose a front cover photo first.');
+        return;
+      }
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      const res = await fetch('/admin/api/books/upload-cover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: dataUrl })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (data.success && data.cover_url) {
+        frontSnapBase64 = data.cover_url;
+        setCommonCover(data.cover_url);
+        const scF = document.getElementById('showcaseFrontImg');
+        const scFE = document.getElementById('showcaseFrontEmpty');
+        if (scF) { scF.src = data.cover_url; scF.style.display = 'block'; }
+        if (scFE) scFE.style.display = 'none';
+        const box = document.getElementById('frontCoverCropBox');
+        if (box) box.style.display = 'none';
+      } else {
+        alert(data.error || 'Could not save cropped cover.');
+      }
+    }
+
     async function directScanIsbn(isbnOverride) {
       const inp = document.getElementById('directIsbnScanInput');
       const btn = document.getElementById('btnDirectIsbnLookup');
       const raw = String(isbnOverride !== undefined ? isbnOverride : (inp ? inp.value : '')).trim();
       if (!raw) {
-        alert('Please scan or enter an ISBN-10 / ISBN-13.');
+        alert('Please scan or enter an ISBN (including printed ISBN like ISBN-99xxxxxx).');
         return;
       }
       if (_smartIsbnBusy) return;
       _smartIsbnBusy = true;
       if (btn) { btn.disabled = true; btn.textContent = 'Looking up...'; }
-      logDebugStep('02', 'Direct ISBN Lookup', `Searching catalog & metadata for ISBN: ${raw}`);
       try {
         const res = await fetch('/admin/api/books/lookup?isbn=' + encodeURIComponent(raw));
         const data = await res.json().catch(() => ({}));
+
+        if (_addBookScanMode === 'bulk') {
+          if (data.duplicateBook) {
+            _bulkQueueItems.unshift({ duplicateBook: data.duplicateBook });
+            renderBulkQueue();
+            if (inp) inp.value = '';
+            return;
+          }
+          const bMeta = data.metadata || {};
+          if (bMeta.title) {
+            const savePayload = {
+              title: bMeta.title,
+              author: bMeta.author || 'Unknown',
+              publisher: bMeta.publisher || '',
+              isbn: bMeta.isbn || '',
+              language: bMeta.language || '',
+              subject: bMeta.subject || bMeta.category || '',
+              genre: bMeta.genre || bMeta.category || '',
+              class: bMeta.class || '',
+              description: bMeta.description || '',
+              cover_url: bMeta.cover_url || '',
+              metadata_inferred: bMeta.metadata_inferred || null,
+              standard_barcode: data.has_standard_barcode ? raw : null,
+              total_copies: 1
+            };
+            const saveRes = await fetch('/admin/api/books/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify(savePayload)
+            });
+            const saveData = await saveRes.json().catch(() => ({}));
+            _bulkQueueItems.unshift({
+              title: bMeta.title,
+              author: bMeta.author,
+              isbn: bMeta.isbn,
+              saved: !!saveData.success,
+              statusText: saveData.success ? 'Added to Catalog' : (saveData.error || 'Error')
+            });
+            renderBulkQueue();
+            if (inp) inp.value = '';
+            return;
+          }
+        }
+
         if (data.duplicateBook && typeof openDuplicateBookModal === 'function') {
           stopSmartCamera();
           closeAddBookModal();
@@ -11476,7 +11872,7 @@
         let meta = data.metadata || {};
         if (!meta.title) {
           try {
-            const cleanCode = raw.replace(/[^0-9Xx]/g, '');
+            const cleanCode = raw.replace(/^isbn[-\s:]*/i, '').replace(/[^0-9Xx]/g, '');
             const gRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(cleanCode || raw)}&maxResults=1`);
             const gData = await gRes.json().catch(() => null);
             if (gData && gData.items && gData.items.length > 0) {
@@ -11488,7 +11884,7 @@
                 publisher: vol.publisher || '',
                 published_year: vol.publishedDate ? String(vol.publishedDate).substring(0, 4) : '',
                 description: vol.description ? String(vol.description).substring(0, 400) : '',
-                category: (vol.categories && vol.categories.length) ? vol.categories[0] : 'General',
+                category: (vol.categories && vol.categories.length) ? vol.categories[0] : '',
                 isbn: cleanCode || raw,
                 cover_url: (img.thumbnail || img.smallThumbnail || '').replace(/^http:\/\//i, 'https://'),
                 source: 'Google Books'
@@ -11496,11 +11892,13 @@
             }
           } catch (_) {}
         }
-        if ((data.success || meta.title) && (meta.title || meta.isbn)) {
+        const safeIsbn = data.hide_raw_barcode ? (meta.isbn || '') : (meta.isbn || raw);
+        if ((data.success || meta.title) && (meta.title || safeIsbn)) {
           stopSmartCamera();
           populateSmartBookForm({
             success: true,
-            book: meta,
+            book: { ...meta, isbn: safeIsbn },
+            standard_barcode: data.has_standard_barcode ? raw : '',
             duplicateBook: data.duplicateBook || null,
             matchingAcquisition: data.matchingAcquisition || null
           });
@@ -11512,11 +11910,11 @@
             verifSec.scrollIntoView({ behavior: 'smooth' });
           }
         } else {
-          // Even if not indexed in Google Books / OpenLibrary / Web, pre-fill the scanned ISBN into the form!
           stopSmartCamera();
           populateSmartBookForm({
             success: true,
-            book: { title: '', author: '', isbn: raw, category: 'General' },
+            book: { title: '', author: '', isbn: data.hide_raw_barcode ? '' : raw, category: '' },
+            standard_barcode: data.has_standard_barcode ? raw : '',
             duplicateBook: null,
             matchingAcquisition: null
           });
@@ -12036,9 +12434,18 @@
       }
 
       setCommonCover(b.cover_url || data.localFrontUrl || frontSnapBase64 || '');
-      if (document.getElementById('cbfBackCoverUrl')) {
-        document.getElementById('cbfBackCoverUrl').value = b.back_cover_url || data.localBackUrl || backSnapBase64 || '';
+      if (document.getElementById('cbfStandardBarcode')) {
+        document.getElementById('cbfStandardBarcode').value = data.standard_barcode || '';
       }
+      const inferred = b.metadata_inferred || data.metadata_inferred || {};
+      if (document.getElementById('cbfMetadataInferred')) {
+        document.getElementById('cbfMetadataInferred').value = JSON.stringify(inferred);
+      }
+      const showBadge = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? 'inline-block' : 'none'; };
+      showBadge('badgeInferredLanguage', !!inferred.language);
+      showBadge('badgeInferredSubject', !!(inferred.subject || inferred.genre));
+      showBadge('badgeInferredClass', !!inferred.class);
+      showBadge('badgeInferredSynopsis', !!inferred.synopsis);
 
       // Fields
       document.getElementById('cbfTitle').value = b.title || '';
@@ -12046,16 +12453,22 @@
       document.getElementById('cbfPublisher').value = b.publisher || '';
       document.getElementById('cbfEdition').value = b.edition || '';
       document.getElementById('cbfYear').value = b.publication_year || '';
-      document.getElementById('cbfLanguage').value = b.language || 'English';
+      document.getElementById('cbfLanguage').value = b.language || '';
       document.getElementById('cbfIsbn').value = b.isbn || '';
       document.getElementById('cbfPrice').value = b.price || '';
-      document.getElementById('cbfSubject').value = b.subject || 'General';
+      document.getElementById('cbfSubject').value = b.subject || b.genre || b.category || '';
       document.getElementById('cbfClass').value = b.class || '';
       document.getElementById('cbfCopies').value = b.total_copies || 1;
       document.getElementById('cbfRack').value = b.rack || 'A';
       document.getElementById('cbfShelf').value = b.shelf || '1';
       document.getElementById('cbfCondition').value = b.book_condition || 'GOOD';
       document.getElementById('cbfDescription').value = b.description || '';
+
+      // If no cover image was found, automatically reveal the front-cover crop/capture tool
+      if (!b.cover_url && !data.localFrontUrl && !frontSnapBase64) {
+        const cropBox = document.getElementById('frontCoverCropBox');
+        if (cropBox) cropBox.style.display = 'block';
+      }
 
       // Update Captured Media Showcase & Detected Match Cards
       const scF = document.getElementById('showcaseFrontImg');
@@ -12065,15 +12478,6 @@
         scF.src = frontSrc;
         scF.style.display = 'block';
         if (scFE) scFE.style.display = 'none';
-      }
-
-      const scB = document.getElementById('showcaseBackImg');
-      const scBE = document.getElementById('showcaseBackEmpty');
-      const backSrc = backSnapBase64 || data.localBackUrl || b.back_cover_url;
-      if (scB && backSrc) {
-        scB.src = backSrc;
-        scB.style.display = 'block';
-        if (scBE) scBE.style.display = 'none';
       }
 
       const scOnlineBox = document.getElementById('showcaseOnlineBox');
@@ -14006,11 +14410,11 @@
       <h3 style="margin:0 0 0.35rem;font-size:1.15rem;font-weight:800;color:#0F172A;">This book is already in the library</h3>
       <p style="margin:0 0 0.5rem;font-size:0.84rem;color:#64748B;">Choose what you would like to do next:</p>
       <div id="dupBookSummary" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:0.85rem;margin:0.75rem 0 1.1rem;"></div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0.65rem;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0.65rem;">
+        <button type="button" onclick="dupActionAddCopy()" style="padding:0.65rem;border-radius:10px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;font-weight:800;cursor:pointer;">Add copy</button>
+        <button type="button" onclick="dupActionGoCirc('issue')" style="padding:0.65rem;border-radius:10px;border:none;background:#4361EE;color:#FFFFFF;font-weight:800;cursor:pointer;">Issue book</button>
+        <button type="button" onclick="dupActionIgnore()" style="padding:0.65rem;border-radius:10px;border:1px solid #CBD5E1;background:#F8FAFC;color:#334155;font-weight:800;cursor:pointer;">Ignore</button>
         <button type="button" onclick="dupActionDelete()" style="padding:0.65rem;border-radius:10px;border:1px solid #FECDD3;background:#FFF1F2;color:#BE123C;font-weight:800;cursor:pointer;">Remove Book</button>
-        <button type="button" onclick="dupActionAddCopy()" style="padding:0.65rem;border-radius:10px;border:1px solid #A7F3D0;background:#ECFDF5;color:#047857;font-weight:800;cursor:pointer;">Add Another Copy</button>
-        <button type="button" onclick="dupActionGoCirc('issue')" style="padding:0.65rem;border-radius:10px;border:none;background:#4361EE;color:#FFFFFF;font-weight:800;cursor:pointer;">Issue to Student</button>
-        <button type="button" onclick="dupActionGoCirc('return')" style="padding:0.65rem;border-radius:10px;border:none;background:#7C3AED;color:#FFFFFF;font-weight:800;cursor:pointer;">Return from Student</button>
       </div>
       <div id="dupActionStatus" style="margin-top:0.75rem;font-size:0.8rem;font-weight:700;display:none;"></div>
     </div>
@@ -14043,6 +14447,18 @@
       if (data.success) setTimeout(() => location.reload(), 700);
     }
 
+    function dupActionIgnore() {
+      const m = document.getElementById('duplicateBookModal');
+      if (m) m.style.display = 'none';
+      _currentDupBook = null;
+    }
+
+    function updateCatalogCopyTotalsInDom(bookId, newTotal, newAvail) {
+      document.querySelectorAll(`[data-book-id="${bookId}"] .book-copy-count, #book-copies-${bookId}`).forEach(el => {
+        el.textContent = `${newAvail} / ${newTotal}`;
+      });
+    }
+
     async function dupActionAddCopy() {
       if (!_currentDupBook) return;
       const res = await fetch('/admin/api/books/' + _currentDupBook.id + '/add-copy', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
@@ -14051,6 +14467,7 @@
       if (data.success) {
         _currentDupBook.total_copies = data.total_copies;
         _currentDupBook.available_copies = data.available_copies;
+        updateCatalogCopyTotalsInDom(_currentDupBook.id, data.total_copies, data.available_copies);
         openDuplicateBookModal(_currentDupBook);
         if (st) { st.style.display = 'block'; st.style.color = '#047857'; st.textContent = 'Added 1 copy! Total copies: ' + data.total_copies + ' (' + data.copy_barcode + ')'; }
       } else if (st) {
