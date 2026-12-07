@@ -1,0 +1,27 @@
+<%
+ // Reusable Librika Empty State
+ // Options: icon, title, description, actionText, actionUrl, actionOnClick
+ var emptyIcon = typeof icon !== 'undefined' ? icon : '';
+ var emptyTitle = typeof title !== 'undefined' ? title : 'No records found';
+ var emptyDesc = typeof description !== 'undefined' ? description : 'There are currently no items matching this criteria.';
+ var actionText = typeof actionText !== 'undefined' ? actionText : '';
+ var actionUrl = typeof actionUrl !== 'undefined' ? actionUrl : '';
+ var actionOnClick = typeof actionOnClick !== 'undefined' ? actionOnClick : '';
+%>
+
+<div class="lib-empty-state">
+  <div class="lib-empty-icon"><%= emptyIcon %></div>
+  <h3 class="lib-empty-title"><%= emptyTitle %></h3>
+  <p class="lib-empty-desc"><%= emptyDesc %></p>
+  <% if (actionText) { %>
+    <% if (actionUrl) { %>
+      <a href="<%= actionUrl %>" class="lib-btn lib-btn-primary">
+        <%= actionText %>
+      </a>
+    <% } else if (actionOnClick) { %>
+      <button class="lib-btn lib-btn-primary" onclick="<%= actionOnClick %>">
+        <%= actionText %>
+      </button>
+    <% } %>
+  <% } %>
+</div>

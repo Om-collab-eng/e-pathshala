@@ -1,0 +1,600 @@
+<%
+ const _showAgyOverlay = (typeof isSuperAdminOrImpersonating !== 'undefined' && isSuperAdminOrImpersonating) ||
+ (typeof session !== 'undefined' && session && (
+ ['super_admin', 'superadmin', 'super_super_admin'].includes(String(session.role || '').toLowerCase()) ||
+ Boolean(session.impersonating_from)
+ ));
+ const _isImp = (typeof isImpersonating !== 'undefined' && isImpersonating) ||
+ Boolean(typeof session !== 'undefined' && session && session.impersonating_from);
+ const _impRole = (typeof session !== 'undefined' && session && (session.impersonated_role || session.role)) || '';
+ const _impName = (typeof session !== 'undefined' && session && (session.impersonated_name || session.name)) || '';
+%>
+<% if (_showAgyOverlay) { %>
+<style>
+  #agyFloatRoot {
+    position: fixed;
+    bottom: 82px;
+    left: 16px;
+    z-index: 99995;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .agy-fab-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .agy-fab-wrap:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(37, 99, 235, 0.35);
+  }
+  .agy-fab-icon-btn {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.16s ease, transform 0.16s ease;
+  }
+  .agy-fab-icon-btn:hover {
+    background: #2563EB;
+    transform: scale(1.08);
+  }
+  .agy-fab-icon-btn svg { width: 18px; height: 18px; }
+  .agy-fab-tip {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 0;
+    background: #0F172A;
+    color: #F8FAFC;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 7px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.3);
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+  }
+  .agy-fab-icon-btn:hover .agy-fab-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+  .agy-imp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #FACC15;
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.3);
+    margin-left: 4px;
+    flex-shrink: 0;
+  }
+  .agy-mini-panel {
+    display: none;
+    width: min(360px, calc(100vw - 24px));
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-radius: 16px;
+    box-shadow: 0 20px 46px rgba(15, 23, 42, 0.28);
+    overflow: hidden;
+  }
+  .agy-mini-panel.open { display: block; }
+  .agy-mini-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #0F172A;
+    color: #FFFFFF;
+  }
+  .agy-mini-title {
+    font-size: 0.82rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .agy-mini-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .agy-mini-hbtn {
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.1);
+    color: #E2E8F0;
+    border-radius: 7px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .agy-mini-hbtn:hover { background: rgba(255,255,255,0.2); }
+  .agy-mini-hbtn.warn { background: #F59E0B; color: #0F172A; border-color: #F59E0B; }
+  .agy-mini-imp-bar {
+    background: #FEF3C7;
+    color: #92400E;
+    border-bottom: 1px solid #FDE68A;
+    padding: 6px 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .agy-mini-body { padding: 10px 12px; }
+  .agy-mini-tools {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .agy-mini-tbtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #1E293B;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .agy-mini-tbtn:hover {
+    border-color: #2563EB;
+    background: #EFF6FF;
+    color: #2563EB;
+    transform: translateY(-1px);
+  }
+  .agy-mini-preview {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid #E2E8F0;
+    border-radius: 9px;
+    background: #F8FAFC;
+    margin-bottom: 8px;
+  }
+  .agy-mini-preview.has-shot { display: flex; }
+  .agy-mini-preview img {
+    width: 52px;
+    height: 40px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+  }
+  .agy-mini-prompt-row {
+    display: flex;
+    gap: 6px;
+  }
+  .agy-mini-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #CBD5E1;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.8rem;
+    font-family: inherit;
+    outline: none;
+  }
+  .agy-mini-input:focus { border-color: #2563EB; }
+  .agy-mini-send {
+    border: none;
+    background: #2563EB;
+    color: #FFFFFF;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .agy-mini-send:disabled { opacity: 0.6; cursor: not-allowed; }
+  .agy-mini-reply {
+    display: none;
+    margin-top: 8px;
+    max-height: 170px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .agy-mini-reply.visible { display: block; }
+</style>
+
+<div id="agyFloatRoot">
+  <div id="agyFabDock" class="agy-fab-wrap">
+    <% if (_isImp) { %><span class="agy-imp-dot" title="Impersonating <%= _impName %> (<%= _impRole %>) — active until logout"></span><% } %>
+    <button type="button" class="agy-fab-icon-btn" onclick="agyOverlaySnap(true)" aria-label="Snapshot UI">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+        <circle cx="12" cy="13" r="4"/>
+      </svg>
+      <span class="agy-fab-tip">Snapshot Any UI &amp; Send to Antigravity</span>
+    </button>
+    <button type="button" class="agy-fab-icon-btn" onclick="agyOverlayToggle(true)" aria-label="Open Antigravity Mini Agent">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span class="agy-fab-tip"><%= _isImp ? 'Antigravity (Impersonating ' + _impRole + ')' : 'Open Antigravity Overlay' %></span>
+    </button>
+  </div>
+
+  <div id="agyMiniPanel" class="agy-mini-panel">
+    <div class="agy-mini-head">
+      <div class="agy-mini-title">
+        <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></span>
+        <span>Antigravity UI Snap</span>
+      </div>
+      <div class="agy-mini-actions">
+        <% if (!_isImp) { %>
+          <a href="/super-admin/mobile-agent" class="agy-mini-hbtn" title="Open Full Agent">Full UI</a>
+        <% } else { %>
+          <a href="/super-admin/impersonate/exit" class="agy-mini-hbtn warn" title="Return to Super Admin">Exit Imp</a>
+        <% } %>
+        <button type="button" class="agy-mini-hbtn" onclick="agyOverlayToggle(false)" title="Minimize to icon">—</button>
+      </div>
+    </div>
+    <% if (_isImp) { %>
+    <div class="agy-mini-imp-bar">
+      <span>Impersonating: <strong><%= _impName %></strong> (<%= _impRole %>)</span>
+      <span style="font-size:0.66rem;opacity:0.85;">Active until logout</span>
+    </div>
+    <% } %>
+    <div class="agy-mini-body">
+      <div class="agy-mini-tools">
+        <button type="button" id="agySnapUiBtn" class="agy-mini-tbtn" onclick="agyOverlaySnap(true)"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Snapshot UI</button>
+        <button type="button" id="agySnapTabBtn" class="agy-mini-tbtn" onclick="agyOverlayDisplaySnap()" title="Capture another tab, window, or screen"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Tab/Screen</button>
+        <button type="button" class="agy-mini-tbtn" onclick="document.getElementById('agyOverlayFile').click()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg> Upload</button>
+        <input type="file" id="agyOverlayFile" accept="image/*" style="display:none" onchange="agyOverlayHandleFile(this.files[0])">
+      </div>
+      <div id="agyOverlayStatus" style="display:none;font-size:0.71rem;color:#2563EB;font-weight:700;margin-bottom:6px;"></div>
+      <div id="agyOverlayPreview" class="agy-mini-preview">
+        <img id="agyOverlayThumb" src="" alt="Preview">
+        <span id="agyOverlayShotName" style="font-size:0.72rem;color:#475569;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+        <button type="button" onclick="agyOverlayClearShot()" style="border:none;background:#FEE2E2;color:#B91C1C;border-radius:999px;width:20px;height:20px;cursor:pointer;font-weight:700;">×</button>
+      </div>
+      <div class="agy-mini-prompt-row">
+        <input type="text" id="agyOverlayPrompt" class="agy-mini-input" placeholder="Describe issue or paste screenshot..." onkeydown="if(event.key==='Enter'){event.preventDefault();agyOverlaySend();}">
+        <button type="button" id="agyOverlaySendBtn" class="agy-mini-send" onclick="agyOverlaySend()">Send</button>
+      </div>
+      <div id="agyOverlayReply" class="agy-mini-reply"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let _overlayShot = null;
+  let _overlaySending = false;
+
+  function applyOpenState(isOpen) {
+    const dock = document.getElementById('agyFabDock');
+    const panel = document.getElementById('agyMiniPanel');
+    if (!dock || !panel) return;
+    panel.classList.toggle('open', Boolean(isOpen));
+    dock.style.display = isOpen ? 'none' : 'inline-flex';
+    try { localStorage.setItem('librika_agy_overlay_open', isOpen ? '1' : '0'); } catch (e) {}
+  }
+
+  window.agyOverlayToggle = function(open) {
+    applyOpenState(open);
+  };
+
+  window.agyOverlayClearShot = function() {
+    _overlayShot = null;
+    try { localStorage.removeItem('librika_agy_overlay_shot'); } catch (e) {}
+    const prev = document.getElementById('agyOverlayPreview');
+    if (prev) prev.classList.remove('has-shot');
+  };
+
+  function setShot(dataUrl, name) {
+    _overlayShot = { name: name || 'ui_snapshot.png', dataUrl };
+    try { localStorage.setItem('librika_agy_overlay_shot', JSON.stringify(_overlayShot)); } catch (e) {}
+    const prev = document.getElementById('agyOverlayPreview');
+    const img = document.getElementById('agyOverlayThumb');
+    const lbl = document.getElementById('agyOverlayShotName');
+    if (img) img.src = dataUrl;
+    if (lbl) lbl.textContent = _overlayShot.name;
+    if (prev) prev.classList.add('has-shot');
+    applyOpenState(true);
+  }
+
+  window.agyOverlayHandleFile = function(file) {
+    if (!file || !file.type || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1920;
+        const scale = img.width > maxW ? (maxW / img.width) : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        setShot(c.toDataURL('image/jpeg', 0.88), file.name || 'ui_photo.jpg');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  function setOverlayStatus(msg, isErr) {
+    const st = document.getElementById('agyOverlayStatus');
+    if (!st) return;
+    if (!msg) {
+      st.style.display = 'none';
+      st.textContent = '';
+      return;
+    }
+    st.style.display = 'block';
+    st.style.color = isErr ? '#DC2626' : '#16A34A';
+    st.textContent = msg;
+  }
+
+  function loadHtml2Canvas() {
+    if (typeof window.html2canvas === 'function') return Promise.resolve(window.html2canvas);
+    if (window._agyH2cPromise) return window._agyH2cPromise;
+    window._agyH2cPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/static/js/html2canvas.min.js';
+      s.onload = () => typeof window.html2canvas === 'function' ? resolve(window.html2canvas) : reject(new Error('html2canvas init failed'));
+      s.onerror = () => reject(new Error('Failed to load html2canvas.min.js'));
+      document.head.appendChild(s);
+    });
+    return window._agyH2cPromise;
+  }
+
+  window.agyOverlaySnap = async function(openAfter) {
+    const btn = document.getElementById('agySnapUiBtn');
+    const root = document.getElementById('agyFloatRoot');
+ if (btn) { btn.disabled = true; btn.textContent = ' Snapping...'; }
+    setOverlayStatus('Capturing current UI...', false);
+
+    try {
+      const h2c = await loadHtml2Canvas();
+      if (root) root.style.visibility = 'hidden';
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 40)));
+
+      const opts = {
+        x: window.scrollX || 0,
+        y: window.scrollY || 0,
+        width: window.innerWidth,
+        height: window.innerHeight,
+        windowWidth: document.documentElement.clientWidth,
+        windowHeight: document.documentElement.clientHeight,
+        scale: 1,
+        imageTimeout: 2000,
+        useCORS: true,
+        allowTaint: false,
+        logging: false,
+        onclone: (clonedDoc) => {
+          try {
+            // Strip scripts, iframes, videos, and hidden sections so large pages (13k+ lines) don't lag/crash
+            clonedDoc.querySelectorAll('script, iframe, video, #agyFloatRoot').forEach(n => n.remove());
+            clonedDoc.querySelectorAll('.sa-section:not(.active), .lp-module-view[style*="display: none"], .lp-module-view[style*="display:none"], .sa-modal-overlay:not(.open)').forEach(n => n.remove());
+          } catch (e) {}
+        },
+        ignoreElements: (el) => el && el.id === 'agyFloatRoot'
+      };
+
+      let canvas;
+      try {
+        canvas = await h2c(document.body, opts);
+      } catch (firstErr) {
+        // Retry skipping external cross-origin images if any third-party img blocked canvas export
+        canvas = await h2c(document.body, {
+          ...opts,
+          useCORS: false,
+          ignoreElements: (el) => {
+            if (!el) return false;
+            if (el.id === 'agyFloatRoot') return true;
+            if (el.tagName === 'IMG') {
+              const src = el.getAttribute('src') || '';
+              if (/^https?:\/\//i.test(src) && !src.startsWith(location.origin)) return true;
+            }
+            return false;
+          }
+        });
+      }
+      if (root) root.style.visibility = '';
+
+      let outCanvas = canvas;
+      if (canvas.width > 1600) {
+        const sc = 1600 / canvas.width;
+        outCanvas = document.createElement('canvas');
+        outCanvas.width = 1600;
+        outCanvas.height = Math.round(canvas.height * sc);
+        outCanvas.getContext('2d').drawImage(canvas, 0, 0, outCanvas.width, outCanvas.height);
+      }
+
+      const dataUrl = outCanvas.toDataURL('image/jpeg', 0.88);
+      setShot(dataUrl, 'ui_' + (location.pathname.replace(/[^a-z0-9]/gi, '_') || 'page') + '.jpg');
+      setOverlayStatus('Screenshot captured! Type a note or click Send.', false);
+      const pInp = document.getElementById('agyOverlayPrompt');
+      if (pInp) pInp.focus();
+    } catch (domErr) {
+      if (root) root.style.visibility = '';
+      if (openAfter) applyOpenState(true);
+ setOverlayStatus('Could not capture DOM (' + (domErr && domErr.message ? domErr.message : 'error') + '). Try Tab/Screen or Upload.', true);
+    } finally {
+ if (btn) { btn.disabled = false; btn.textContent = ' Snapshot UI'; }
+    }
+  };
+
+  window.agyOverlayDisplaySnap = async function() {
+    applyOpenState(true);
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+ setOverlayStatus('Tab/Screen capture is not supported on this browser — use Snapshot UI or Upload.', true);
+      return;
+    }
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' }, audio: false });
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
+      await new Promise((res) => {
+        if (video.videoWidth > 0) return setTimeout(res, 120);
+        video.onloadedmetadata = () => setTimeout(res, 120);
+        setTimeout(res, 700);
+      });
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const maxW = 1920;
+      const scale = vw > maxW ? (maxW / vw) : 1;
+      const c = document.createElement('canvas');
+      c.width = Math.round(vw * scale);
+      c.height = Math.round(vh * scale);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      setShot(c.toDataURL('image/png'), 'screen_' + location.pathname.replace(/[^a-z0-9]/gi, '_') + '.png');
+      setOverlayStatus('Screen snapshot captured!', false);
+    } catch (e) {
+ setOverlayStatus('Screen capture cancelled/blocked (' + (e && e.name ? e.name : 'error') + '). Use Snapshot UI or Upload.', true);
+    } finally {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+    }
+  };
+
+  const overlayPromptEl = document.getElementById('agyOverlayPrompt');
+  if (overlayPromptEl) {
+    overlayPromptEl.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) {
+            window.agyOverlayHandleFile(f);
+            setOverlayStatus('Pasted screenshot attached!', false);
+          }
+        }
+      }
+    });
+  }
+
+  window.agyOverlaySend = async function() {
+    if (_overlaySending) return;
+    const inp = document.getElementById('agyOverlayPrompt');
+    const btn = document.getElementById('agyOverlaySendBtn');
+    const replyEl = document.getElementById('agyOverlayReply');
+    const rawPrompt = (inp && inp.value || '').trim();
+    if (!rawPrompt && !_overlayShot) return;
+
+    const prompt = rawPrompt || `Inspect this UI screenshot from ${location.pathname} and report any issues or improvements.`;
+    const shots = _overlayShot ? [_overlayShot] : [];
+    const convId = localStorage.getItem('librika_agy_conv_id') || '';
+    const savedEngine = localStorage.getItem('librika_agy_engine') || 'agy';
+    const savedModel = localStorage.getItem('librika_agy_model') || '';
+    const activeEngine = savedModel.startsWith('nvidia/') ? 'nvidia' : savedEngine;
+
+    _overlaySending = true;
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+    if (replyEl) { replyEl.classList.add('visible'); replyEl.textContent = activeEngine === 'nvidia' ? 'Sending to NVIDIA NIM...' : 'Sending to Antigravity...'; }
+
+    try {
+      const res = await fetch('/super-admin/api/mobile-agent/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: `[Page: ${location.pathname}] ${prompt}`,
+          screenshots: shots,
+          engine: activeEngine,
+          model: savedModel,
+          fullTools: true,
+          conversationId: convId
+        })
+      });
+      if (!res.ok || !res.body) {
+        const err = await res.json().catch(() => ({}));
+        if (replyEl) replyEl.textContent = 'Error: ' + (err.error || ('HTTP ' + res.status));
+        return;
+      }
+      if (inp) inp.value = '';
+      window.agyOverlayClearShot();
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      let acc = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const frames = buf.split('\n\n');
+        buf = frames.pop() || '';
+        for (const f of frames) {
+          const line = f.split('\n').find(l => l.startsWith('data: '));
+          if (!line) continue;
+          let evt;
+          try { evt = JSON.parse(line.slice(6)); } catch { continue; }
+          if (evt.conversationId) {
+            try { localStorage.setItem('librika_agy_conv_id', evt.conversationId); } catch (e) {}
+          }
+          if (evt.type === 'delta' && evt.text) {
+            acc += evt.text;
+            if (replyEl) replyEl.textContent = acc;
+          } else if (evt.type === 'result') {
+            if (replyEl) replyEl.textContent = evt.response || evt.error || acc || 'Done.';
+          } else if (evt.type === 'error') {
+            if (replyEl) replyEl.textContent = 'Error: ' + (evt.error || 'Failed');
+          }
+        }
+      }
+    } catch (err) {
+      if (replyEl) replyEl.textContent = 'Network error: ' + err.message;
+    } finally {
+      _overlaySending = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'Send'; }
+    }
+  };
+
+  try {
+    const savedShot = localStorage.getItem('librika_agy_overlay_shot');
+    if (savedShot) {
+      const parsedShot = JSON.parse(savedShot);
+      if (parsedShot && parsedShot.dataUrl) {
+        _overlayShot = parsedShot;
+        const prev = document.getElementById('agyOverlayPreview');
+        const img = document.getElementById('agyOverlayThumb');
+        const lbl = document.getElementById('agyOverlayShotName');
+        if (img) img.src = parsedShot.dataUrl;
+        if (lbl) lbl.textContent = parsedShot.name || 'ui_snapshot.png';
+        if (prev) prev.classList.add('has-shot');
+      }
+    }
+    const savedOpen = localStorage.getItem('librika_agy_overlay_open') === '1';
+    applyOpenState(savedOpen);
+  } catch (e) {
+    applyOpenState(false);
+  }
+})();
+</script>
+<% } %>

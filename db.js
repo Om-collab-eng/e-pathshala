@@ -24,14 +24,25 @@ const convertPlaceholders = (text, params = [], isMysql = false) => {
   
   // Replace RANDOM() with RAND() for MySQL only (SQLite uses RANDOM())
   if (isMysql) {
+    cleanedSql = cleanedSql.replace(/\bBEGIN\s+TRANSACTION\b/gi, 'START TRANSACTION');
     cleanedSql = cleanedSql.replace(/\bRANDOM\(\)/gi, 'RAND()');
   }
   
   // Strip RETURNING clause for MySQL/SQLite
   cleanedSql = cleanedSql.replace(/\s+RETURNING\s+([a-z0-9_,\*\s]+)/gi, '');
 
+  // Strip MySQL-specific COLLATE utf8mb4_* and UNSIGNED/SIGNED casts for SQLite/Postgres
+  if (!isMysql) {
+    cleanedSql = cleanedSql.replace(/\bCOLLATE\s+utf8mb4_[a-z0-9_]+\b/gi, '');
+    cleanedSql = cleanedSql.replace(/CAST\((.*?)\s+AS\s+(?:UN)?SIGNED\)/gi, 'CAST($1 AS INTEGER)');
+  }
+
   // MySQL compatibility for CAST types and scalar functions
   if (isMysql) {
+    cleanedSql = cleanedSql.replace(/\bINSERT\s+OR\s+REPLACE\s+INTO\b/gi, 'REPLACE INTO');
+    cleanedSql = cleanedSql.replace(/\bINSERT\s+OR\s+IGNORE\s+INTO\b/gi, 'INSERT IGNORE INTO');
+    cleanedSql = cleanedSql.replace(/\bAUTOINCREMENT\b/gi, 'AUTO_INCREMENT');
+    cleanedSql = cleanedSql.replace(/\bINTEGER\s+PRIMARY\s+KEY\s+AUTO_INCREMENT\b/gi, 'INT AUTO_INCREMENT PRIMARY KEY');
     cleanedSql = cleanedSql.replace(/CAST\((.*?)\s+AS\s+TEXT\)/gi, 'CAST($1 AS CHAR)');
     cleanedSql = cleanedSql.replace(/CAST\((.*?)\s+AS\s+INTEGER\)/gi, 'CAST($1 AS SIGNED)');
     // SQLite scalar MAX(a, b) and MIN(a, b) -> MariaDB/MySQL GREATEST(a, b) and LEAST(a, b)
@@ -41,15 +52,15 @@ const convertPlaceholders = (text, params = [], isMysql = false) => {
   }
 
   if (!params || !Array.isArray(params) || params.length === 0) {
-    return { sql: cleanedSql.replace(/\$\d+/g, '?'), newParams: params || [] };
+    return { sql: cleanedSql.replace(/\$\d+\b/g, '?'), newParams: params || [] };
   }
-  const matches = cleanedSql.match(/\$\d+/g);
+  const matches = cleanedSql.match(/\$\d+\b/g);
   if (!matches) {
     return { sql: cleanedSql, newParams: params };
   }
 
   const newParams = [];
-  const newSql = cleanedSql.replace(/\$(\d+)/g, (match, indexStr) => {
+  const newSql = cleanedSql.replace(/\$(\d+)\b/g, (match, indexStr) => {
     const paramIndex = parseInt(indexStr, 10) - 1;
     newParams.push(params[paramIndex] !== undefined ? params[paramIndex] : null);
     return '?';
@@ -94,7 +105,7 @@ if (useMysql) {
         lastId: isArray ? null : rows.insertId
       };
     } catch (err) {
-      if (err.code === 'ER_DUP_FIELDNAME' || err.errno === 1060) {
+      if (err.code === 'ER_DUP_FIELDNAME' || err.errno === 1060 || err.code === 'ER_DUP_KEYNAME' || err.errno === 1061) {
         return { rows: [], rowCount: 0 };
       }
       console.error('Database query error (MySQL):', err);
@@ -133,11 +144,16 @@ if (useMysql) {
 } else {
   // SQLite setup (Fallback)
   const dbPath = path.resolve(__dirname);
-  dbMain = new sqlite3.Database(path.join(dbPath, 'library_v3.db'), (err) => {
+  const sqliteFile = process.env.SQLITE_DB || 'library_v3.db';
+  dbMain = new sqlite3.Database(path.join(dbPath, sqliteFile), (err) => {
     if (err) {
       console.error('Error opening database', err);
     } else {
-      console.log('Connected to the main SQLite database.');
+      console.log(`Connected to SQLite database: ${path.join(dbPath, sqliteFile)}`);
+      dbMain.run('PRAGMA foreign_keys = ON;');
+      dbMain.run('PRAGMA journal_mode = WAL;');
+      dbMain.run('PRAGMA busy_timeout = 5000;');
+      dbMain.run('PRAGMA synchronous = NORMAL;');
     }
   });
 
@@ -146,6 +162,10 @@ if (useMysql) {
       console.error('Error opening demo database', err);
     } else {
       console.log('Connected to the demo SQLite database.');
+      dbDemo.run('PRAGMA foreign_keys = ON;');
+      dbDemo.run('PRAGMA journal_mode = WAL;');
+      dbDemo.run('PRAGMA busy_timeout = 5000;');
+      dbDemo.run('PRAGMA synchronous = NORMAL;');
     }
   });
 

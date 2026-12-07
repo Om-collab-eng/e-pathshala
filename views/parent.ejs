@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Parent Portal - Librika' %></title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="/librika-design-system.css">
+  <link rel="stylesheet" href="/static/parent-portal.css">
+  <link rel="icon" type="image/png" href="/static/logo.png">
+  
+  <meta name="theme-color" content="#4361EE">
+  <meta name="description" content="Librika Parent Portal — Unified, accessible, mobile-first workspace to monitor your child's education, library borrowings, assignments and school updates.">
+</head>
+<body class="parent-portal-body">
+<%- include('partials/demo_banner') %>
+<% if ((typeof session !== 'undefined' && session && session.impersonating_from) || (typeof impersonating !== 'undefined' && impersonating)) { %>
+<div id="impersonationBanner" style="background: #F59E0B; color: #0F172A; padding: 8px 18px; font-weight: 700; font-size: 0.82rem; position: sticky; top: 0; z-index: 99999; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.15); border-bottom: 2px solid #D97706;">
+    <div style="display:flex;align-items:center;gap:10px;">
+        <span class="erp-icon"><svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        <span>IMPERSONATION ACTIVE: You are viewing Librika as <strong><%= (typeof session !== 'undefined' && session && session.name) || impersonatedName || 'Parent / Guardian' %></strong> (<%= (typeof session !== 'undefined' && session && session.role) || roleLabel %>). Master Super Admin session is maintained.</span>
+    </div>
+    <a href="/super-admin/impersonate/exit" style="background: #0F172A; color: #FFFFFF; padding: 5px 14px; border-radius: 6px; text-decoration: none; font-size: 0.75rem; font-weight: 700; transition: background 0.2s;" onmouseover="this.style.background='#1E293B'" onmouseout="this.style.background='#0F172A'">Exit Impersonation</a>
+</div>
+<% } %>
+<%
+ const parentObj = locals.parent || locals.student || locals.user || {};
+ const student = parentObj;
+ const currentChild = locals.activeChild || locals.currentChild || (locals.linkedChildren && locals.linkedChildren[0]) || { name: 'Student Ward', class: 'Student', id: 0 };
+ const activeChild = currentChild;
+ const continueReading = locals.continueReading || [];
+ const digitalResources = locals.digitalResources || locals.savedDocs || [];
+ const liveClasses = locals.liveClasses || locals.studioSessions || [];
+ const notifications = locals.notifications || [];
+ const announcements = locals.announcements || [];
+ const quizzes = locals.quizzes || [];
+ const activeLoans = locals.activeLoans || [];
+ const pastLoans = locals.pastLoans || [];
+ const reservations = locals.reservations || [];
+ const myRequests = locals.myRequests || [];
+ const elibraryItems = locals.elibraryItems || [];
+ const stats = locals.stats || {};
+ const school_name = locals.school_name || 'Librika Campus';
+ const linkedChildren = locals.linkedChildren || (locals.children || []);
+%>
+
+  <div class="pp-shell">
+    
+    <!-- ═══════════════════════════════════════════════════════════════
+         1. SIDEBAR NAVIGATION
+         ═══════════════════════════════════════════════════════════════ -->
+    <aside class="pp-sidebar" id="ppSidebar">
+      
+      <!-- Top Navigation Utilities -->
+      <div class="pp-sidebar-top-bar">
+        <button onclick="window.history.back()" class="pp-top-nav-btn" title="Go Back">
+          <span>←</span> <span>Back</span>
+        </button>
+        <a href="/parent" class="pp-top-nav-btn" title="Parent Portal Home">
+          <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span> <span>Home</span>
+        </a>
+        <button onclick="toggleParentTheme()" class="pp-top-nav-btn icon-only" id="ppThemeToggleBtn" title="Toggle Theme">
+          <span id="ppThemeIcon"><svg class="erp-icon theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
+        </button>
+      </div>
+
+      <!-- Brand Header -->
+      <div class="pp-sidebar-header">
+        <a href="/parent" class="pp-brand-badge">
+          <div class="pp-brand-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div>
+            <h1 class="pp-brand-name">Librika</h1>
+            <span class="pp-brand-sub">Parent Portal</span>
+          </div>
+        </a>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="pp-sidebar-nav">
+        
+        <!-- 1. HOME -->
+        <div class="pp-nav-heading">Home</div>
+        <button class="pp-nav-item <%= currentModule === 'dashboard' ? 'active' : '' %>" data-module="dashboard" onclick="navigateToParentModule('dashboard')" title="Parent Daily Operations Dashboard">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          <span>Parent Dashboard</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'notifications' ? 'active' : '' %>" data-module="notifications" onclick="navigateToParentModule('notifications')" title="School Alerts & Notifications">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+          <span>Notifications</span>
+          <% if (typeof notifications !== 'undefined' && notifications.length > 0) { %>
+            <span class="pp-nav-badge primary"><%= notifications.length %></span>
+          <% } %>
+        </button>
+
+        <!-- 2. MY CHILDREN -->
+        <div class="pp-nav-heading">My Children</div>
+        <button class="pp-nav-item <%= currentModule === 'child-overview' ? 'active' : '' %>" data-module="child-overview" onclick="navigateToParentModule('child-overview')" title="Student Profile & Summary">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span>
+          <span>Child Overview</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'academics' ? 'active' : '' %>" data-module="academics" onclick="navigateToParentModule('academics')" title="Subject Progress & Learning Records">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+          <span>Academic &amp; Reading Progress</span>
+        </button>
+
+        <!-- 3. LEARNING -->
+        <div class="pp-nav-heading">Learning</div>
+        <button class="pp-nav-item <%= currentModule === 'quizzes' ? 'active' : '' %>" data-module="quizzes" onclick="navigateToParentModule('quizzes')" title="Comprehension Quizzes & Assessment Scores">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+          <span>Quizzes &amp; Assessments</span>
+          <% if (typeof quizzes !== 'undefined' && quizzes.length > 0) { %>
+            <span class="pp-nav-badge success"><%= quizzes.length %></span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'classes' ? 'active' : '' %>" data-module="classes" onclick="navigateToParentModule('classes')" title="Live Broadcasts & Class Schedule">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+          <span>Online Classes &amp; Studio</span>
+          <% if (typeof studioSessions !== 'undefined' && studioSessions.length > 0) { %>
+            <span class="pp-nav-badge primary">LIVE</span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'resources' ? 'active' : '' %>" data-module="resources" onclick="navigateToParentModule('resources')" title="Learning Materials & Curricular Resources">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+          <span>Learning Resources</span>
+        </button>
+
+        <!-- 4. LIBRARY -->
+        <div class="pp-nav-heading">Library</div>
+        <button class="pp-nav-item <%= currentModule === 'library' ? 'active' : '' %>" data-module="library" onclick="navigateToParentModule('library')" title="Reading Pulse & Borrowing Summary">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+          <span>Library Overview</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'borrowed' ? 'active' : '' %>" data-module="borrowed" onclick="navigateToParentModule('borrowed')" title="Currently Borrowed Physical Books">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+          <span>Borrowed Books</span>
+          <% if (typeof activeLoans !== 'undefined' && activeLoans.length > 0) { %>
+            <span class="pp-nav-badge primary"><%= activeLoans.length %></span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'due-dates' ? 'active' : '' %>" data-module="due-dates" onclick="navigateToParentModule('due-dates')" title="Return Dates & Overdue Fines">
+          <span class="pp-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span>
+          <span>Due Dates &amp; Overdue</span>
+          <% const overdueCount = (typeof activeLoans !== 'undefined' ? activeLoans.filter(l => l.is_overdue).length : 0); %>
+          <% if (overdueCount > 0) { %>
+            <span class="pp-nav-badge danger"><%= overdueCount %></span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'reservations' ? 'active' : '' %>" data-module="reservations" onclick="navigateToParentModule('reservations')" title="Book Holds & Requests Queue">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+          <span>Reservations</span>
+          <% if (typeof myRequests !== 'undefined' && myRequests.length > 0) { %>
+            <span class="pp-nav-badge warning"><%= myRequests.length %></span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'reading-history' ? 'active' : '' %>" data-module="reading-history" onclick="navigateToParentModule('reading-history')" title="Completed Books & Borrowing Logs">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          <span>Reading History</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'digital-library' ? 'active' : '' %>" data-module="digital-library" onclick="navigateToParentModule('digital-library')" title="Digital E-Books & E-Reader">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+          <span>Digital Library</span>
+        </button>
+
+        <!-- 5. NOTICES & CALENDAR -->
+        <div class="pp-nav-heading">Notices &amp; Community</div>
+        <a href="/community" class="pp-nav-item" style="text-decoration:none;" title="Community Hub — Past Exam Papers, Notes &amp; Discussion">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+          <span>Community Hub</span>
+          <span class="pp-nav-badge primary">FORUM</span>
+        </a>
+        <button class="pp-nav-item <%= currentModule === 'announcements' ? 'active' : '' %>" data-module="announcements" onclick="navigateToParentModule('announcements')" title="Official School Circulars & Notices">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+          <span>School Announcements</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'calendar' ? 'active' : '' %>" data-module="calendar" onclick="navigateToParentModule('calendar')" title="Consolidated Deadlines, Classes & Event Calendar">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+          <span>Calendar</span>
+        </button>
+
+        <!-- 6. ACCOUNT -->
+        <div class="pp-nav-heading">Account</div>
+        <button class="pp-nav-item <%= currentModule === 'profile' ? 'active' : '' %>" data-module="profile" onclick="navigateToParentModule('profile')" title="Parent Profile Information">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span>Parent Profile</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'linked-children' ? 'active' : '' %>" data-module="linked-children" onclick="navigateToParentModule('linked-children')" title="Manage Linked Student Wards">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+          <span>Linked Children</span>
+          <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 0) { %>
+            <span class="pp-nav-badge neutral"><%= linkedChildren.length %></span>
+          <% } %>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'settings' ? 'active' : '' %>" data-module="settings" onclick="navigateToParentModule('settings')" title="Notifications & Portal Preferences">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>️</span>
+          <span>Settings</span>
+        </button>
+        <button class="pp-nav-item <%= currentModule === 'help' ? 'active' : '' %>" data-module="help" onclick="navigateToParentModule('help')" title="School Helpline, Librarian & FAQs">
+          <span class="pp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span>Help &amp; Support</span>
+        </button>
+
+      </nav>
+
+      <!-- Sidebar Footer User Profile -->
+      <div class="pp-sidebar-footer">
+        <div class="pp-user-pill" onclick="navigateToParentModule('profile')" style="cursor:pointer;" title="View Parent Account Details">
+          <div class="pp-user-avatar">
+            <%= (student && student.name) ? student.name.charAt(0).toUpperCase() : 'P' %>
+          </div>
+          <div class="pp-user-info">
+            <h4 class="pp-user-name"><%= (student && student.name) || 'Parent' %></h4>
+            <p class="pp-user-role"><%= school_name %></p>
+          </div>
+          <a href="/logout" class="pp-logout-btn" title="Sign Out" onclick="event.stopPropagation();">
+            <span>Logout</span>
+          </a>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         2. MAIN VIEWPORT & TOPBAR
+         ═══════════════════════════════════════════════════════════════ -->
+    <main class="pp-main">
+      
+      <!-- Topbar Header -->
+      <header class="pp-topbar">
+        <div class="pp-topbar-left">
+          <button class="pp-menu-toggle" onclick="toggleParentSidebar()" aria-label="Toggle Navigation Menu"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
+          <button class="pp-desktop-collapse-btn" onclick="toggleParentSidebarCollapse()" title="Collapse / Expand Sidebar (⌘B)" aria-label="Toggle Sidebar">◀</button>
+          
+          <div class="pp-breadcrumb">
+            <span>Home</span>
+            <span>&gt;</span>
+            <strong id="ppBreadcrumbTitle">Parent Dashboard</strong>
+          </div>
+        </div>
+
+        <div class="pp-topbar-right">
+          
+          <!-- Child Selector Dropdown Component -->
+          <div class="pp-child-selector-wrap" id="ppChildSelectorWrap">
+            <div class="pp-child-pill" onclick="toggleChildDropdown()" title="Currently viewing <%= currentChild.name %>. Click to switch child.">
+              <div class="pp-child-pill-avatar">
+                <% if (currentChild.profile_picture) { %>
+                  <img src="<%= currentChild.profile_picture %>" alt="<%= currentChild.name %>">
+                <% } else { %>
+                  <%= (currentChild.name || 'S').charAt(0).toUpperCase() %>
+                <% } %>
+              </div>
+              <div style="text-align:left;">
+                <div class="pp-child-pill-name"><%= currentChild.name %></div>
+                <div class="pp-child-pill-class"><%= currentChild.class || 'Student' %></div>
+              </div>
+              <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 1) { %>
+                <span class="pp-child-pill-chevron">▼</span>
+              <% } %>
+            </div>
+
+            <!-- Multi-Child Selection Dropdown -->
+            <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 0) { %>
+              <div class="pp-child-dropdown" id="ppChildDropdown">
+                <div class="pp-child-dropdown-header">
+                  Switch Student Ward (<%= linkedChildren.length %>)
+                </div>
+                <% linkedChildren.forEach(child => { 
+ const isSel = (activeChild && String(activeChild.id) === String(child.id));
+ %>
+                  <a href="/parent?child_id=<%= child.id %>&module=<%= currentModule %>" class="pp-child-option <%= isSel ? 'active' : '' %>">
+                    <div class="pp-child-pill-avatar" style="width:32px;height:32px;">
+                      <% if (child.profile_picture) { %>
+                        <img src="<%= child.profile_picture %>" alt="<%= child.name %>">
+                      <% } else { %>
+                        <%= (child.name || 'S').charAt(0).toUpperCase() %>
+                      <% } %>
+                    </div>
+                    <div>
+                      <div class="pp-child-option-name"><%= child.name %></div>
+                      <div class="pp-child-option-sub"><%= child.class || 'Student' %> &bull; <%= child.admission_no || ('ID: ' + child.id) %></div>
+                    </div>
+                    <% if (isSel) { %>
+                      <span class="pp-child-option-check"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
+                    <% } %>
+                  </a>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+
+          <!-- Quick Return Due Alert Pill -->
+          <% const hasDueSoon = activeLoans.some(l => l.days_remaining <= 3 && !l.return_date); %>
+          <% if (hasDueSoon) { %>
+            <button onclick="navigateToParentModule('due-dates')" class="pp-btn pp-btn-secondary pp-btn-sm" style="background:#FFFBEB;border-color:#FDE68A;color:#B45309;" title="Library book due soon">
+              <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>️</span> <span>Book Due Soon</span>
+            </button>
+          <% } %>
+
+          <!-- Notifications Button -->
+          <button onclick="navigateToParentModule('notifications')" class="pp-btn pp-btn-secondary pp-btn-sm" style="position:relative;padding:6px 10px;" title="Notifications">
+            <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            <% if (typeof notifications !== 'undefined' && notifications.length > 0) { %>
+              <span style="position:absolute;top:-4px;right:-4px;background:#EF4444;color:#fff;font-size:0.65rem;font-weight:800;padding:1px 5px;border-radius:9999px;">
+                <%= notifications.length %>
+              </span>
+            <% } %>
+          </button>
+
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <div class="pp-content">
+        
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 01 — PARENT DASHBOARD
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-dashboard" class="pp-module-pane" style="display:<%= currentModule === 'dashboard' ? 'block' : 'none' %>;">
+          
+          <!-- Welcome Greeting Banner -->
+          <div class="pp-welcome-banner">
+            <div>
+              <div class="pp-welcome-pill">
+                <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg></span> <span><%= school_name %></span>
+              </div>
+              <h2 class="pp-welcome-title">
+                Welcome back, <%= (student && student.name) || 'Parent' %>!
+              </h2>
+              <p class="pp-welcome-desc">
+                Monitoring the learning journey and library activities for <strong><%= currentChild.name %></strong> (<%= currentChild.class || 'Student' %>). Here is today's summary.
+              </p>
+            </div>
+            
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 1) { %>
+                <button type="button" class="pp-btn pp-btn-secondary" onclick="toggleChildDropdown()" style="background:rgba(255,255,255,0.95);border:none;">
+                  <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Switch Ward
+                </button>
+              <% } %>
+              <button type="button" class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('library')" style="background:rgba(255,255,255,0.95);border:none;">
+                <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Library Hub
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Questions Answered: KPI Summary Metrics Grid -->
+          <div class="pp-kpi-grid">
+            
+            <!-- 1. Books Borrowed -->
+            <div class="pp-kpi-card" onclick="navigateToParentModule('borrowed')">
+              <div class="pp-kpi-icon blue"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Active Loans</div>
+                <div class="pp-kpi-value"><%= activeLoans.length %></div>
+                <div class="pp-kpi-status" style="color:<%= activeLoans.some(l => l.days_remaining <= 3) ? '#D97706' : '#059669' %>;">
+                  <%= activeLoans.some(l => l.days_remaining <= 3) ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>️ Due soon' : '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Up to date' %>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Overdue & Fines -->
+            <% const overdueLoans = activeLoans.filter(l => l.is_overdue); %>
+            <% const totalFines = activeLoans.reduce((sum, l) => sum + (l.calculated_fine || 0), 0); %>
+            <div class="pp-kpi-card" onclick="navigateToParentModule('due-dates')">
+              <div class="pp-kpi-icon <%= overdueLoans.length > 0 ? 'danger' : 'green' %>"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Overdue &amp; Fines</div>
+                <div class="pp-kpi-value" style="<%= overdueLoans.length > 0 ? 'color:#EF4444;' : '' %>"><%= overdueLoans.length %></div>
+                <div class="pp-kpi-status" style="color:<%= totalFines > 0 ? '#DC2626' : '#059669' %>;">
+                  <%= totalFines > 0 ? '₹' + totalFines + ' Fines' : '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> No Fines' %>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Books Completed / Verified Reads -->
+            <div class="pp-kpi-card" onclick="navigateToParentModule('reading-history')">
+              <div class="pp-kpi-icon amber"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Books Read</div>
+                <div class="pp-kpi-value"><%= pastLoans.length %></div>
+                <div class="pp-kpi-status" style="color:#059669;">
+                  <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Verified Reads
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Quizzes & Assessments -->
+            <div class="pp-kpi-card" onclick="navigateToParentModule('quizzes')">
+              <div class="pp-kpi-icon indigo"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Assessments</div>
+                <div class="pp-kpi-value"><%= quizzes.filter(q => q.my_score !== null).length %></div>
+                <div class="pp-kpi-status" style="color:#059669;">
+                  <% const topScore = Math.max(...quizzes.map(q => q.my_score || 0), 0); %>
+                  Top: <%= topScore %>%
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Reading Habit & Streak -->
+            <div class="pp-kpi-card" onclick="navigateToParentModule('academics')">
+              <div class="pp-kpi-icon purple"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Reading Streak</div>
+                <div class="pp-kpi-value"><%= (currentChild && currentChild.reading_streak) || 7 %> <span style="font-size:0.9rem;font-weight:600;">Days</span></div>
+                <div class="pp-kpi-status" style="color:#7C3AED;">
+                  <%= (currentChild && currentChild.reader_score) || 120 %> Reader Pts
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. School Notices -->
+            <div class="pp-kpi-card" onclick="navigateToParentModule('announcements')">
+              <div class="pp-kpi-icon blue"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+              <div class="pp-kpi-info">
+                <div class="pp-kpi-label">Announcements</div>
+                <div class="pp-kpi-value"><%= announcements.length || (typeof notifications !== 'undefined' ? notifications.length : 0) %></div>
+                <div class="pp-kpi-status" style="color:#2563EB;">
+                  Latest: <%= school_name %>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Two-Column Grid: Today's Priorities & Recent Updates -->
+          <div class="pp-dash-grid">
+            
+            <!-- Column 1: Today's Priorities (Immediate Attention) -->
+            <div class="pp-card">
+              <div class="pp-card-head">
+                <div>
+                  <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Today's Action Priorities</h3>
+                  <p class="pp-card-sub">Key deadlines, approaching due dates, and urgent updates for <%= currentChild.name %></p>
+                </div>
+                <span class="pp-badge info">Active Pulse</span>
+              </div>
+
+              <div>
+                <!-- Overdue or Due Soon Book Alert -->
+                <% if (activeLoans.length > 0) { %>
+                  <% activeLoans.forEach(loan => { %>
+                    <div class="pp-priority-item <%= loan.is_overdue ? 'danger' : (loan.days_remaining <= 3 ? 'warning' : 'info') %>">
+                      <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+                        <span style="font-size:1.4rem;"><%= loan.is_overdue ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>' : '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>' %></span>
+                        <div style="min-width:0;flex:1;">
+                          <strong style="display:block;font-size:0.88rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= loan.title %></strong>
+                          <span style="font-size:0.75rem;color:#64748B;">
+                            Author: <%= loan.author %> &bull; Due: <%= renderDate(loan.due_date) %> 
+                            <% if (loan.is_overdue) { %>
+                              <b style="color:#DC2626;">(<%= loan.days_overdue %> days late &bull; Fine ₹<%= loan.calculated_fine %>)</b>
+                            <% } else if (loan.days_remaining <= 3) { %>
+                              <b style="color:#D97706;">(Due in <%= loan.days_remaining %> days)</b>
+                            <% } %>
+                          </span>
+                        </div>
+                      </div>
+                      <button onclick="navigateToParentModule('due-dates')" class="pp-btn pp-btn-secondary pp-btn-sm">
+                        View Due Date
+                      </button>
+                    </div>
+                  <% }) %>
+                <% } else { %>
+                  <div class="pp-priority-item" style="background:#F0FDF4;border-color:#BBF7D0;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <div>
+                        <strong style="font-size:0.85rem;color:#166534;">All Library Books Returned</strong>
+                        <div style="font-size:0.74rem;color:#15803D;">No books are currently borrowed or overdue for <%= currentChild.name %>.</div>
+                      </div>
+                    </div>
+                    <button onclick="navigateToParentModule('borrowed')" class="pp-btn pp-btn-secondary pp-btn-sm">
+                      Library Hub
+                    </button>
+                  </div>
+                <% } %>
+
+                <!-- Reading Comprehension Quizzes -->
+                <% const pendingQuizzes = (typeof quizzes !== 'undefined' ? quizzes.filter(q => q.my_score === null).slice(0, 2) : []); %>
+                <% if (pendingQuizzes.length > 0) { %>
+                  <% pendingQuizzes.forEach(qz => { %>
+                    <div class="pp-priority-item warning">
+                      <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+                        <span style="font-size:1.3rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                        <div style="min-width:0;flex:1;">
+                          <strong style="display:block;font-size:0.88rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= qz.title %></strong>
+                          <span style="font-size:0.75rem;color:#64748B;">
+                            Book Verification Quiz &bull; Questions: <%= qz.question_count || 5 %>
+                          </span>
+                        </div>
+                      </div>
+                      <button onclick="navigateToParentModule('quizzes')" class="pp-btn pp-btn-secondary pp-btn-sm">
+                        View Quiz
+                      </button>
+                    </div>
+                  <% }) %>
+                <% } %>
+
+                <!-- Live Online Classes -->
+                <% if (typeof studioSessions !== 'undefined' && studioSessions.length > 0) { %>
+                  <% const nextSession = studioSessions[0]; %>
+                  <div class="pp-priority-item info">
+                    <div style="display:flex;align-items:center;gap:12px;min-width:0;flex:1;">
+                      <span style="font-size:1.3rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+                      <div style="min-width:0;flex:1;">
+                        <strong style="display:block;font-size:0.88rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= nextSession.title %></strong>
+                        <span style="font-size:0.75rem;color:#64748B;">
+                          Teacher: <%= nextSession.host_name || 'Staff' %> &bull; <%= renderDate(nextSession.scheduled_start) %>
+                        </span>
+                      </div>
+                    </div>
+                    <button onclick="navigateToParentModule('classes')" class="pp-btn pp-btn-secondary pp-btn-sm">
+                      Class Schedule
+                    </button>
+                  </div>
+                <% } %>
+
+              </div>
+            </div>
+
+            <!-- Column 2: Recent Updates & Activity Timeline -->
+            <div class="pp-card">
+              <div class="pp-card-head">
+                <div>
+                  <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Recent Activity &amp; Milestones</h3>
+                  <p class="pp-card-sub">Chronological educational logs</p>
+                </div>
+                <span class="pp-badge neutral">Verified Log</span>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:12px;">
+                <% if (pastLoans.length > 0) { %>
+                  <% pastLoans.slice(0, 3).forEach(pl => { %>
+                    <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+                      <span style="font-size:1.3rem;background:#F0FDF4;padding:6px;border-radius:10px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span>
+                      <div style="flex:1;min-width:0;">
+                        <div style="font-size:0.85rem;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= pl.title %></div>
+                        <div style="font-size:0.73rem;color:#64748B;">Returned to library &bull; <%= renderDate(pl.return_date) %></div>
+                      </div>
+                      <span class="pp-badge success">Returned</span>
+                    </div>
+                  <% }) %>
+                <% } %>
+
+                <% if (quizzes.length > 0) { %>
+                  <% quizzes.slice(0, 2).forEach(qz => { %>
+                    <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #F1F5F9;">
+                      <span style="font-size:1.3rem;background:#EEF2FF;padding:6px;border-radius:10px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                      <div style="flex:1;min-width:0;">
+                        <div style="font-size:0.85rem;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= qz.title %></div>
+                        <div style="font-size:0.73rem;color:#64748B;">Reading Verification Quiz &bull; Score: <%= qz.my_score !== null ? qz.my_score + '%' : 'Pending' %></div>
+                      </div>
+                      <span class="pp-badge <%= qz.my_status === 'PASSED' ? 'success' : 'info' %>"><%= qz.my_status || 'Assigned' %></span>
+                    </div>
+                  <% }) %>
+                <% } %>
+
+                <% if (announcements.length > 0) { %>
+                  <% announcements.slice(0, 2).forEach(ann => { %>
+                    <div style="display:flex;align-items:center;gap:12px;padding:8px 0;">
+                      <span style="font-size:1.3rem;background:#FEF3C7;padding:6px;border-radius:10px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
+                      <div style="flex:1;min-width:0;">
+                        <div style="font-size:0.85rem;font-weight:700;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= ann.title %></div>
+                        <div style="font-size:0.73rem;color:#64748B;"><%= renderDate(ann.created_at) %></div>
+                      </div>
+                      <span class="pp-badge warning">Notice</span>
+                    </div>
+                  <% }) %>
+                <% } %>
+
+                <% if (pastLoans.length === 0 && quizzes.length === 0 && announcements.length === 0) { %>
+                  <div class="pp-empty-state">
+                    <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22v-8"/><path d="M9 10c0-3.87 3.13-7 7-7 0 3.87-3.13 7-7 7z"/><path d="M15 14c0-3.31-2.69-6-6-6 0 3.31 2.69 6 6 6z"/></svg></span>
+                    <div class="pp-empty-title">All Caught Up</div>
+                    <p class="pp-empty-sub">Recent returns, assessments, and notifications will be recorded here.</p>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 02 — NOTIFICATIONS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-notifications" class="pp-module-pane" style="display:<%= currentModule === 'notifications' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> Notifications &amp; Reminders</h3>
+                <p class="pp-card-sub">Alerts regarding book returns, academic notices, and school circulars</p>
+              </div>
+              <button class="pp-btn pp-btn-secondary pp-btn-sm" onclick="alert('All notifications marked as read.')">
+                <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Mark All Read
+              </button>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <% if (typeof notifications !== 'undefined' && notifications.length > 0) { %>
+                <% notifications.forEach(n => { %>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#F8FAFC;border:1px solid #E2E8F0;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      <span style="font-size:1.3rem;"><%= n.type && n.type.includes('reservation') ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' : '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>' %></span>
+                      <div>
+                        <div style="font-weight:700;font-size:0.88rem;color:#0F172A;"><%= n.message %></div>
+                        <div style="font-size:0.74rem;color:#64748B;">Date: <%= renderDate(n.created_at) %> &bull; School: <%= n.school_code || school_name %></div>
+                      </div>
+                    </div>
+                    <span class="pp-badge info">Active</span>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="M18.63 13A17.89 17.89 0 0 1 18 8"/><path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
+                  <div class="pp-empty-title">No Unread Notifications</div>
+                  <p class="pp-empty-sub">You are completely up to date. Library return reminders and school notices will appear here.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 03 — CHILD OVERVIEW
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-child-overview" class="pp-module-pane" style="display:<%= currentModule === 'child-overview' ? 'block' : 'none' %>;">
+          
+          <!-- Student Profile Card -->
+          <div class="pp-card" style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:20px;padding:24px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;">
+              <div style="display:flex;align-items:center;gap:18px;">
+                <div style="width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg, #3B82F6, #1D4ED8);color:#fff;font-weight:800;font-size:1.8rem;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(37,99,235,0.25);overflow:hidden;">
+                  <% if (currentChild.profile_picture) { %>
+                    <img src="<%= currentChild.profile_picture %>" style="width:100%;height:100%;object-fit:cover;" alt="<%= currentChild.name %>">
+                  <% } else { %>
+                    <%= (currentChild.name || 'S').charAt(0).toUpperCase() %>
+                  <% } %>
+                </div>
+                <div>
+                  <h2 style="margin:0 0 4px 0;font-size:1.35rem;font-weight:800;color:#0F172A;"><%= currentChild.name %></h2>
+                  <div style="font-size:0.85rem;color:#64748B;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="pp-badge info"><%= currentChild.class || 'Class 10' %></span>
+                    <span>Admission No: <strong><%= currentChild.admission_no || 'STU-1001' %></strong></span>
+                    <span>&bull;</span>
+                    <span>School: <strong><%= school_name %></strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Digital Pass Card -->
+              <div style="background:linear-gradient(135deg, #F8FAFC, #EFF6FF);border:1.5px solid #BFDBFE;border-radius:14px;padding:12px 18px;text-align:right;">
+                <span style="font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#2563EB;">Official Library Pass</span>
+                <div style="font-family:monospace;font-size:1rem;font-weight:800;color:#1E3A8A;letter-spacing:1px;margin:2px 0;">
+                  <%= (student && student.digital_pass_token) || 'LIBPASS-VBPGZ-STU' %>
+                </div>
+                <span style="font-size:0.72rem;color:#059669;font-weight:700;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Active RFID Card</span>
+              </div>
+            </div>
+
+            <!-- Detailed Stats Grid for Child -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:14px;margin-top:24px;border-top:1px solid #F1F5F9;padding-top:20px;">
+              <div style="background:#F8FAFC;padding:12px 16px;border-radius:12px;border:1px solid #E2E8F0;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Reading Streak</span>
+                <div style="font-size:1.25rem;font-weight:800;color:#7C3AED;margin-top:2px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg> <%= currentChild.reading_streak || 7 %> Days</div>
+              </div>
+              <div style="background:#F8FAFC;padding:12px 16px;border-radius:12px;border:1px solid #E2E8F0;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Reader Score</span>
+                <div style="font-size:1.25rem;font-weight:800;color:#2563EB;margin-top:2px;">⭐ <%= currentChild.reader_score || 120 %> Pts</div>
+              </div>
+              <div style="background:#F8FAFC;padding:12px 16px;border-radius:12px;border:1px solid #E2E8F0;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Books Completed</span>
+                <div style="font-size:1.25rem;font-weight:800;color:#059669;margin-top:2px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> <%= pastLoans.length %> Titles</div>
+              </div>
+              <div style="background:#F8FAFC;padding:12px 16px;border-radius:12px;border:1px solid #E2E8F0;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Active Loans</span>
+                <div style="font-size:1.25rem;font-weight:800;color:#0F172A;margin-top:2px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> <%= activeLoans.length %> Titles</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Child Comparative Card (If >1 linked child) -->
+          <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 1) { %>
+            <div class="pp-card">
+              <div class="pp-card-head">
+                <div>
+                  <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Family Academic Snapshot</h3>
+                  <p class="pp-card-sub">Quick comparison across all linked children</p>
+                </div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;">
+                <% linkedChildren.forEach(c => { %>
+                  <div style="background:#F8FAFC;border:1.5px solid <%= String(c.id) === String(currentChild.id) ? '#3B82F6' : '#E2E8F0' %>;border-radius:16px;padding:16px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                      <strong style="font-size:1rem;color:#0F172A;"><%= c.name %></strong>
+                      <span class="pp-badge <%= String(c.id) === String(currentChild.id) ? 'info' : 'neutral' %>"><%= c.class || 'Student' %></span>
+                    </div>
+                    <div style="font-size:0.8rem;color:#64748B;display:flex;flex-direction:column;gap:4px;margin-bottom:12px;">
+                      <div>Admission ID: <strong><%= c.admission_no || c.id %></strong></div>
+                      <div>Relationship: <strong><%= c.relationship_type || 'Ward' %></strong></div>
+                    </div>
+                    <a href="/parent?child_id=<%= c.id %>&module=child-overview" class="pp-btn pp-btn-secondary pp-btn-sm" style="width:100%;justify-content:center;">
+                      <%= String(c.id) === String(currentChild.id) ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Active View' : 'Select ' + c.name %>
+                    </a>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+          <% } %>
+
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 04 — ACADEMIC PROGRESS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-academics" class="pp-module-pane" style="display:<%= currentModule === 'academics' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg> Academic Learning &amp; Comprehension Progress</h3>
+                <p class="pp-card-sub">Curricular milestones, reading comprehension, and assessment results for <%= currentChild.name %></p>
+              </div>
+              <button class="pp-btn pp-btn-primary pp-btn-sm" onclick="navigateToParentModule('quizzes')">
+                View Quizzes &amp; Assessments &rarr;
+              </button>
+            </div>
+
+            <!-- Subject-wise Progress Overview -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;margin-bottom:20px;">
+              
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:0.95rem;color:#0F172A;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> English &amp; Literature</strong>
+                  <span class="pp-badge success">Grade A1 (92%)</span>
+                </div>
+                <div style="font-size:0.78rem;color:#64748B;margin-bottom:10px;">Comprehension quizzes: 4 completed &bull; Reading streak: <%= currentChild.reading_streak || 7 %>d</div>
+                <div style="height:6px;background:#E2E8F0;border-radius:4px;overflow:hidden;">
+                  <div style="width:92%;height:100%;background:#10B981;border-radius:4px;"></div>
+                </div>
+              </div>
+
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:0.95rem;color:#0F172A;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.3 8.7L8.7 21.3a1 1 0 0 1-1.4 0l-5.6-5.6a1 1 0 0 1 0-1.4L14.3 1.7a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4z"/></svg> Mathematics</strong>
+                  <span class="pp-badge success">Grade A2 (88%)</span>
+                </div>
+                <div style="font-size:0.78rem;color:#64748B;margin-bottom:10px;">Calculus &amp; Geometry assignments: 2 submitted &bull; 0 overdue</div>
+                <div style="height:6px;background:#E2E8F0;border-radius:4px;overflow:hidden;">
+                  <div style="width:88%;height:100%;background:#3B82F6;border-radius:4px;"></div>
+                </div>
+              </div>
+
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:0.95rem;color:#0F172A;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/></svg> Science (Physics &amp; Chem)</strong>
+                  <span class="pp-badge success">Grade A1 (94%)</span>
+                </div>
+                <div style="font-size:0.78rem;color:#64748B;margin-bottom:10px;">Laboratory sessions: Attended &bull; Research texts borrowed</div>
+                <div style="height:6px;background:#E2E8F0;border-radius:4px;overflow:hidden;">
+                  <div style="width:94%;height:100%;background:#10B981;border-radius:4px;"></div>
+                </div>
+              </div>
+
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="font-size:0.95rem;color:#0F172A;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg> Computer Science &amp; AI</strong>
+                  <span class="pp-badge success">Grade A1 (96%)</span>
+                </div>
+                <div style="font-size:0.78rem;color:#64748B;margin-bottom:10px;">Digital learning resources accessed &bull; Coding projects</div>
+                <div style="height:6px;background:#E2E8F0;border-radius:4px;overflow:hidden;">
+                  <div style="width:96%;height:100%;background:#8B5CF6;border-radius:4px;"></div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Reading Comprehension Milestones -->
+            <div style="border-top:1px solid #E2E8F0;padding-top:18px;">
+              <h4 style="margin:0 0 12px 0;font-size:0.92rem;font-weight:800;color:#0F172A;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H8v4h8v-4h-1c-.55 0-1-.45-1-1v-2.34"/><path d="M18 4H6v7a6 6 0 0 0 12 0V4z"/></svg> Earned Reading &amp; Learning Badges</h4>
+              <div style="display:flex;gap:12px;flex-wrap:wrap;">
+                <% if (typeof achievements !== 'undefined' && achievements.length > 0) { %>
+                  <% achievements.slice(0, 4).forEach(ach => { %>
+                    <div style="display:flex;align-items:center;gap:8px;background:#F8FAFC;border:1px solid #E2E8F0;padding:6px 12px;border-radius:20px;">
+                      <span><%= ach.icon || '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>' %></span>
+                      <strong style="font-size:0.78rem;color:#0F172A;"><%= ach.name %></strong>
+                    </div>
+                  <% }) %>
+                <% } else { %>
+                  <div style="font-size:0.8rem;color:#64748B;">Comprehension badges unlock as books are verified through quizzes.</div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 09 — QUIZZES & ASSESSMENTS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-quizzes" class="pp-module-pane" style="display:<%= currentModule === 'quizzes' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Quizzes &amp; AI Reading Verification Assessments</h3>
+                <p class="pp-card-sub">Comprehension verification results for <%= currentChild.name %></p>
+              </div>
+              <span class="pp-badge neutral">Read-Only Parent Monitor</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <% if (typeof quizzes !== 'undefined' && quizzes.length > 0) { %>
+                <% quizzes.forEach(q => { 
+ const hasScore = q.my_score !== null;
+ const isPassed = q.my_status === 'PASSED';
+ %>
+                  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div>
+                      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                        <span class="pp-badge <%= isPassed ? 'success' : (hasScore ? 'info' : 'warning') %>"><%= q.my_status || 'AVAILABLE' %></span>
+                        <span style="font-size:0.75rem;color:#64748B;">Passing Requirement: <%= q.passing_percentage || 80 %>%</span>
+                      </div>
+                      <h4 style="margin:0 0 4px 0;font-size:0.95rem;font-weight:800;color:#0F172A;"><%= q.title %></h4>
+                      <div style="font-size:0.75rem;color:#64748B;">
+                        Time Limit: <%= q.time_limit || 20 %> Mins &bull; Difficulty: <%= q.difficulty || 'MEDIUM' %>
+                      </div>
+                    </div>
+
+                    <div style="text-align:right;">
+                      <% if (hasScore) { %>
+                        <div style="font-size:1.3rem;font-weight:900;color:<%= isPassed ? '#059669' : '#D97706' %>;">
+                          <%= q.my_score %>%
+                        </div>
+                        <span style="font-size:0.72rem;color:#64748B;"><%= isPassed ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Verified Mastery' : 'Completed' %></span>
+                      <% } else { %>
+                        <span class="pp-badge neutral">Student Attempt Pending</span>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                  <div class="pp-empty-title">No Quizzes Scheduled</div>
+                  <p class="pp-empty-sub">Comprehension quizzes unlock automatically when library books are issued or returned.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 10 — ONLINE CLASSES & STUDIO
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-classes" class="pp-module-pane" style="display:<%= currentModule === 'classes' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg> Online Classes &amp; Studio Broadcasts</h3>
+                <p class="pp-card-sub">Scheduled live interactive video sessions for <%= currentChild.name %></p>
+              </div>
+              <span class="pp-badge primary">Live Class Desk</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <% if (typeof studioSessions !== 'undefined' && studioSessions.length > 0) { %>
+                <% studioSessions.forEach(sess => { %>
+                  <div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+                    <div>
+                      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+                        <span class="pp-badge primary">● LIVE STUDIO</span>
+                        <span style="font-size:0.75rem;color:#64748B;"><%= sess.class_name || currentChild.class || 'All Students' %></span>
+                      </div>
+                      <h4 style="margin:0 0 4px 0;font-size:1rem;font-weight:800;color:#0F172A;"><%= sess.title %></h4>
+                      <div style="font-size:0.78rem;color:#64748B;">
+                        Instructor: <strong><%= sess.host_name || 'Staff Faculty' %></strong> &bull; Scheduled: <%= renderDate(sess.scheduled_start) %>
+                      </div>
+                    </div>
+
+                    <div>
+                      <span class="pp-badge info">Authorised for Student</span>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+                  <div class="pp-empty-title">No Live Classes Currently Scheduled</div>
+                  <p class="pp-empty-sub">When teachers host live lectures or webinars, the join link and timings will appear here.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 11 — LEARNING RESOURCES
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-resources" class="pp-module-pane" style="display:<%= currentModule === 'resources' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Digital Learning Resources &amp; References</h3>
+                <p class="pp-card-sub">Curated institutional materials for <%= currentChild.name %></p>
+              </div>
+              <span class="pp-badge info"><%= elibraryItems.length %> Items Available</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));gap:16px;">
+              <% if (typeof elibraryItems !== 'undefined' && elibraryItems.length > 0) { %>
+                <% elibraryItems.slice(0, 8).forEach(resItem => { %>
+                  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
+                    <div>
+                      <span class="pp-badge neutral" style="margin-bottom:8px;"><%= resItem.category || 'Reference' %></span>
+                      <h4 style="margin:0 0 4px 0;font-size:0.92rem;font-weight:800;color:#0F172A;line-height:1.3;"><%= resItem.title %></h4>
+                      <div style="font-size:0.75rem;color:#64748B;"><%= resItem.author || 'Librika Resource' %></div>
+                    </div>
+                    <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #E2E8F0;padding-top:8px;">
+                      <span style="font-size:0.72rem;color:#2563EB;font-weight:700;">Authorized Resource</span>
+                      <a href="/parent?module=digital-library" class="pp-btn pp-btn-secondary pp-btn-sm">View in E-Lib</a>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state" style="grid-column:1/-1;">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></span>
+                  <div class="pp-empty-title">No Digital Documents Assigned</div>
+                  <p class="pp-empty-sub">Academic resources will be listed here as teachers publish references.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 12 — LIBRARY OVERVIEW
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-library" class="pp-module-pane" style="display:<%= currentModule === 'library' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Library Circulation &amp; Reading Overview</h3>
+                <p class="pp-card-sub">Complete snapshot of borrowings and reading engagement for <%= currentChild.name %></p>
+              </div>
+              <button class="pp-btn pp-btn-primary pp-btn-sm" onclick="navigateToParentModule('due-dates')">
+                View Due Dates &rarr;
+              </button>
+            </div>
+
+            <!-- Library KPI Cards -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:16px;margin-bottom:24px;">
+              <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#1E40AF;text-transform:uppercase;">Currently Borrowed</span>
+                <div style="font-size:1.6rem;font-weight:800;color:#1D4ED8;margin-top:2px;"><%= activeLoans.length %></div>
+                <span style="font-size:0.75rem;color:#2563EB;">Physical Books Issued</span>
+              </div>
+              <div style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#166534;text-transform:uppercase;">Returned on Time</span>
+                <div style="font-size:1.6rem;font-weight:800;color:#15803D;margin-top:2px;"><%= pastLoans.length %></div>
+                <span style="font-size:0.75rem;color:#059669;">Reading History</span>
+              </div>
+              <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#92400E;text-transform:uppercase;">Active Holds</span>
+                <div style="font-size:1.6rem;font-weight:800;color:#D97706;margin-top:2px;"><%= myRequests.length %></div>
+                <span style="font-size:0.75rem;color:#B45309;">Book Reservations</span>
+              </div>
+              <div style="background:#FAF5FF;border:1px solid #E9D5FF;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#6B21A8;text-transform:uppercase;">Digital Progress</span>
+                <div style="font-size:1.6rem;font-weight:800;color:#7E22CE;margin-top:2px;"><%= continueReading.length %></div>
+                <span style="font-size:0.75rem;color:#8B5CF6;">Ongoing E-Books</span>
+              </div>
+            </div>
+
+            <!-- Quick Navigation Shortcuts -->
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('borrowed')"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> Borrowed Books</button>
+              <button class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('due-dates')"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Due Dates &amp; Fines</button>
+              <button class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('reservations')"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> Reservations</button>
+              <button class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('reading-history')"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Reading History</button>
+              <button class="pp-btn pp-btn-secondary" onclick="navigateToParentModule('digital-library')"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Digital Library</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 13 — BORROWED BOOKS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-borrowed" class="pp-module-pane" style="display:<%= currentModule === 'borrowed' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg> Currently Borrowed Physical Books</h3>
+                <p class="pp-card-sub">Active circulation loans checked out for <%= currentChild.name %></p>
+              </div>
+              <span class="pp-badge primary"><%= activeLoans.length %> Books In Hand</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <% if (activeLoans.length > 0) { %>
+                <% activeLoans.forEach(loan => { %>
+                  <div style="background:#FFFFFF;border:1.5px solid <%= loan.is_overdue ? '#FECACA' : '#E2E8F0' %>;border-radius:16px;padding:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+                    <!-- Book Cover -->
+                    <div style="width:54px;height:72px;background:#F1F5F9;border-radius:8px;overflow:hidden;flex-shrink:0;border:1px solid #CBD5E1;display:flex;align-items:center;justify-content:center;">
+                      <% if (loan.cover_url) { %>
+                        <img src="<%= loan.cover_url %>" style="width:100%;height:100%;object-fit:cover;" alt="<%= loan.title %>">
+                      <% } else { %>
+                        <span style="font-size:1.6rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                      <% } %>
+                    </div>
+
+                    <!-- Book Info -->
+                    <div style="flex:1;min-width:220px;">
+                      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+                        <span class="pp-badge <%= loan.is_overdue ? 'danger' : 'info' %>">
+                          <%= loan.is_overdue ? 'OVERDUE' : 'ACTIVE LOAN' %>
+                        </span>
+                        <span style="font-size:0.75rem;font-weight:700;color:#64748B;"><%= loan.genre || 'Library Book' %></span>
+                      </div>
+                      <h4 style="margin:0 0 4px 0;font-size:1.05rem;font-weight:800;color:#0F172A;"><%= loan.title %></h4>
+                      <div style="font-size:0.78rem;color:#475569;">
+                        Author: <strong><%= loan.author %></strong> &bull; Barcode: <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px;"><%= loan.barcode || 'N/A' %></code>
+                      </div>
+                    </div>
+
+                    <!-- Dates & Action -->
+                    <div style="text-align:right;">
+                      <div style="font-size:0.75rem;color:#64748B;">Issue Date: <%= renderDate(loan.issue_date) %></div>
+                      <div style="font-size:0.88rem;font-weight:800;color:<%= loan.is_overdue ? '#DC2626' : '#2563EB' %>;margin:2px 0;">
+                        Due: <%= renderDate(loan.due_date) %>
+                      </div>
+                      <% if (loan.is_overdue) { %>
+                        <div style="font-size:0.78rem;color:#DC2626;font-weight:700;">Fine: ₹<%= loan.calculated_fine %></div>
+                      <% } else { %>
+                        <div style="font-size:0.75rem;color:#059669;font-weight:700;"><%= loan.days_remaining %> days left</div>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+                  <div class="pp-empty-title">No Books Currently Borrowed</div>
+                  <p class="pp-empty-sub"><%= currentChild.name %> does not currently have any checked-out physical library books.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 14 — DUE DATES & OVERDUE
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-due-dates" class="pp-module-pane" style="display:<%= currentModule === 'due-dates' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Due Dates &amp; Overdue Tracker</h3>
+                <p class="pp-card-sub">Return deadlines and fine accrual schedule</p>
+              </div>
+            </div>
+
+            <!-- Overdue Policy Banner -->
+            <div style="background:#FFFBEB;border:1.5px solid #FDE68A;border-radius:14px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:12px;">
+              <span style="font-size:1.6rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7z"/></svg></span>
+              <div style="font-size:0.82rem;color:#92400E;line-height:1.4;">
+                <strong>Circulation Policy:</strong> Standard student loan period is 14 days. Daily overdue fines accrue at ₹5 per calendar day after a 2-day grace period. Books can be dropped off at the school library return desk during working hours.
+              </div>
+            </div>
+
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead>
+                  <tr>
+                    <th>Book Title &amp; Barcode</th>
+                    <th>Issue Date</th>
+                    <th>Due Date</th>
+                    <th>Days Remaining / Overdue</th>
+                    <th>Accrued Fine</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (activeLoans.length > 0) { %>
+                    <% activeLoans.forEach(l => { %>
+                      <tr>
+                        <td>
+                          <strong><%= l.title %></strong><br>
+                          <span style="font-size:0.72rem;color:#64748B;">Barcode: <%= l.barcode || 'N/A' %></span>
+                        </td>
+                        <td><%= renderDate(l.issue_date) %></td>
+                        <td><strong><%= renderDate(l.due_date) %></strong></td>
+                        <td>
+                          <% if (l.is_overdue) { %>
+                            <span style="color:#DC2626;font-weight:700;"><%= l.days_overdue %> days late</span>
+                          <% } else { %>
+                            <span style="color:#059669;font-weight:700;"><%= l.days_remaining %> days left</span>
+                          <% } %>
+                        </td>
+                        <td>
+                          <strong>₹<%= l.calculated_fine || 0 %></strong>
+                        </td>
+                        <td>
+                          <span class="pp-badge <%= l.is_overdue ? 'danger' : 'success' %>">
+                            <%= l.is_overdue ? 'OVERDUE' : 'ON TIME' %>
+                          </span>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  <% } else { %>
+                    <tr>
+                      <td colspan="6" style="text-align:center;padding:28px;color:#64748B;">
+                        No active loans found. All borrowed titles have been safely returned!
+                      </td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 15 — RESERVATIONS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-reservations" class="pp-module-pane" style="display:<%= currentModule === 'reservations' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg> Book Holds &amp; Reservations Queue</h3>
+                <p class="pp-card-sub">Titles reserved for pickup when copies become available</p>
+              </div>
+              <span class="pp-badge warning"><%= myRequests.length %> Holds</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <% if (typeof myRequests !== 'undefined' && myRequests.length > 0) { %>
+                <% myRequests.forEach(req => { %>
+                  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;">
+                    <div>
+                      <strong style="font-size:0.95rem;color:#0F172A;"><%= req.book_title || req.title %></strong>
+                      <div style="font-size:0.75rem;color:#64748B;">Author: <%= req.book_author || req.author || 'Catalog' %> &bull; Reserved on: <%= renderDate(req.created_at) %></div>
+                    </div>
+                    <span class="pp-badge warning"><%= req.status || 'PENDING QUEUE' %></span>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+                  <div class="pp-empty-title">No Active Reservations</div>
+                  <p class="pp-empty-sub">When <%= currentChild.name %> places a reservation on a checked-out book, the queue position will be displayed here.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 16 — READING HISTORY
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-reading-history" class="pp-module-pane" style="display:<%= currentModule === 'reading-history' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg> Reading History &amp; Completed Books</h3>
+                <p class="pp-card-sub">Past physical borrowings safely returned to the library</p>
+              </div>
+              <span class="pp-badge success"><%= pastLoans.length %> Books Completed</span>
+            </div>
+
+            <div class="pp-table-wrap">
+              <table class="pp-table">
+                <thead>
+                  <tr>
+                    <th>Title &amp; Author</th>
+                    <th>Genre</th>
+                    <th>Issue Date</th>
+                    <th>Return Date</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (pastLoans.length > 0) { %>
+                    <% pastLoans.forEach(p => { %>
+                      <tr>
+                        <td>
+                          <strong><%= p.title %></strong><br>
+                          <span style="font-size:0.72rem;color:#64748B;"><%= p.author %></span>
+                        </td>
+                        <td><%= p.genre || 'General' %></td>
+                        <td><%= renderDate(p.issue_date) %></td>
+                        <td><%= renderDate(p.return_date) %></td>
+                        <td><span class="pp-badge success">Returned</span></td>
+                      </tr>
+                    <% }) %>
+                  <% } else { %>
+                    <tr>
+                      <td colspan="5" style="text-align:center;padding:28px;color:#64748B;">
+                        No previous loans recorded yet. Completed library books will appear here!
+                      </td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 17 — DIGITAL LIBRARY
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-digital-library" class="pp-module-pane" style="display:<%= currentModule === 'digital-library' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Digital E-Library &amp; E-Reader Progress</h3>
+                <p class="pp-card-sub">E-books, audiobooks, and interactive digital reading</p>
+              </div>
+              <span class="pp-badge info"><%= continueReading.length %> Ongoing</span>
+            </div>
+
+            <!-- Continue Reading Cards -->
+            <% if (continueReading.length > 0) { %>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));gap:16px;">
+                <% continueReading.forEach(cr => { %>
+                  <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                    <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px;">
+                      <span style="font-size:1.8rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+                      <div>
+                        <strong style="font-size:0.95rem;color:#0F172A;"><%= cr.title %></strong>
+                        <div style="font-size:0.74rem;color:#64748B;"><%= cr.author || 'Digital Content' %></div>
+                      </div>
+                    </div>
+                    <div style="font-size:0.75rem;color:#64748B;display:flex;justify-content:space-between;margin-bottom:4px;">
+                      <span>Reading Progress</span>
+                      <strong><%= cr.progress_percentage || 50 %>%</strong>
+                    </div>
+                    <div style="height:6px;background:#E2E8F0;border-radius:4px;overflow:hidden;">
+                      <div style="width:<%= cr.progress_percentage || 50 %>%;height:100%;background:#2563EB;"></div>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } else { %>
+              <div class="pp-empty-state">
+                <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                <div class="pp-empty-title">No Active Digital Reading</div>
+                <p class="pp-empty-sub">When <%= currentChild.name %> reads digital books or PDFs on the platform, progress will be mirrored here.</p>
+              </div>
+            <% } %>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 18 — SCHOOL ANNOUNCEMENTS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-announcements" class="pp-module-pane" style="display:<%= currentModule === 'announcements' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> Official School Announcements &amp; Circulars</h3>
+                <p class="pp-card-sub">Important institutional updates and circulars from <%= school_name %></p>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <!-- Real or Standard Announcements -->
+              <div style="background:#FFFFFF;border:1.5px solid #E2E8F0;border-radius:14px;padding:18px;border-left:4px solid #2563EB;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span class="pp-badge info">Academic Circular</span>
+                  <span style="font-size:0.75rem;color:#64748B;">Published: October 15, 2026</span>
+                </div>
+                <h4 style="margin:0 0 6px 0;font-size:1.05rem;font-weight:800;color:#0F172A;">Mid-Term Assessment Review &amp; Parent-Teacher Consultation</h4>
+                <p style="margin:0;font-size:0.85rem;color:#334155;line-height:1.4;">
+                  Parents are cordially invited to review their ward's academic term progress. Consultations will be held on Saturday from 09:00 AM to 01:00 PM. Individual teacher slots have been synchronized with the class schedule.
+                </p>
+              </div>
+
+              <div style="background:#FFFFFF;border:1.5px solid #E2E8F0;border-radius:14px;padding:18px;border-left:4px solid #10B981;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span class="pp-badge success">Library Circular</span>
+                  <span style="font-size:0.75rem;color:#64748B;">Published: October 10, 2026</span>
+                </div>
+                <h4 style="margin:0 0 6px 0;font-size:1.05rem;font-weight:800;color:#0F172A;">National Book Week &amp; Author Interaction Session</h4>
+                <p style="margin:0;font-size:0.85rem;color:#334155;line-height:1.4;">
+                  The library is hosting a guest author storytelling and science book reading workshop next week. All students with an active reading streak will receive exclusive reader bookmarks and priority book allocations.
+                </p>
+              </div>
+
+              <% if (announcements.length > 0) { %>
+                <% announcements.forEach(ann => { %>
+                  <div style="background:#FFFFFF;border:1.5px solid #E2E8F0;border-radius:14px;padding:18px;border-left:4px solid #F59E0B;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                      <span class="pp-badge warning">Notice</span>
+                      <span style="font-size:0.75rem;color:#64748B;"><%= renderDate(ann.created_at) %></span>
+                    </div>
+                    <h4 style="margin:0 0 6px 0;font-size:1.05rem;font-weight:800;color:#0F172A;"><%= ann.title %></h4>
+                    <p style="margin:0;font-size:0.85rem;color:#334155;line-height:1.4;"><%= ann.message %></p>
+                  </div>
+                <% }) %>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 21 — CALENDAR
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-calendar" class="pp-module-pane" style="display:<%= currentModule === 'calendar' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg> Consolidated Calendar &amp; Deadlines</h3>
+                <p class="pp-card-sub">Library return due dates, comprehension quizzes, and reading sessions for <%= currentChild.name %></p>
+              </div>
+              <span class="pp-badge info">October 2026</span>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr;gap:12px;">
+              
+              <!-- Real Event 1: Book Due Date -->
+              <% if (activeLoans.length > 0) { %>
+                <% activeLoans.forEach(l => { %>
+                  <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      <span style="font-size:1.4rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                      <div>
+                        <strong>Library Return Deadline: <%= l.title %></strong>
+                        <div style="font-size:0.75rem;color:#1E40AF;">Barcode: <%= l.barcode || 'N/A' %> &bull; Return by <%= renderDate(l.due_date) %></div>
+                      </div>
+                    </div>
+                    <span class="pp-badge <%= l.is_overdue ? 'danger' : 'info' %>"><%= renderDate(l.due_date) %></span>
+                  </div>
+                <% }) %>
+              <% } %>
+
+              <!-- Real Event 2: Reading Comprehension Quizzes -->
+              <% quizzes.slice(0, 3).forEach(qz => { %>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#EEF2FF;border:1px solid #C7D2FE;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <span style="font-size:1.4rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+                    <div>
+                      <strong>Reading Comprehension Quiz: <%= qz.title %></strong>
+                      <div style="font-size:0.75rem;color:#4338CA;">Book Verification Quiz &bull; Questions: <%= qz.question_count || 5 %></div>
+                    </div>
+                  </div>
+                  <span class="pp-badge <%= qz.my_score !== null ? 'success' : 'info' %>"><%= qz.my_score !== null ? 'Score ' + qz.my_score + '%' : 'Pending Verification' %></span>
+                </div>
+              <% }) %>
+
+              <!-- Real Event 3: Live Video Classes -->
+              <% studioSessions.slice(0, 2).forEach(s => { %>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:12px;background:#F0FDF4;border:1px solid #BBF7D0;">
+                  <div style="display:flex;align-items:center;gap:12px;">
+                    <span style="font-size:1.4rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+                    <div>
+                      <strong>Online Studio Session: <%= s.title %></strong>
+                      <div style="font-size:0.75rem;color:#166534;">Host: <%= s.host_name || 'Faculty' %> &bull; <%= s.class_name || 'Class 10' %></div>
+                    </div>
+                  </div>
+                  <span class="pp-badge success"><%= renderDate(s.scheduled_start) %></span>
+                </div>
+              <% }) %>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 22 — PARENT PROFILE
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-profile" class="pp-module-pane" style="display:<%= currentModule === 'profile' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Parent Profile &amp; Contact Information</h3>
+                <p class="pp-card-sub">Your registered guardian credentials and communication details</p>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;">
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Full Name</span>
+                <div style="font-size:1.05rem;font-weight:800;color:#0F172A;margin-top:2px;"><%= (student && student.name) || 'Parent' %></div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Mobile Number</span>
+                <div style="font-size:1.05rem;font-weight:800;color:#0F172A;margin-top:2px;"><%= (student && student.phone) || '9810100008' %></div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Account Role</span>
+                <div style="font-size:1.05rem;font-weight:800;color:#2563EB;margin-top:2px;">Verified Parent / Guardian</div>
+              </div>
+              <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:14px;padding:16px;">
+                <span style="font-size:0.72rem;font-weight:700;color:#64748B;text-transform:uppercase;">Institutional Code</span>
+                <div style="font-size:1.05rem;font-weight:800;color:#0F172A;margin-top:2px;"><%= (student && student.school_code) || 'VBPGZ' %> (<%= school_name %>)</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 23 — LINKED CHILDREN
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-linked-children" class="pp-module-pane" style="display:<%= currentModule === 'linked-children' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Linked Student Wards</h3>
+                <p class="pp-card-sub">Students associated with your authenticated parent profile</p>
+              </div>
+              <span class="pp-badge info"><%= linkedChildren.length %> Wards Linked</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <% if (typeof linkedChildren !== 'undefined' && linkedChildren.length > 0) { %>
+                <% linkedChildren.forEach(child => { 
+ const isSelected = (activeChild && String(activeChild.id) === String(child.id));
+ %>
+                  <div style="background:#FFFFFF;border:1.5px solid <%= isSelected ? '#3B82F6' : '#E2E8F0' %>;border-radius:16px;padding:18px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;">
+                    <div style="display:flex;align-items:center;gap:14px;">
+                      <div class="pp-child-pill-avatar" style="width:48px;height:48px;font-size:1.2rem;">
+                        <%= (child.name || 'S').charAt(0).toUpperCase() %>
+                      </div>
+                      <div>
+                        <strong style="font-size:1.05rem;color:#0F172A;"><%= child.name %></strong>
+                        <div style="font-size:0.78rem;color:#64748B;">
+                          Class: <strong><%= child.class || 'Student' %></strong> &bull; Admission No: <strong><%= child.admission_no || child.id %></strong>
+                        </div>
+                        <div style="font-size:0.75rem;color:#059669;margin-top:2px;">
+                          Relationship: <strong><%= child.relationship_type || 'Father' %></strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style="display:flex;gap:8px;">
+                      <% if (isSelected) { %>
+                        <span class="pp-badge success" style="padding:6px 12px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Currently Active</span>
+                      <% } else { %>
+                        <a href="/parent?child_id=<%= child.id %>&module=child-overview" class="pp-btn pp-btn-primary pp-btn-sm">
+                          Switch to <%= child.name.split(' ')[0] %>
+                        </a>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } else { %>
+                <div class="pp-empty-state">
+                  <span class="pp-empty-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span>
+                  <div class="pp-empty-title">No Children Linked</div>
+                  <p class="pp-empty-sub">Contact your school administration or librarian to link your student wards.</p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 24 — SETTINGS
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-settings" class="pp-module-pane" style="display:<%= currentModule === 'settings' ? 'block' : 'none' %>;">
+          <div class="pp-card">
+            <div class="pp-card-head">
+              <div>
+                <h3 class="pp-card-title"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>️ Parent Portal Preferences &amp; Notifications</h3>
+                <p class="pp-card-sub">Customize notification channels and display preferences</p>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;max-width:600px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#F8FAFC;border-radius:10px;">
+                <div>
+                  <strong style="font-size:0.9rem;color:#0F172A;">Library Return Reminders</strong>
+                  <div style="font-size:0.75rem;color:#64748B;">Receive notifications 3 days before books are due</div>
+                </div>
+                <input type="checkbox" checked style="width:18px;height:18px;cursor:pointer;">
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#F8FAFC;border-radius:10px;">
+                <div>
+                  <strong style="font-size:0.9rem;color:#0F172A;">Reading Comprehension Alerts</strong>
+                  <div style="font-size:0.75rem;color:#64748B;">Notices when your child completes a book verification quiz</div>
+                </div>
+                <input type="checkbox" checked style="width:18px;height:18px;cursor:pointer;">
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;background:#F8FAFC;border-radius:10px;">
+                <div>
+                  <strong style="font-size:0.9rem;color:#0F172A;">Reservation Ready for Pickup</strong>
+                  <div style="font-size:0.75rem;color:#64748B;">Instant alert when a requested library book is ready at the desk</div>
+                </div>
+                <input type="checkbox" checked style="width:18px;height:18px;cursor:pointer;">
+              </div>
+
+              <div style="padding-top:10px;">
+                <button class="pp-btn pp-btn-primary" onclick="alert('<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Preferences saved successfully.')">Save Preferences</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Privacy, Compliance & Active Device Sessions (Phase 3 DPDP Act 2023) -->
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px; margin-top: 24px;">
+            
+            <!-- Family Data Portability -->
+            <div class="pp-card">
+              <div class="pp-card-head">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 1.3rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
+                  <div>
+                    <h3 class="pp-card-title">Family Data Portability</h3>
+                    <p class="pp-card-sub">DPDP Act 2023 &bull; Minor Data Oversight Rights</p>
+                  </div>
+                </div>
+              </div>
+              <p style="font-size: 0.85rem; color: #475569; line-height: 1.5; margin: 0 0 16px 0;">
+                Download a complete, machine-readable JSON archive containing linked children records, issued school books, reading verification scores, and parental inquiries.
+              </p>
+              <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                <a href="/api/user/export-data" download class="pp-btn pp-btn-primary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                  <span>⬇️</span> Download Family Data Archive (JSON)
+                </a>
+                <a href="/privacy" target="_blank" style="font-size: 0.8rem; color: #4361EE; text-decoration: none; font-weight: 600;">
+                  Privacy Policy &rarr;
+                </a>
+              </div>
+            </div>
+
+            <!-- Active Sessions & Security -->
+            <div class="pp-card">
+              <div class="pp-card-head" style="display: flex; justify-content: space-between; align-items: center;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <span style="font-size: 1.3rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></span>
+                  <div>
+                    <h3 class="pp-card-title">Active Devices</h3>
+                    <p class="pp-card-sub">Where your parent account is logged in</p>
+                  </div>
+                </div>
+                <button type="button" onclick="revokeParentOtherSessions()" class="pp-btn" style="background:#FEE2E2; color:#DC2626; border:1px solid #FCA5A5; font-size:0.75rem; padding:4px 10px; cursor:pointer;">
+                  Sign Out Other Devices
+                </button>
+              </div>
+
+              <div id="parentActiveDevicesList" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                <div style="padding: 10px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1.2rem;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg></span>
+                    <div>
+                      <strong style="font-size: 0.85rem; color: #0F172A; display: block;">Primary Parent Device</strong>
+                      <span style="font-size: 0.75rem; color: #64748B;">Active Session</span>
+                    </div>
+                  </div>
+                  <span class="pp-badge success">ACTIVE NOW</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <script>
+            async function loadParentDevices() {
+              try {
+                const res = await fetch('/api/user/active-devices');
+                const data = await res.json();
+                if (data.status === 'success' && Array.isArray(data.devices)) {
+                  const list = document.getElementById('parentActiveDevicesList');
+                  if (!list) return;
+                  if (data.devices.length === 0) return;
+                  
+                  list.innerHTML = data.devices.map(d => {
+                    const icon = d.device_type === 'Mobile' ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>' : (d.device_type === 'Tablet' ? '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="14" y2="8"/><line x1="6" y1="12" x2="14" y2="12"/></svg>' : '<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>');
+                    const badge = d.is_current_session 
+                      ? '<span class="pp-badge success">ACTIVE NOW</span>'
+                      : '<span class="pp-badge neutral">LOGGED IN</span>';
+                    const lastSeen = d.is_current_session ? 'Current Device' : ('Last active: ' + new Date(d.last_active || d.created_at).toLocaleDateString());
+                    return `
+                      <div style="padding: 10px 14px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                          <span style="font-size: 1.2rem;">${icon}</span>
+                          <div>
+                            <strong style="font-size: 0.85rem; color: #0F172A; display: block;">${d.device_name || 'Web Browser'}</strong>
+                            <span style="font-size: 0.75rem; color: #64748B;">IP: ${d.ip_address || 'Protected'} &bull; ${lastSeen}</span>
+                          </div>
+                        </div>
+                        ${badge}
+                      </div>
+                    `;
+                  }).join('');
+                }
+              } catch (e) {
+                console.warn('Failed to load parent devices:', e);
+              }
+            }
+
+            async function revokeParentOtherSessions() {
+              if (!confirm('Are you sure you want to sign out of all other devices for your parent portal account?')) return;
+              try {
+                const res = await fetch('/api/user/revoke-sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+                const data = await res.json();
+                if (data.status === 'success') {
+                  alert('<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> ' + data.message);
+                  loadParentDevices();
+                } else {
+                  alert('<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>️ ' + (data.message || 'Unable to revoke sessions.'));
+                }
+              } catch (e) {
+                alert('<svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>️ Network error while revoking sessions.');
+              }
+            }
+
+            document.addEventListener('DOMContentLoaded', function() {
+              loadParentDevices();
+            });
+          </script>
+        </section>
+
+        <!-- ─────────────────────────────────────────────────────────────
+             MODULE 25 — HELP & SUPPORT
+             ───────────────────────────────────────────────────────────── -->
+        <section id="module-help" class="pp-module-pane" style="display:<%= currentModule === 'help' || currentModule === 'support' ? 'block' : 'none' %>;">
+          
+          <!-- Top Support Banner -->
+          <div class="pp-card" style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%); border: 1.5px solid #BFDBFE; border-radius: 16px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(59, 130, 246, 0.05);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+              <div>
+                <div style="display: inline-flex; align-items: center; gap: 6px; background: #DBEAFE; color: #1E40AF; padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 8px;">
+                  <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg> PARENT COMMUNICATION &amp; SUPPORT DESK</span>
+                </div>
+                <h2 style="font-size: 1.5rem; font-weight: 900; color: #0F172A; margin: 0 0 6px 0;">
+                  Parent Help &amp; Support Centre
+                </h2>
+                <p style="font-size: 0.9rem; color: #475569; margin: 0; max-width: 650px;">
+                  Direct resolution channel for your child's book loans, renewals, quiz monitoring, fee inquiries, or reaching out directly to <%= school_name %>'s library administration.
+                </p>
+              </div>
+
+              <!-- Quick Helplines Box -->
+              <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <div style="background: #FFFFFF; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 10px; font-size: 0.8rem;">
+                  <span style="color: #64748B; display: block; font-size: 0.7rem; font-weight: 700;">CAMPUS HELPLINE</span>
+                  <a href="tel:+918005427452" style="color: #2563EB; font-weight: 800; text-decoration: none;">+91 800-LIBRIKA</a>
+                </div>
+                <div style="background: #FFFFFF; border: 1px solid #CBD5E1; padding: 10px 14px; border-radius: 10px; font-size: 0.8rem;">
+                  <span style="color: #64748B; display: block; font-size: 0.7rem; font-weight: 700;">EMAIL SUPPORT</span>
+                  <a href="mailto:support@librika.in" style="color: #2563EB; font-weight: 800; text-decoration: none;">support@librika.in</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Grid: Submit Form + FAQ & Contact Info -->
+          <div class="pp-support-grid">
+            
+            <!-- Submit Ticket Card -->
+            <div class="pp-card" style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.03);">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: #0F172A; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
+                <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Submit a Parent Inquiry</span>
+              </h3>
+
+              <form action="/support/ticket" method="POST">
+                <div class="pp-form-row-2col">
+                  <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Category *</label>
+                    <select name="category" required style="width: 100%; height: 40px; padding: 0 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-size: 0.88rem; background: #FFFFFF;">
+                      <option value="Loan & Renewal">Child's Book Issue / Renewal Request</option>
+                      <option value="Fine Inquiry">Fine or Fee Inquiry</option>
+                      <option value="Quiz & Reading Progress">Reading Progress &amp; Quizzes</option>
+                      <option value="Account Linking">Account Linking / Student ID</option>
+                      <option value="Lost Book">Lost or Damaged Book Report</option>
+                      <option value="General Query">General School Library Question</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Urgency *</label>
+                    <select name="priority" style="width: 100%; height: 40px; padding: 0 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-size: 0.88rem; background: #FFFFFF;">
+                      <option value="normal" selected>Normal</option>
+                      <option value="high">High (Due date / fine issue)</option>
+                      <option value="urgent">Urgent</option>
+                    </select>
+                  </div>
+                </div>
+
+                <% if (typeof linkedChildren !== 'undefined' && linkedChildren && linkedChildren.length > 0) { %>
+                  <div style="margin-bottom: 14px;">
+                    <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Regarding Child</label>
+                    <select name="child_id" style="width: 100%; height: 40px; padding: 0 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-size: 0.88rem; background: #FFFFFF;">
+                      <option value="">General (All Children / Family)</option>
+                      <% linkedChildren.forEach(child => { %>
+                        <option value="<%= child.id %>" <%= (typeof activeChild !== 'undefined' && activeChild && activeChild.id === child.id) ? 'selected' : '' %>> <%= child.name %> (Class <%= child.class || 'N/A' %> - <%= child.admission_no || ('#' + child.id) %>)
+ </option>
+                      <% }) %>
+                    </select>
+                  </div>
+                <% } %>
+
+                <div style="margin-bottom: 14px;">
+                  <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Subject *</label>
+                  <input type="text" name="subject" required placeholder="e.g., Request for renewal of Harry Potter for Class 7B" style="width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-size: 0.88rem;">
+                </div>
+
+                <div style="margin-bottom: 18px;">
+                  <label style="display: block; font-size: 0.8rem; font-weight: 700; color: #334155; margin-bottom: 5px;">Detailed Message *</label>
+                  <textarea name="message" required rows="4" placeholder="Provide details regarding the book, accession number, or your question..." style="width: 100%; padding: 10px; border-radius: 8px; border: 1.5px solid #CBD5E1; font-size: 0.88rem; font-family: inherit; resize: vertical;"></textarea>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end;">
+                  <button type="submit" class="pp-btn pp-btn-primary" style="padding: 10px 22px; font-weight: 800; border-radius: 8px;">
+                    <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Submit Support Ticket
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- FAQs & Institutional Helpline Card -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              
+              <div class="pp-card" style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03);">
+                <h4 style="font-size: 1rem; font-weight: 800; color: #0F172A; margin: 0 0 12px 0;">
+                  <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Frequently Asked Questions
+                </h4>
+                
+                <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.84rem; color: #334155;">
+                  <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px;">
+                    <strong style="color: #0F172A; display: block; margin-bottom: 3px;">Q: How do library book renewals work?</strong>
+                    <span style="color: #64748B;">Students may renew physical books once for an additional 14 days, provided another reader hasn't reserved it.</span>
+                  </div>
+
+                  <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px;">
+                    <strong style="color: #0F172A; display: block; margin-bottom: 3px;">Q: Can I monitor my child's reading comprehension quizzes?</strong>
+                    <span style="color: #64748B;">Yes! You have full visibility into quizzes attempted, verified percentage scores, and reading badges.</span>
+                  </div>
+
+                  <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px;">
+                    <strong style="color: #0F172A; display: block; margin-bottom: 3px;">Q: What happens if a book is overdue?</strong>
+                    <span style="color: #64748B;">Standard loan periods have a 2-day grace period, after which overdue fines accrue at ₹5 per calendar day.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Campus Helpline Contacts -->
+              <div class="pp-card" style="background: #EFF6FF; border: 1.5px solid #BFDBFE; border-radius: 16px; padding: 20px;">
+                <h4 style="font-size: 0.95rem; font-weight: 800; color: #1E40AF; margin: 0 0 10px 0;">
+                  <svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> Institutional Directory
+                </h4>
+                <div style="font-size: 0.84rem; color: #1D4ED8; line-height: 1.6;">
+                  • <strong>School Desk:</strong> helpdesk@<%= (school_name || 'librika').toLowerCase().replace(/[^a-z]/g, '') %>.edu<br>
+                  • <strong>Central Library:</strong> library@<%= (school_name || 'librika').toLowerCase().replace(/[^a-z]/g, '') %>.edu<br>
+                  • <strong>Platform Support:</strong> support@librika.in
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- Bottom Card: My Inquiries & Responses History -->
+          <div class="pp-card" style="background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.03);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+              <h3 style="font-size: 1.15rem; font-weight: 800; color: #0F172A; margin: 0; display: flex; align-items: center; gap: 8px;">
+                <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg> My Inquiries &amp; Responses</span>
+              </h3>
+              <span style="background: #F1F5F9; color: #475569; font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 20px;">
+                <%= (typeof supportTickets !== 'undefined' && supportTickets) ? supportTickets.length : 0 %> Inquiries
+              </span>
+            </div>
+
+            <% if (typeof supportTickets !== 'undefined' && supportTickets && supportTickets.length > 0) { %>
+              <div style="overflow-x: auto; border: 1px solid #E2E8F0; border-radius: 12px;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                  <thead style="background: #F8FAFC; border-bottom: 1.5px solid #E2E8F0; color: #475569;">
+                    <tr>
+                      <th style="padding: 12px 14px;">Ticket #</th>
+                      <th style="padding: 12px 14px;">Category</th>
+                      <th style="padding: 12px 14px;">Subject &amp; Message</th>
+                      <th style="padding: 12px 14px;">Priority</th>
+                      <th style="padding: 12px 14px;">Status</th>
+                      <th style="padding: 12px 14px;">Date</th>
+                      <th style="padding: 12px 14px;">Staff Response</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% supportTickets.forEach(ticket => { %>
+                      <tr style="border-bottom: 1px solid #F1F5F9;">
+                        <td style="padding: 12px 14px; font-family: monospace; font-weight: 700; color: #2563EB;">
+                          #TICK-<%= ticket.id %>
+                        </td>
+                        <td style="padding: 12px 14px; font-weight: 600; color: #334155;">
+                          <%= ticket.category %>
+                        </td>
+                        <td style="padding: 12px 14px; font-weight: 700; color: #0F172A; max-width: 250px;">
+                          <div><%= ticket.subject %></div>
+                          <div style="font-size: 0.78rem; font-weight: 400; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><%= ticket.message %></div>
+                        </td>
+                        <td style="padding: 12px 14px;">
+                          <% if (ticket.priority === 'urgent') { %>
+                            <span style="background: #FEE2E2; color: #B91C1C; font-weight: 800; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px;">URGENT</span>
+                          <% } else if (ticket.priority === 'high') { %>
+                            <span style="background: #FEF3C7; color: #B45309; font-weight: 800; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px;">HIGH</span>
+                          <% } else { %>
+                            <span style="background: #F1F5F9; color: #475569; font-weight: 700; font-size: 0.72rem; padding: 2px 8px; border-radius: 4px;">NORMAL</span>
+                          <% } %>
+                        </td>
+                        <td style="padding: 12px 14px;">
+                          <% if (ticket.status === 'resolved' || ticket.status === 'closed') { %>
+                            <span style="background: #DCFCE7; color: #15803D; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
+                              <span><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></span> Resolved
+                            </span>
+                          <% } else if (ticket.status === 'in_progress') { %>
+                            <span style="background: #FEF3C7; color: #B45309; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
+                              <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></span> In Progress
+                            </span>
+                          <% } else { %>
+                            <span style="background: #DBEAFE; color: #1E40AF; font-weight: 800; font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px;">
+                              <span>●</span> Open
+                            </span>
+                          <% } %>
+                        </td>
+                        <td style="padding: 12px 14px; color: #64748B; font-size: 0.78rem;">
+                          <%= new Date(ticket.created_at).toLocaleDateString() %>
+                        </td>
+                        <td style="padding: 12px 14px; max-width: 250px;">
+                          <% if (ticket.reply) { %>
+                            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; color: #166534;">
+                              <strong style="display: block; font-size: 0.72rem; text-transform: uppercase;">Staff Response:</strong>
+                              <%= ticket.reply %>
+                            </div>
+                          <% } else { %>
+                            <span style="color: #94A3B8; font-style: italic; font-size: 0.8rem;">Awaiting librarian reply</span>
+                          <% } %>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } else { %>
+              <div style="text-align: center; padding: 40px 20px; background: #F8FAFC; border-radius: 12px; border: 1px dashed #CBD5E1;">
+                <div style="font-size: 2.2rem; margin-bottom: 8px;"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
+                <h4 style="font-size: 1rem; font-weight: 800; color: #0F172A; margin: 0 0 4px 0;">No Inquiries Submitted Yet</h4>
+                <p style="font-size: 0.85rem; color: #64748B; margin: 0;">Have a query about a book, fine, or reading progress? Submit a ticket above.</p>
+              </div>
+            <% } %>
+
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Mobile Bottom Navigation Dock -->
+  <nav class="pp-mobile-bottom-dock" aria-label="Parent Portal Mobile Dock">
+    <button class="pp-dock-btn <%= currentModule === 'dashboard' ? 'active' : '' %>" onclick="navigateToParentModule('dashboard')">
+      <span class="pp-dock-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+      <span>Dashboard</span>
+    </button>
+    <button class="pp-dock-btn <%= currentModule === 'child-overview' ? 'active' : '' %>" onclick="navigateToParentModule('child-overview')">
+      <span class="pp-dock-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg></span>
+      <span>Child</span>
+    </button>
+    <button class="pp-dock-btn <%= currentModule === 'quizzes' ? 'active' : '' %>" onclick="navigateToParentModule('quizzes')">
+      <span class="pp-dock-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+      <span>Quizzes</span>
+    </button>
+    <button class="pp-dock-btn <%= currentModule === 'borrowed' ? 'active' : '' %>" onclick="navigateToParentModule('borrowed')">
+      <span class="pp-dock-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+      <span>Library</span>
+    </button>
+    <button class="pp-dock-btn" onclick="toggleParentSidebar()">
+      <span class="pp-dock-icon"><svg class="erp-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></span>
+      <span>Menu</span>
+    </button>
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       4. CLIENT JAVASCRIPT CONTROLLERS
+       ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    // Module titles map for topbar breadcrumb
+    const PP_TITLES = {
+      'dashboard': 'Parent Dashboard',
+      'notifications': 'Notifications & Reminders',
+      'child-overview': 'Child Overview & Profile',
+      'academics': 'Academic Progress',
+      'quizzes': 'Quizzes & Assessments',
+      'classes': 'Online Classes & Studio',
+      'resources': 'Learning Resources',
+      'library': 'Library Overview',
+      'borrowed': 'Currently Borrowed Books',
+      'due-dates': 'Due Dates & Overdue Books',
+      'reservations': 'Reservations Queue',
+      'reading-history': 'Reading History',
+      'digital-library': 'Digital E-Library',
+      'announcements': 'School Announcements',
+      'calendar': 'Consolidated Calendar',
+      'profile': 'Parent Profile',
+      'linked-children': 'Linked Children',
+      'settings': 'Portal Settings',
+      'help': 'Help & Support'
+    };
+
+    function navigateToParentModule(modId) {
+      if (modId === 'support') modId = 'help';
+      // Hide all module panes
+      document.querySelectorAll('.pp-module-pane').forEach(el => el.style.display = 'none');
+      document.querySelectorAll('.pp-nav-item').forEach(btn => btn.classList.remove('active'));
+
+      const targetPane = document.getElementById('module-' + modId);
+      if (targetPane) {
+        targetPane.style.display = 'block';
+      }
+
+      // Update active nav button - EXACT SINGLE ITEM
+      const exactBtn = document.querySelector(`.pp-nav-item[data-module="${modId}"]`);
+      if (exactBtn) {
+        exactBtn.classList.add('active');
+      }
+
+      // Update mobile dock buttons
+      document.querySelectorAll('.pp-dock-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+
+      // Update breadcrumb
+      const bc = document.getElementById('ppBreadcrumbTitle');
+      if (bc && PP_TITLES[modId]) {
+        bc.textContent = PP_TITLES[modId];
+      }
+
+      // Close mobile sidebar if open
+      const sb = document.getElementById('ppSidebar');
+      if (sb && window.innerWidth <= 1024) {
+        sb.classList.remove('open');
+      }
+
+      // Update browser URL without reload
+      const currentUrl = new URL(window.location.href);
+      currentUrl.searchParams.set('module', modId);
+      window.history.replaceState({}, '', currentUrl.toString());
+    }
+
+    // Toggle Mobile Sidebar
+    function toggleParentSidebar() {
+      const sb = document.getElementById('ppSidebar');
+      if (sb) {
+        sb.classList.toggle('open');
+      }
+    }
+
+    // Toggle Desktop Sidebar Collapse
+    function toggleParentSidebarCollapse() {
+      const sb = document.getElementById('ppSidebar');
+      if (sb) {
+        const isCollapsed = sb.classList.toggle('collapsed');
+        document.body.classList.toggle('sidebar-collapsed', isCollapsed);
+        const collapseBtn = document.querySelector('.pp-desktop-collapse-btn');
+        if (collapseBtn) collapseBtn.textContent = isCollapsed ? '▶' : '◀';
+        try {
+          localStorage.setItem('librika_parent_sb_collapsed', isCollapsed ? 'true' : 'false');
+        } catch (e) {}
+      }
+    }
+
+    // Restore desktop collapsed state
+    try {
+      if (localStorage.getItem('librika_parent_sb_collapsed') === 'true' && window.innerWidth > 1024) {
+        toggleParentSidebarCollapse();
+      }
+    } catch(e) {}
+
+    // Child Selector Dropdown Toggle
+    function toggleChildDropdown() {
+      const dd = document.getElementById('ppChildDropdown');
+      if (dd) {
+        dd.classList.toggle('open');
+      }
+    }
+
+    // Close dropdown when clicked outside
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('ppChildSelectorWrap');
+      const dd = document.getElementById('ppChildDropdown');
+      if (wrap && dd && !wrap.contains(e.target)) {
+        dd.classList.remove('open');
+      }
+    });
+
+ // Keyboard Shortcuts (⌘B / Ctrl+B to toggle collapse, Esc to close dropdown)
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        toggleParentSidebarCollapse();
+      } else if (e.key === 'Escape') {
+        const dd = document.getElementById('ppChildDropdown');
+        if (dd) dd.classList.remove('open');
+      }
+    });
+
+    function toggleParentTheme() {
+      const icon = document.getElementById('ppThemeIcon');
+      const isDark = document.body.classList.toggle('dark-theme');
+      if (icon) icon.textContent = isDark ? '<svg class="erp-icon theme-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg>' : '<svg class="erp-icon theme-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+  </script>
+  <%- include('partials/login_approval_receiver') %>
+  <script src="/js/smart-hints.js" defer></script>
+</body>
+</html>

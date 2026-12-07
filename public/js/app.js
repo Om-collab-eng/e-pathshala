@@ -294,7 +294,7 @@ async function runOCR() {
     btn.innerHTML = '<i class="spinner"></i> AI Analyzing Covers...';
 
     try {
-        feedback.innerHTML = '<p>🧠 Sending images to Google Gemini AI for extraction and summary generation...</p>';
+        feedback.innerHTML = '<p><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-3 3 3 3 0 0 0 1 2.24A3.5 3.5 0 0 0 5 15a3.5 3.5 0 0 0 3.5 3.5H12V2z"/><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3 3 3 0 0 1-1 2.24A3.5 3.5 0 0 1 19 15a3.5 3.5 0 0 1-3.5 3.5H12V2z"/></svg> Sending images to Google Gemini AI for extraction and summary generation...</p>';
         
         const formData = new FormData();
         if (capturedImages.front) {
@@ -317,11 +317,11 @@ async function runOCR() {
 
         if (res.ok) {
             const data = await res.json();
-            feedback.innerHTML += `<p style="color: #10b981;">✅ AI Extraction complete! Found: <strong>${data.title}</strong></p>`;
+ feedback.innerHTML += `<p style="color: #10b981;"> AI Extraction complete! Found: <strong>${data.title}</strong></p>`;
             showEditForm(data);
         } else {
             const errData = await res.json();
-            feedback.innerHTML += `<p style="color: #ef4444;">❌ AI Error: ${errData.error || 'Failed to process'}</p>`;
+            feedback.innerHTML += `<p style="color: #ef4444;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> AI Error: ${errData.error || 'Failed to process'}</p>`;
             showEditForm({ title: '', author: '', genre: '', description: '' });
         }
     } catch (err) {

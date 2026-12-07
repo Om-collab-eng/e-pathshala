@@ -1,0 +1,24 @@
+<%
+ // Reusable Librika Loading Skeleton Component
+ // Options: count (number of skeleton items), type ('card' | 'table-row')
+ var itemCount = typeof count !== 'undefined' ? count : 3;
+ var skeletonType = typeof type !== 'undefined' ? type : 'card';
+%>
+
+<% if (skeletonType === 'card') { %>
+  <div class="lib-grid lib-grid-3">
+    <% for (let i = 0; i < itemCount; i++) { %>
+      <div class="lib-card" style="padding: var(--lib-space-6);">
+        <div class="lib-skeleton" style="height: 24px; width: 60%; margin-bottom: 12px;"></div>
+        <div class="lib-skeleton" style="height: 16px; width: 85%; margin-bottom: 8px;"></div>
+        <div class="lib-skeleton" style="height: 16px; width: 40%;"></div>
+      </div>
+    <% } %>
+  </div>
+<% } else { %>
+  <div style="display: flex; flex-direction: column; gap: var(--lib-space-3); width: 100%;">
+    <% for (let i = 0; i < itemCount; i++) { %>
+      <div class="lib-skeleton" style="height: 48px; width: 100%; border-radius: var(--lib-radius-md);"></div>
+    <% } %>
+  </div>
+<% } %>

@@ -1,88 +1,920 @@
-<div class="login-container">
-    <div class="auth-card">
-        <h1>Join Digital Library</h1>
-        <p>Choose your account type && register</p>
+<%- layout('base') %>
 
-        <form method="POST" enctype="multipart/form-data">
-            <div class="input-group">
-                <label for="account_type">Account Type</label>
-                <select id="account_type" name="account_type" style="width: 100%; padding: 0.8rem 1rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-input); color: var(--text-high); font-size: 0.95rem;" onchange="toggleAccountType()">
-                    <option value="school">School Library (Link as Student)</option>
-                    <option value="personal">Personal Library (Private Collection Owner)</option>
-                </select>
-            </div>
+<style>
+  .reg-wrapper {
+    min-height: calc(100vh - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem 2.5rem;
+  }
+  .reg-card {
+    width: 100%;
+    max-width: 520px;
+    background: var(--lib-surface, #fff);
+    border: 1px solid var(--lib-border, #e2e8f0);
+    border-radius: 18px;
+    padding: 2rem;
+    box-shadow: var(--lib-shadow-card, 0 10px 30px rgba(15, 23, 42, 0.06));
+  }
+  .reg-progress {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .reg-progress-bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 9999px;
+    background: #E2E8F0;
+    overflow: hidden;
+  }
+  .reg-progress-fill {
+    height: 100%;
+    background: var(--lib-primary, #4361EE);
+    border-radius: 9999px;
+    transition: width 0.25s ease;
+  }
+  .reg-progress-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--lib-text-secondary, #64748B);
+    white-space: nowrap;
+  }
+  .type-choice-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.875rem;
+    margin-bottom: 1.25rem;
+  }
+  .type-choice-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    text-align: left;
+    padding: 1.125rem;
+    background: #F8FAFC;
+    border: 2px solid #E2E8F0;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    min-height: 84px;
+  }
+  .type-choice-card:hover,
+  .type-choice-card.selected {
+    border-color: var(--lib-primary, #4361EE);
+    background: #EFF6FF;
+    box-shadow: 0 6px 16px rgba(67, 97, 238, 0.12);
+  }
+  .type-choice-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.5rem;
+  }
+  .reg-input {
+    width: 100%;
+    font-size: 16px !important;
+    min-height: 46px;
+    padding: 0.65rem 0.875rem;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #0F172A;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .reg-input:focus {
+    outline: none;
+    border-color: var(--lib-primary, #4361EE);
+    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+  }
+  .reg-input.input-error {
+    border-color: #DC2626 !important;
+    background: #FEF2F2 !important;
+  }
+  .reg-input.input-valid {
+    border-color: #10B981 !important;
+  }
+  .field-hint {
+    font-size: 0.78rem;
+    margin-top: 0.35rem;
+    font-weight: 600;
+    min-height: 1.1em;
+  }
+  .field-hint.error { color: #DC2626; }
+  .field-hint.success { color: #059669; }
+  .field-hint.muted { color: #64748B; font-weight: 500; }
 
-            <div class="input-group">
-                <label id="lbl_name" for="name">Full Name</label>
-                <input type="text" id="name" name="name" placeholder="John Doe" required>
-            </div>
+  .reg-btn-lg {
+    width: 100%;
+    min-height: 48px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .reg-step-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: none;
+    border: none;
+    color: var(--lib-text-secondary, #64748B);
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.25rem 0;
+    margin-bottom: 0.75rem;
+    cursor: pointer;
+  }
+  .reg-step-back:hover { color: var(--lib-primary, #4361EE); }
+  .verified-banner {
+    background: #ECFDF5;
+    border: 1.5px solid #A7F3D0;
+    border-radius: 12px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1.25rem;
+    color: #065F46;
+    font-size: 0.85rem;
+  }
+  .school-suggestions, .country-picker-wrap {
+    position: relative;
+  }
+  .school-dropdown, .country-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    background: #FFFFFF;
+    border: 1px solid #CBD5E1;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+    max-height: 230px;
+    overflow-y: auto;
+    display: none;
+    margin-top: 4px;
+  }
+  .school-dropdown-item, .country-dropdown-item {
+    padding: 0.65rem 0.875rem;
+    cursor: pointer;
+    font-size: 0.875rem;
+    border-bottom: 1px solid #F1F5F9;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .school-dropdown-item:hover, .country-dropdown-item:hover { background: #EFF6FF; }
 
-            <div id="schoolFields">
-                <div class="input-group">
-                    <label for="school_code">Library Code</label>
-                    <input type="text" id="school_code" name="school_code" placeholder="DL-XXXXXX" required>
-                </div>
-            </div>
+  .country-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 46px;
+    padding: 0.55rem 0.875rem;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #0F172A;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+  }
+  .country-search-box {
+    padding: 0.5rem;
+    border-bottom: 1px solid #E2E8F0;
+    position: sticky;
+    top: 0;
+    background: #FFFFFF;
+  }
+  .country-search-input {
+    width: 100%;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid #CBD5E1;
+    border-radius: 8px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .phone-input-group {
+    display: flex;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .dial-code-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 0 0.75rem;
+    background: #F1F5F9;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    flex-shrink: 0;
+  }
+  .pw-input-wrap {
+    position: relative;
+  }
+  .pw-input-wrap .reg-input {
+    padding-right: 46px;
+  }
+  .pw-eye-btn {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: transparent;
+    color: #64748B;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+  }
+  .pw-eye-btn:hover { background: #F1F5F9; color: #0F172A; }
+  .pw-strength-bar {
+    height: 5px;
+    border-radius: 9999px;
+    background: #E2E8F0;
+    overflow: hidden;
+    margin-top: 0.45rem;
+  }
+  .pw-strength-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+  .suggest-pw-btn {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .suggest-pw-btn:hover { background: #DBEAFE; }
 
-            <div id="personalFields" style="display: none;">
-                <div class="input-group">
-                    <label for="library_name">Library Name</label>
-                    <input type="text" id="library_name" name="library_name" placeholder="My Cozy Home Library">
-                </div>
-                <div class="input-group">
-                    <label for="email">Email Address</label>
-                    <input type="email" id="email" name="email" placeholder="john@example.com">
-                </div>
-                <div class="input-group">
-                    <label for="profile_photo">Profile Photo (Optional)</label>
-                    <input type="file" id="profile_photo" name="profile_photo" accept="image/*" style="border: none; padding: 0.5rem 0; color: var(--text-mid);">
-                </div>
-            </div>
+  @media (max-width: 540px) {
+    .reg-card { padding: 1.35rem 1.125rem; border-radius: 14px; }
+  }
+</style>
 
-            <div class="input-group">
-                <label for="phone">Phone Number (Login ID)</label>
-                <input type="text" id="phone" name="phone" placeholder="9876543210" required>
-            </div>
-            <div class="input-group">
-                <label for="password">Security Password</label>
-                <input type="password" id="password" name="password" placeholder="••••••••" required>
-            </div>
-
-            <button type="submit" class="btn-neon">Register Account</button>
-
-            <p style="margin-top: 2rem; margin-bottom: 0; text-align: center;">
-                Already have an account? <a href="/login" style="color: var(--accent-primary); font-weight: 700; text-decoration: none;">Global Login</a>
-            </p>
-        </form>
+<div class="reg-wrapper">
+  <div class="reg-card">
+    <!-- Persistent Top Return-to-Home Bar -->
+    <div class="reg-home-bar" style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #F1F5F9;">
+      <a href="/" class="web-home-link" style="display:inline-flex;align-items:center;gap:6px;color:#475569;text-decoration:none;font-size:0.85rem;font-weight:700;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </a>
+      <a href="/login" style="color:#4361EE;text-decoration:none;font-size:0.85rem;font-weight:700;">Sign In →</a>
     </div>
+
+    <!-- Progress Header -->
+    <div class="reg-progress">
+      <div class="reg-progress-bar">
+        <div class="reg-progress-fill" id="regProgressFill" style="width: 33%;"></div>
+      </div>
+      <span class="reg-progress-label" id="regProgressLabel">Step 1 of 3</span>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div style="background:#FEF2F2; border:1px solid #FCA5A5; color:#991B1B; padding:0.75rem 1rem; border-radius:10px; margin-bottom:1.25rem; font-size:0.875rem; font-weight:600; text-align:center;">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <div id="verifyFeedback" style="display:none; padding:0.85rem 1rem; border-radius:10px; margin-bottom:1.15rem; font-size:0.875rem; font-weight:600;"></div>
+
+    <!-- STEP 1: Choose Account Type -->
+    <div id="step1Panel">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <h1 class="lib-heading-lg" style="margin: 0 0 0.4rem;">Join Librika</h1>
+        <p class="lib-text-body" style="margin: 0; font-size: 0.9rem;">Select your library workspace to get started</p>
+      </div>
+
+      <div class="type-choice-grid">
+        <button type="button" class="type-choice-card" onclick="chooseAccountType('school')">
+          <div class="type-choice-icon" style="background: rgba(67, 97, 238, 0.12); color: #4361EE;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg></div>
+          <div>
+            <div style="font-size: 1rem; font-weight: 700; color: #0F172A;">School / Institution Account</div>
+            <div style="font-size: 0.82rem; color: #64748B; margin-top: 2px;">Activate your student or staff account registered by your school</div>
+          </div>
+        </button>
+
+        <button type="button" class="type-choice-card" onclick="chooseAccountType('personal')">
+          <div class="type-choice-icon" style="background: rgba(16, 185, 129, 0.12); color: #10B981;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <div>
+            <div style="font-size: 1rem; font-weight: 700; color: #0F172A;">Personal Library (Free)</div>
+            <div style="font-size: 0.82rem; color: #64748B; margin-top: 2px;">Create your own private digital bookshelf &amp; reading tracker</div>
+          </div>
+        </button>
+      </div>
+
+      <div style="margin-top: 1.25rem; text-align: center; font-size: 0.875rem; color: var(--lib-text-secondary);">
+        Already have an account? <a href="/login" style="color: var(--lib-primary); font-weight: 700; text-decoration: none;">Sign In</a>
+      </div>
+    </div>
+
+    <!-- STEP 2A: School Directory Verification -->
+    <div id="step2SchoolPanel" style="display: none;">
+      <button type="button" class="reg-step-back" onclick="goToStep(1)">← Change account type</button>
+      <h2 class="lib-heading-lg" style="margin: 0 0 0.35rem; font-size: 1.3rem;">Verify School Record</h2>
+      <p class="lib-text-body" style="margin: 0 0 1.25rem; font-size: 0.875rem;">Enter your school details so we can match your record.</p>
+
+      <div class="lib-form-group school-suggestions">
+        <label class="lib-label" for="verify_school_name">School Name</label>
+        <input class="reg-input" type="text" id="verify_school_name" placeholder="Type school name to search..." autocomplete="off" oninput="searchSchools(this.value)">
+        <div class="school-dropdown" id="schoolDropdown"></div>
+      </div>
+
+      <div class="lib-form-group">
+        <label class="lib-label" for="verify_school_code">School Code *</label>
+        <input class="reg-input" type="text" id="verify_school_code" placeholder="e.g. VBPGZ" autocomplete="off" style="text-transform: uppercase;">
+      </div>
+
+      <div class="lib-form-group">
+        <label class="lib-label" for="verify_admission_no">Admission / Member Number *</label>
+        <input class="reg-input" type="text" id="verify_admission_no" placeholder="Enter your admission or ID number" autocomplete="off">
+      </div>
+
+      <div class="lib-form-group">
+        <label class="lib-label" for="verify_full_name">Student / Member Full Name *</label>
+        <input class="reg-input" type="text" id="verify_full_name" placeholder="Enter your full name" autocomplete="name">
+      </div>
+
+      <button type="button" class="lib-btn lib-btn-primary reg-btn-lg" id="btnVerifySchool" onclick="verifySchoolMember()">
+        <span>Verify &amp; Continue</span>
+        <span>→</span>
+      </button>
+    </div>
+
+    <!-- STEP 3A & STEP 2B: Credentials Form (AJAX submitted — never clears fields on error) -->
+    <form method="POST" action="/register" enctype="multipart/form-data" id="registerFinalForm" style="display: none;" novalidate>
+      <input type="hidden" name="account_type" id="account_type" value="school">
+      <input type="hidden" name="school_code" id="final_school_code" value="">
+      <input type="hidden" name="country" id="reg_country" value="India">
+      <input type="hidden" name="country_code" id="reg_country_code" value="+91">
+
+      <button type="button" class="reg-step-back" id="btnBackFromForm" onclick="backFromFinalForm()">← Back</button>
+
+      <!-- Verified School Banner -->
+      <div class="verified-banner" id="verifiedSchoolBanner" style="display: none;">
+        <div style="font-weight: 700; margin-bottom: 2px;">✓ School Record Verified</div>
+        <div id="verifiedSummaryText"></div>
+      </div>
+
+      <!-- Personal-only fields -->
+      <div id="personalOnlyFields" style="display: none;">
+        <div style="margin-bottom: 1rem;">
+          <h2 class="lib-heading-lg" style="margin: 0 0 0.25rem; font-size: 1.3rem;">Create Personal Library</h2>
+          <p class="lib-text-body" style="margin: 0; font-size: 0.875rem;">Start free and upgrade anytime.</p>
+        </div>
+
+        <div class="lib-form-group">
+          <label class="lib-label" for="name">Your Full Name *</label>
+          <input class="reg-input" type="text" id="name" name="name" placeholder="e.g. Aarav Sharma" autocomplete="name">
+          <div class="field-hint error" id="hint_name"></div>
+        </div>
+
+        <div class="lib-form-group">
+          <label class="lib-label" for="library_name">Personal Library Name *</label>
+          <input class="reg-input" type="text" id="library_name" name="library_name" placeholder="e.g. My Home Bookshelf">
+          <div class="field-hint error" id="hint_library_name"></div>
+        </div>
+      </div>
+
+      <!-- School-only header -->
+      <div id="schoolCredentialsHeader" style="display: none; margin-bottom: 1rem;">
+        <h2 class="lib-heading-lg" style="margin: 0 0 0.25rem; font-size: 1.3rem;">Set Login Credentials</h2>
+        <p class="lib-text-body" style="margin: 0; font-size: 0.875rem;">Add your country, mobile number, and choose a strong password.</p>
+      </div>
+
+      <!-- Searchable Country Selector -->
+      <div class="lib-form-group country-picker-wrap">
+        <label class="lib-label">Country *</label>
+        <button type="button" class="country-trigger" id="regCountryTrigger" onclick="toggleRegCountryDropdown()">
+          <span id="regCountryLabel">India (IN) • +91</span>
+          <span style="font-size:0.75rem;color:#64748B;">▼</span>
+        </button>
+        <div class="country-dropdown" id="regCountryDropdown">
+          <div class="country-search-box">
+            <input type="text" class="country-search-input" id="regCountrySearch" placeholder="Search country, code (IN, US) or +91..." oninput="filterRegCountries(this.value)">
+          </div>
+          <div id="regCountryList"></div>
+        </div>
+      </div>
+
+      <!-- Mobile Number with Dynamic Country Code & Live 10-Digit Validation -->
+      <div class="lib-form-group">
+        <label class="lib-label" for="phone">10-Digit Mobile Number (Login ID) *</label>
+        <div class="phone-input-group">
+          <div class="dial-code-badge" id="regDialCodeBadge">+91</div>
+          <input class="reg-input" type="tel" id="phone" name="phone" placeholder="9876543210" maxlength="10" required autocomplete="tel-national" inputmode="numeric" oninput="validatePhoneLive()">
+        </div>
+        <div class="field-hint muted" id="hint_phone">Enter a 10-digit mobile number (0/10)</div>
+      </div>
+
+      <!-- Email -->
+      <div class="lib-form-group">
+        <label class="lib-label" for="email">Email Address <small style="color:var(--lib-text-secondary);">(Recommended for Welcome Email)</small></label>
+        <input class="reg-input" type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email">
+        <div class="field-hint error" id="hint_email"></div>
+      </div>
+
+      <!-- Create Password with Strength Meter, Suggestion & Show/Hide Toggle -->
+      <div class="lib-form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label class="lib-label" for="password" style="margin-bottom:0;">Create Password *</label>
+          <button type="button" class="suggest-pw-btn" onclick="suggestStrongPassword()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg> Suggest Strong Password</button>
+        </div>
+        <div class="pw-input-wrap">
+          <input class="reg-input" type="password" id="password" name="password" placeholder="Min 6 characters (8+ recommended)" required autocomplete="new-password" minlength="6" oninput="checkPasswordLive()">
+          <button type="button" class="pw-eye-btn" onclick="toggleRegPassword('password', this)" aria-label="Show or hide password" title="Show/Hide Password"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <div class="pw-strength-bar"><div class="pw-strength-fill" id="pwStrengthFill"></div></div>
+        <div class="field-hint muted" id="hint_password">Use uppercase, lowercase, numbers &amp; symbols for a strong password</div>
+      </div>
+
+      <!-- Confirm Password with Immediate Mismatch Warning & Show/Hide Toggle -->
+      <div class="lib-form-group">
+        <label class="lib-label" for="confirm_password">Confirm Password *</label>
+        <div class="pw-input-wrap">
+          <input class="reg-input" type="password" id="confirm_password" name="confirm_password" placeholder="Re-enter password" required autocomplete="new-password" minlength="6" oninput="checkPasswordLive()">
+          <button type="button" class="pw-eye-btn" onclick="toggleRegPassword('confirm_password', this)" aria-label="Show or hide confirm password" title="Show/Hide Password"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+        <div class="field-hint" id="hint_confirm_password"></div>
+      </div>
+
+      <div class="lib-form-group" style="display:flex;align-items:flex-start;gap:0.6rem;margin:1rem 0;">
+        <input type="checkbox" id="terms" name="terms" required style="width:18px;height:18px;margin-top:2px;cursor:pointer;">
+        <label for="terms" style="font-size:0.84rem;color:var(--lib-text-secondary);cursor:pointer;line-height:1.45;">
+          I agree to the <a href="/terms" target="_blank" style="color:var(--lib-primary);font-weight:600;text-decoration:none;">Terms of Service</a> and <a href="/privacy" target="_blank" style="color:var(--lib-primary);font-weight:600;text-decoration:none;">Privacy Policy</a>.
+        </label>
+      </div>
+
+      <button type="submit" class="lib-btn lib-btn-primary reg-btn-lg" id="btnSubmitRegister">
+        <span id="submitBtnText">Complete Registration</span>
+        <span>→</span>
+      </button>
+    </form>
+
+    <!-- Persistent Bottom Return-to-Home Footer -->
+    <div class="web-home-link" style="margin-top:1.35rem;padding-top:1rem;border-top:1px solid #F1F5F9;display:flex;align-items:center;justify-content:center;gap:0.85rem;flex-wrap:wrap;font-size:0.82rem;color:#64748B;">
+      <a href="/" style="display:inline-flex;align-items:center;gap:5px;color:#334155;font-weight:600;text-decoration:none;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Return to Home</span>
+      </a>
+      <span>•</span>
+      <a href="/demo" style="color:#64748B;text-decoration:none;font-weight:600;">Demo Mode</a>
+      <span>•</span>
+      <a href="/support" style="color:#64748B;text-decoration:none;font-weight:600;">Help</a>
+    </div>
+  </div>
 </div>
 
-<% block('scripts', function(){ %>
 <script>
-function toggleAccountType() {
-    const type = document.getElementById('account_type').value;
-    const schoolFields = document.getElementById('schoolFields');
-    const personalFields = document.getElementById('personalFields');
-    const libraryNameInput = document.getElementById('library_name');
-    const emailInput = document.getElementById('email');
-    const schoolCodeInput = document.getElementById('school_code');
-    const nameLabel = document.getElementById('lbl_name');
-    if (type === 'personal') {
-        schoolFields.style.display = 'none';
-        personalFields.style.display = 'block';
-        libraryNameInput.required = true;
-        emailInput.required = true;
-        schoolCodeInput.required = false;
-        nameLabel.innerText = "Owner Name";
-    } else {
-        schoolFields.style.display = 'block';
-        personalFields.style.display = 'none';
-        libraryNameInput.required = false;
-        emailInput.required = false;
-        schoolCodeInput.required = true;
-        nameLabel.innerText = "Full Name";
-    }
+let selectedType = '<%= typeof initialType !== "undefined" ? initialType : "" %>';
+let schoolSearchTimer = null;
+let allCountries = [];
+
+async function loadCountries() {
+  try {
+    const res = await fetch('/api/countries');
+    const data = await res.json();
+    allCountries = data.countries || [];
+    renderRegCountries(allCountries);
+  } catch (e) {
+    allCountries = [{ iso2: 'IN', name: 'India', dial_code: '+91' }];
+    renderRegCountries(allCountries);
+  }
 }
-document.addEventListener('DOMContentLoaded', toggleAccountType);
+
+function renderRegCountries(list) {
+  const container = document.getElementById('regCountryList');
+  if (!container) return;
+  if (!list.length) {
+    container.innerHTML = '<div style="padding:0.75rem;font-size:0.85rem;color:#64748B;text-align:center;">No matching country</div>';
+    return;
+  }
+  container.innerHTML = list.map(c =>
+    `<div class="country-dropdown-item" onclick="selectRegCountry('${String(c.name).replace(/'/g, "\\'")}', '${String(c.iso2)}', '${String(c.dial_code)}')">
+      <span><strong>${c.name}</strong> <span style="color:#64748B;font-size:0.78rem;">(${c.iso2})</span></span>
+      <span style="font-weight:700;color:#4361EE;">${c.dial_code}</span>
+    </div>`
+  ).join('');
+}
+
+function toggleRegCountryDropdown() {
+  const dd = document.getElementById('regCountryDropdown');
+  const open = dd.style.display === 'block';
+  dd.style.display = open ? 'none' : 'block';
+  if (!open) {
+    const search = document.getElementById('regCountrySearch');
+    if (search) { search.value = ''; filterRegCountries(''); search.focus(); }
+  }
+}
+
+function filterRegCountries(q) {
+  const term = String(q || '').trim().toLowerCase();
+  const filtered = term
+    ? allCountries.filter(c => c.name.toLowerCase().includes(term) || c.iso2.toLowerCase().includes(term) || c.dial_code.includes(term))
+    : allCountries;
+  renderRegCountries(filtered);
+}
+
+function selectRegCountry(name, iso2, dialCode) {
+  document.getElementById('reg_country').value = name;
+  document.getElementById('reg_country_code').value = dialCode;
+  document.getElementById('regCountryLabel').textContent = `${name} (${iso2}) • ${dialCode}`;
+  document.getElementById('regDialCodeBadge').textContent = dialCode;
+  document.getElementById('regCountryDropdown').style.display = 'none';
+}
+
+function validatePhoneLive() {
+  const input = document.getElementById('phone');
+  const hint = document.getElementById('hint_phone');
+  const digits = input.value.replace(/\D/g, '').slice(0, 10);
+  if (input.value !== digits) input.value = digits;
+
+  input.classList.remove('input-error', 'input-valid');
+  if (digits.length === 0) {
+    hint.className = 'field-hint muted';
+    hint.textContent = 'Enter a 10-digit mobile number (0/10)';
+    return false;
+  }
+  if (digits.length < 10) {
+    hint.className = 'field-hint error';
+    hint.textContent = `Mobile number must be 10 digits (${digits.length}/10 entered)`;
+    return false;
+  }
+  input.classList.add('input-valid');
+  hint.className = 'field-hint success';
+ hint.textContent = '✓ Valid 10-digit mobile number';
+  return true;
+}
+
+function toggleRegPassword(inputId, btn) {
+  const inp = document.getElementById(inputId);
+  if (!inp) return;
+  if (inp.type === 'password') {
+    inp.type = 'text';
+ btn.textContent = '';
+  } else {
+    inp.type = 'password';
+ btn.textContent = '';
+  }
+}
+
+function suggestStrongPassword() {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const nums = '23456789';
+  const syms = '@#$!&*';
+  const pick = (s) => s[Math.floor(Math.random() * s.length)];
+  let chars = [pick(upper), pick(upper), pick(lower), pick(lower), pick(lower), pick(nums), pick(nums), pick(syms)];
+  const all = upper + lower + nums + syms;
+  while (chars.length < 12) chars.push(pick(all));
+  chars = chars.sort(() => Math.random() - 0.5).join('');
+
+  const pw = document.getElementById('password');
+  const cpw = document.getElementById('confirm_password');
+  pw.value = chars;
+  cpw.value = chars;
+  pw.type = 'text';
+  cpw.type = 'text';
+ document.querySelectorAll('.pw-eye-btn').forEach(b => b.textContent = '');
+  checkPasswordLive();
+}
+
+function checkPasswordLive() {
+  const pw = document.getElementById('password');
+  const cpw = document.getElementById('confirm_password');
+  const fill = document.getElementById('pwStrengthFill');
+  const pwHint = document.getElementById('hint_password');
+  const cpwHint = document.getElementById('hint_confirm_password');
+  const val = pw.value || '';
+
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 8) score++;
+  if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+  if (/\d/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+
+  pw.classList.remove('input-error', 'input-valid');
+  if (!val) {
+    fill.style.width = '0%';
+    pwHint.className = 'field-hint muted';
+    pwHint.textContent = 'Use uppercase, lowercase, numbers & symbols for a strong password';
+  } else if (val.length < 6) {
+    fill.style.width = '25%';
+    fill.style.backgroundColor = '#EF4444';
+    pw.classList.add('input-error');
+    pwHint.className = 'field-hint error';
+    pwHint.textContent = 'Too short — minimum 6 characters required';
+  } else if (score <= 2) {
+    fill.style.width = '50%';
+    fill.style.backgroundColor = '#F59E0B';
+    pwHint.className = 'field-hint muted';
+    pwHint.textContent = 'Fair password — add uppercase, numbers or symbols to strengthen';
+  } else {
+    fill.style.width = '100%';
+    fill.style.backgroundColor = '#10B981';
+    pw.classList.add('input-valid');
+    pwHint.className = 'field-hint success';
+ pwHint.textContent = '✓ Strong password';
+  }
+
+  cpw.classList.remove('input-error', 'input-valid');
+  if (!cpw.value) {
+    cpwHint.className = 'field-hint';
+    cpwHint.textContent = '';
+    return val.length >= 6;
+  }
+  if (val !== cpw.value) {
+    cpw.classList.add('input-error');
+    cpwHint.className = 'field-hint error';
+ cpwHint.textContent = '✗ Passwords do not match';
+    return false;
+  }
+  cpw.classList.add('input-valid');
+  cpwHint.className = 'field-hint success';
+ cpwHint.textContent = '✓ Passwords match';
+  return val.length >= 6;
+}
+
+function setProgress(pct, label) {
+  document.getElementById('regProgressFill').style.width = pct + '%';
+  document.getElementById('regProgressLabel').textContent = label;
+}
+
+function showFeedback(message, isError = true) {
+  const el = document.getElementById('verifyFeedback');
+  if (!message) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  el.style.background = isError ? '#FEF2F2' : '#ECFDF5';
+  el.style.border = isError ? '1px solid #FCA5A5' : '1px solid #A7F3D0';
+  el.style.color = isError ? '#991B1B' : '#065F46';
+  el.innerHTML = message;
+}
+
+function clearFieldErrors() {
+  ['name', 'library_name', 'phone', 'email', 'password', 'confirm_password'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.classList.remove('input-error');
+    if (id === 'name' || id === 'library_name' || id === 'email') {
+      const h = document.getElementById('hint_' + id);
+      if (h) h.textContent = '';
+    }
+  });
+}
+
+function highlightFieldError(field, message) {
+  showFeedback(message, true);
+  if (!field || field === 'general') return;
+  const inp = document.getElementById(field);
+  const hint = document.getElementById('hint_' + field);
+  if (inp) {
+    inp.classList.add('input-error');
+    inp.focus();
+  }
+  if (hint) {
+    hint.className = 'field-hint error';
+    hint.textContent = message;
+  }
+}
+
+function goToStep(step) {
+  showFeedback('');
+  document.getElementById('step1Panel').style.display = 'none';
+  document.getElementById('step2SchoolPanel').style.display = 'none';
+  document.getElementById('registerFinalForm').style.display = 'none';
+
+  if (step === 1) {
+    setProgress(33, 'Step 1 of 3');
+    document.getElementById('step1Panel').style.display = 'block';
+  } else if (step === '2school') {
+    setProgress(66, 'Step 2 of 3');
+    document.getElementById('step2SchoolPanel').style.display = 'block';
+  } else if (step === '3school') {
+    setProgress(100, 'Step 3 of 3');
+    document.getElementById('registerFinalForm').style.display = 'block';
+    document.getElementById('personalOnlyFields').style.display = 'none';
+    document.getElementById('schoolCredentialsHeader').style.display = 'block';
+    document.getElementById('verifiedSchoolBanner').style.display = 'block';
+    document.getElementById('name').required = false;
+    document.getElementById('library_name').required = false;
+    document.getElementById('email').required = false;
+    document.getElementById('submitBtnText').textContent = 'Activate Account';
+  } else if (step === '2personal') {
+    setProgress(100, 'Step 2 of 2');
+    document.getElementById('registerFinalForm').style.display = 'block';
+    document.getElementById('personalOnlyFields').style.display = 'block';
+    document.getElementById('schoolCredentialsHeader').style.display = 'none';
+    document.getElementById('verifiedSchoolBanner').style.display = 'none';
+    document.getElementById('name').required = true;
+    document.getElementById('library_name').required = true;
+    document.getElementById('email').required = true;
+    document.getElementById('submitBtnText').textContent = 'Create Free Personal Library';
+  }
+}
+
+function chooseAccountType(type) {
+  selectedType = type;
+  document.getElementById('account_type').value = type;
+  if (type === 'personal') {
+    goToStep('2personal');
+  } else {
+    goToStep('2school');
+  }
+}
+
+function backFromFinalForm() {
+  if (selectedType === 'personal') {
+    goToStep(1);
+  } else {
+    goToStep('2school');
+  }
+}
+
+function searchSchools(q) {
+  clearTimeout(schoolSearchTimer);
+  const dropdown = document.getElementById('schoolDropdown');
+  if (!q || q.trim().length < 2) {
+    dropdown.style.display = 'none';
+    return;
+  }
+  schoolSearchTimer = setTimeout(async () => {
+    try {
+      const res = await fetch('/api/auth/schools?q=' + encodeURIComponent(q.trim()));
+      const data = await res.json();
+      if (!data.schools || data.schools.length === 0) {
+        dropdown.style.display = 'none';
+        return;
+      }
+      dropdown.innerHTML = data.schools.map(s =>
+        `<div class="school-dropdown-item" onclick="pickSchool('${String(s.name).replace(/'/g, "\\'")}', '${String(s.school_code).replace(/'/g, "\\'")}')">
+          <span><strong>${s.name}</strong></span>
+          <span style="font-size:0.75rem;color:#4361EE;font-weight:700;">${s.school_code}</span>
+        </div>`
+      ).join('');
+      dropdown.style.display = 'block';
+    } catch (e) {
+      dropdown.style.display = 'none';
+    }
+  }, 220);
+}
+
+function pickSchool(name, code) {
+  document.getElementById('verify_school_name').value = name;
+  document.getElementById('verify_school_code').value = code;
+  document.getElementById('schoolDropdown').style.display = 'none';
+}
+
+async function verifySchoolMember() {
+  const schoolName = document.getElementById('verify_school_name').value.trim();
+  const schoolCode = document.getElementById('verify_school_code').value.trim();
+  const admissionNo = document.getElementById('verify_admission_no').value.trim();
+  const fullName = document.getElementById('verify_full_name').value.trim();
+  const btn = document.getElementById('btnVerifySchool');
+
+  if (!schoolCode || !admissionNo || !fullName) {
+    showFeedback('Please enter your School Code, Admission Number, and Full Name.');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<span>Verifying with School Directory...</span>';
+  showFeedback('');
+
+  try {
+    const res = await fetch('/api/auth/verify-school-member', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ school_name: schoolName, school_code: schoolCode, admission_no: admissionNo, full_name: fullName })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.success) {
+      let msg = data.message || 'Verification failed.';
+      if (data.code === 'ALREADY_ACTIVATED') {
+        msg += ' <br><a href="/login" style="color:#1D4ED8;font-weight:700;text-decoration:underline;">Go to Sign In →</a>';
+      }
+      showFeedback(msg, true);
+      return;
+    }
+
+    const m = data.member;
+    document.getElementById('final_school_code').value = m.school_code;
+    document.getElementById('verifiedSummaryText').textContent =
+      `${m.name} • ${m.school_name} (${m.school_code}) • Adm: ${m.admission_no}` + (m.class_name ? ` • Class ${m.class_name}` : '');
+    if (m.email) document.getElementById('email').value = m.email;
+    if (m.phone) {
+      document.getElementById('phone').value = String(m.phone).replace(/\D/g, '').slice(-10);
+      validatePhoneLive();
+    }
+
+    goToStep('3school');
+  } catch (err) {
+    showFeedback('Network error while verifying school record. Please try again.');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<span>Verify &amp; Continue</span><span>→</span>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  loadCountries();
+
+  if (selectedType === 'school' || selectedType === 'personal') {
+    chooseAccountType(selectedType);
+  } else {
+    goToStep(1);
+  }
+
+  document.addEventListener('click', function(e) {
+    const dd = document.getElementById('schoolDropdown');
+    if (dd && !e.target.closest('.school-suggestions')) dd.style.display = 'none';
+    const cdd = document.getElementById('regCountryDropdown');
+    if (cdd && !e.target.closest('.country-picker-wrap')) cdd.style.display = 'none';
+  });
+
+  const form = document.getElementById('registerFinalForm');
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    clearFieldErrors();
+    showFeedback('');
+
+    const isPersonal = document.getElementById('account_type').value === 'personal';
+    if (isPersonal && !document.getElementById('name').value.trim()) {
+      return highlightFieldError('name', 'Please enter your full name.');
+    }
+    if (isPersonal && !document.getElementById('library_name').value.trim()) {
+      return highlightFieldError('library_name', 'Please enter a name for your Personal Library.');
+    }
+    if (!validatePhoneLive()) {
+      return highlightFieldError('phone', 'Please enter a valid 10-digit mobile number.');
+    }
+    const pw = document.getElementById('password').value;
+    const cpw = document.getElementById('confirm_password').value;
+    if (!pw || pw.length < 6) {
+      return highlightFieldError('password', 'Password must be at least 6 characters long.');
+    }
+    if (pw !== cpw) {
+      checkPasswordLive();
+      return highlightFieldError('confirm_password', 'Passwords do not match. Please fix before continuing.');
+    }
+    if (!document.getElementById('terms').checked) {
+      return showFeedback('Please agree to the Terms of Service and Privacy Policy.', true);
+    }
+
+    const btn = document.getElementById('btnSubmitRegister');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>Saving...</span>';
+
+    try {
+      const formData = new FormData(form);
+      const res = await fetch('/register', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        highlightFieldError(data.field || 'general', data.message || 'Please check the highlighted field and try again.');
+        return;
+      }
+      window.location.href = data.redirectUrl || '/complete-profile';
+    } catch (err) {
+      showFeedback('Network error. Your entered values are preserved—please try again.', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  });
+});
 </script>
-<% }) %>

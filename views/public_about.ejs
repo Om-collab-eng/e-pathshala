@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Librika — The Modern Education &amp; Library Cloud</title>
+  <meta name="description" content="Discover Librika's mission to modernize school libraries, empower librarians, and make digital learning accessible for institutions worldwide.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/mobile-first.css">
+  <link rel="stylesheet" href="/coursera-librika.css">
+  
+  <!-- SEO, OpenGraph & Schema.org JSON-LD -->
+  <%- include('partials/seo_meta', {
+ ogTitle: 'About Librika — The Modern Education & Library Cloud',
+ ogDesc: "Discover Librika's mission to modernize school libraries, empower librarians, and make digital learning accessible for institutions worldwide.",
+ canonicalUrl: 'https://librika.in/about',
+ breadcrumbName: 'About Us' }) %>
+  <style>
+    :root {
+      --primary: #4361EE;
+      --primary-hover: #3751D4;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --bg-page: #F8FAFC;
+      --border-color: #E2E8F0;
+      --card-bg: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.coursera-theme {
+      background-color: var(--bg-page) !important;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .pub-hero {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
+      padding: 4.5rem 1.5rem 4rem 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .pub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1px solid #C7D2FE;
+      margin-bottom: 1.25rem;
+    }
+    .pub-hero h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+      color: #0F172A;
+    }
+    .pub-hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto 2.5rem auto;
+      line-height: 1.6;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .stat-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem 1rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .stat-card .num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 0.25rem;
+    }
+    .stat-card .label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .pub-container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 4rem 1.5rem;
+    }
+    .about-story-section {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 3.5rem;
+      align-items: center;
+      margin-bottom: 5rem;
+    }
+    .about-story-text h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+    .about-story-text p {
+      font-size: 1rem;
+      color: #334155;
+      line-height: 1.7;
+      margin-bottom: 1.25rem;
+    }
+    .about-visual-box {
+      background: #0F172A;
+      border-radius: 20px;
+      padding: 2.5rem;
+      color: #FFFFFF;
+      box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.25);
+    }
+    .about-visual-box h3 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #F8FAFC;
+    }
+    .about-visual-box ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .about-visual-box li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.92rem;
+      color: #CBD5E1;
+      line-height: 1.5;
+    }
+    .values-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+      margin-top: 2rem;
+    }
+    .val-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+    }
+    .val-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #EEF2FF;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .val-card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .val-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .cta-banner {
+      background: linear-gradient(135deg, #4361EE 0%, #3046C7 100%);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 3.5rem 2.5rem;
+      text-align: center;
+      margin-top: 4rem;
+      box-shadow: 0 15px 30px rgba(67, 97, 238, 0.25);
+    }
+    .cta-banner h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+    }
+    .cta-banner p {
+      font-size: 1.05rem;
+      opacity: 0.9;
+      max-width: 600px;
+      margin: 0 auto 2rem auto;
+    }
+    .cta-btn-white {
+      background: #FFFFFF;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+      padding: 0.85rem 1.75rem;
+      border-radius: 10px;
+      display: inline-block;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      transition: transform 0.15s ease;
+    }
+    .cta-btn-white:hover {
+      transform: translateY(-2px);
+    }
+    @media (max-width: 900px) {
+      .stats-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .about-story-section {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+      .values-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="coursera-theme">
+
+  <!-- Include Public Header -->
+  <%- include('partials/public_header', { activeNav: 'about' }) %>
+
+  <!-- Hero Section -->
+  <header class="pub-hero">
+    <div class="pub-badge">
+      <span>OUR PURPOSE &amp; STORY</span>
+    </div>
+    <h1>Empowering Modern Education Through Technology</h1>
+    <p>Librika connects physical school libraries with the digital future—uniting circulation, interactive e-learning, live classrooms, and parental transparency into one seamless cloud workspace.</p>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="num">520+</div>
+        <div class="label">Partner Institutions</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">45,000+</div>
+        <div class="label">Active Scholars</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">12,500+</div>
+        <div class="label">Cataloged Volumes</div>
+      </div>
+      <div class="stat-card">
+        <div class="num">99.98%</div>
+        <div class="label">Historical Uptime</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Content Section -->
+  <div class="pub-container">
+    
+    <div class="about-story-section">
+      <div class="about-story-text">
+        <h2>From Manual Registers to Cloud Orchestration</h2>
+        <p>
+          For decades, educational libraries were burdened by brittle software, outdated desktop databases, manual paper ledgers, and fragmented communication between librarians, teachers, and parents.
+        </p>
+        <p>
+          Librika was born to reimagine library management from the ground up: a lightning-fast, zero-maintenance cloud SaaS platform that treats school librarians as community architects and students as curious explorers.
+        </p>
+        <p>
+          Today, Librika powers full barcode and AI book scanning, interactive chapter quizzes, automated due-date notifications, and a collaborative live video classroom engine—all governed by strict data privacy and institutional multi-tenancy.
+        </p>
+      </div>
+
+      <div class="about-visual-box">
+        <h3>The Unified Librika Ecosystem</h3>
+        <ul>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Librarians:</strong> 9 dedicated modules covering cataloging, RFID/barcode scanning, member ledgers, and inventory audits.</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Students &amp; Teachers:</strong> Digital e-library, gamified reading goals, book-based quizzes, and live classrooms.</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Parents:</strong> Real-time oversight into reading milestones, attendance, and zero surprise fines.</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Personal Scholars:</strong> Private cataloging, personal book lending, and private reading journal.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Core Values -->
+    <div style="text-align: center; margin-bottom: 2rem;">
+      <h2 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.02em;">Our Guiding Principles</h2>
+      <p style="color: var(--text-muted); font-size: 1.05rem;">The commitments that drive our software design and institutional partnerships.</p>
+    </div>
+
+    <div class="values-grid">
+      <div class="val-card">
+        <div class="val-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <h3>Student Data Privacy</h3>
+        <p>We believe learning data is sacred. We never sell student records, run targeted behavioral ads, or commercialize school activity logs.</p>
+      </div>
+
+      <div class="val-card">
+        <div class="val-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        </div>
+        <h3>Simplicity Without Compromise</h3>
+        <p>Enterprise power with the elegance of modern consumer software. No bulky servers, complex IT installations, or outdated clunky menus.</p>
+      </div>
+
+      <div class="val-card">
+        <div class="val-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </div>
+        <h3>High-Reliability SLA</h3>
+        <p>Backed by redundant backups, 99.9% uptime commitments, and proactive real-time system monitoring during peak school operating hours.</p>
+      </div>
+    </div>
+
+    <!-- CTA Section -->
+    <div class="cta-banner">
+      <h2>Transform Your School's Library Today</h2>
+      <p>Join hundreds of forward-thinking institutions modernizing their academic ecosystems with Librika.</p>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/login?demo=1" class="cta-btn-white"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Explore Live Sandbox</a>
+        <a href="/contact" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.4); color: #FFFFFF; text-decoration: none; font-weight: 700; padding: 0.85rem 1.75rem; border-radius: 10px; display: inline-block;">Schedule Institutional Demo</a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Include Public Footer -->
+  <%- include('partials/public_footer') %>
+
+</body>
+</html>

@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title><%= title %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(145deg, #F8FAFC 0%, #EEF2FF 100%);
+      color: #0F172A;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .av2-shell {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px 40px;
+    }
+    .av2-topbar {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .av2-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: #0F172A;
+      font-weight: 800;
+      font-size: 1.15rem;
+    }
+    .av2-link-muted {
+      color: #475569;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .av2-card {
+      width: 100%;
+      max-width: 520px;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+    @media (min-width: 540px) {
+      .av2-card { padding: 30px 28px; }
+    }
+    .av2-progress-wrap {
+      margin-bottom: 20px;
+    }
+    .av2-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #64748B;
+      margin-bottom: 6px;
+    }
+    .av2-progress-bar {
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .av2-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #4F46E5);
+      width: 33%;
+      transition: width 0.25s ease;
+    }
+    .av2-title {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .av2-sub {
+      margin: 0 0 20px;
+      color: #64748B;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .av2-choice {
+      border: 2px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: #FFFFFF;
+      text-align: left;
+      width: 100%;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .av2-choice:hover, .av2-choice:focus-visible {
+      border-color: #2563EB;
+      background: #F8FAFF;
+      outline: none;
+    }
+    .av2-choice-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .av2-choice h3 {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .av2-choice p {
+      margin: 0;
+      font-size: 0.84rem;
+      color: #64748B;
+      line-height: 1.4;
+    }
+    .av2-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #F1F5F9;
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .av2-tab {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #475569;
+      cursor: pointer;
+    }
+    .av2-tab.active {
+      background: #FFFFFF;
+      color: #0F172A;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+    .av2-field {
+      margin-bottom: 14px;
+    }
+    .av2-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 6px;
+    }
+    .av2-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .av2-input:focus { border-color: #2563EB; }
+    .av2-btn {
+      width: 100%;
+      min-height: 46px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .av2-btn-primary {
+      background: #2563EB;
+      color: #FFFFFF;
+    }
+    .av2-btn-primary:hover { background: #1D4ED8; }
+    .av2-btn-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+    .av2-btn-google {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1.5px solid #CBD5E1;
+      margin-bottom: 12px;
+    }
+    .av2-btn-back {
+      background: transparent;
+      border: none;
+      color: #475569;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 0;
+      margin-bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .av2-alert {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .av2-alert-err { background: #FEE2E2; border: 1px solid #FCA5A5; color: #991B1B; }
+    .av2-alert-ok { background: #DCFCE7; border: 1px solid #86EFAC; color: #166534; }
+    .av2-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: #94A3B8;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .av2-divider::before, .av2-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #E2E8F0;
+    }
+    .av2-step { display: none; }
+    .av2-step.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="av2-shell">
+    <div class="av2-topbar">
+      <a href="/" class="av2-brand">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2.4"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>Librika</span>
+      </a>
+      <a href="/login" class="av2-link-muted">Classic Login</a>
+    </div>
+
+    <div class="av2-card">
+      <div class="av2-progress-wrap">
+        <div class="av2-progress-meta">
+          <span id="av2StepLabel">Step 1 of 3 · Account Type</span>
+          <span id="av2StepPct">33%</span>
+        </div>
+        <div class="av2-progress-bar">
+          <div class="av2-progress-fill" id="av2ProgressFill"></div>
+        </div>
+      </div>
+
+      <div id="av2AlertBox" class="av2-alert av2-alert-err" style="display:<%= error ? 'block' : 'none' %>;"><%= error || '' %></div>
+
+      <!-- STEP 1: ACCOUNT TYPE SELECTION -->
+      <section class="av2-step active" id="step-select-type">
+        <h1 class="av2-title">Welcome to Librika</h1>
+        <p class="av2-sub">Choose how you want to sign in or set up your library account.</p>
+
+        <button type="button" class="av2-choice" onclick="selectAccountType('school')">
+          <div class="av2-choice-icon" style="background:#EFF6FF;color:#2563EB;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>
+          </div>
+          <div>
+            <h3>School Login</h3>
+            <p>For students, teachers, and staff registered through a participating school.</p>
+          </div>
+        </button>
+
+        <button type="button" class="av2-choice" onclick="selectAccountType('personal')">
+          <div class="av2-choice-icon" style="background:#ECFDF5;color:#059669;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </div>
+          <div>
+            <h3>Personal Library</h3>
+            <p>For independent readers building and managing their own personal collection.</p>
+          </div>
+        </button>
+      </section>
+
+      <!-- STEP 2A: SCHOOL LOGIN & DB VERIFICATION -->
+      <section class="av2-step" id="step-school">
+        <button type="button" class="av2-btn-back" onclick="goStep('step-select-type', 'Step 1 of 3 · Account Type', 33)">← Back</button>
+        <h2 class="av2-title">School Portal</h2>
+        <p class="av2-sub">First-time students verify against their school database; existing users can sign in directly.</p>
+
+        <div class="av2-tabs">
+          <button type="button" class="av2-tab active" id="tabSchoolVerifyBtn" onclick="switchSchoolMode('verify')">Verify Student</button>
+          <button type="button" class="av2-tab" id="tabSchoolLoginBtn" onclick="switchSchoolMode('login')">Sign In</button>
+        </div>
+
+        <!-- Verify Against School DB -->
+        <form id="schoolVerifyForm" onsubmit="submitSchoolVerify(event)">
+          <div class="av2-field">
+            <label class="av2-label" for="svSchoolName">School Name</label>
+            <input type="text" id="svSchoolName" class="av2-input" placeholder="e.g. Delhi Public School">
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="svSchoolCode">School Code *</label>
+            <input type="text" id="svSchoolCode" class="av2-input" placeholder="e.g. DPSGZB or SCH001" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="svAdmNo">Admission / Registration Number *</label>
+            <input type="text" id="svAdmNo" class="av2-input" placeholder="e.g. ADM2026001" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="svStudentName">Student Full Name *</label>
+            <input type="text" id="svStudentName" class="av2-input" placeholder="Enter your full name" required>
+          </div>
+          <button type="submit" id="btnSchoolVerify" class="av2-btn av2-btn-primary">Verify My School Record →</button>
+        </form>
+
+        <!-- Existing School Login -->
+        <form id="schoolLoginForm" style="display:none;" onsubmit="submitSchoolLogin(event)">
+          <div class="av2-field">
+            <label class="av2-label" for="slSchoolCode">School Code (Optional)</label>
+            <input type="text" id="slSchoolCode" class="av2-input" placeholder="e.g. DPSGZB">
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="slIdentifier">Phone, Email, or Admission No *</label>
+            <input type="text" id="slIdentifier" class="av2-input" placeholder="Enter login ID" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="slPassword">Password *</label>
+            <input type="password" id="slPassword" class="av2-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" id="btnSchoolLogin" class="av2-btn av2-btn-primary">Sign In to School Portal</button>
+          <div style="text-align:center;margin-top:12px;">
+            <a href="/forgot-password" class="av2-link-muted">Forgot Password?</a>
+          </div>
+        </form>
+      </section>
+
+      <!-- STEP 3A: SCHOOL ACCOUNT COMPLETION -->
+      <section class="av2-step" id="step-school-complete">
+        <button type="button" class="av2-btn-back" onclick="goStep('step-school', 'Step 2 of 3 · School Verification', 66)">← Back</button>
+        <h2 class="av2-title">Complete Your Account</h2>
+        <p class="av2-sub" id="scVerifiedBanner">Record verified! Set your email, mobile number, and password.</p>
+
+        <form id="schoolCompleteForm" onsubmit="submitSchoolComplete(event)">
+          <input type="hidden" id="scVerifyToken">
+          <div class="av2-field">
+            <label class="av2-label" for="scEmail">Email Address *</label>
+            <input type="email" id="scEmail" class="av2-input" placeholder="student@example.com" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="scPhone">Mobile Number (10-digit) *</label>
+            <input type="tel" id="scPhone" class="av2-input" placeholder="9876543210" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="scPassword">Create Password (min 6 chars) *</label>
+            <input type="password" id="scPassword" class="av2-input" minlength="6" placeholder="••••••••" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="scConfirmPassword">Confirm Password *</label>
+            <input type="password" id="scConfirmPassword" class="av2-input" minlength="6" placeholder="••••••••" required>
+          </div>
+          <button type="submit" id="btnSchoolComplete" class="av2-btn av2-btn-primary">Activate Account &amp; Continue →</button>
+        </form>
+      </section>
+
+      <!-- STEP 2B: PERSONAL LIBRARY AUTH -->
+      <section class="av2-step" id="step-personal">
+        <button type="button" class="av2-btn-back" onclick="goStep('step-select-type', 'Step 1 of 3 · Account Type', 33)">← Back</button>
+        <h2 class="av2-title">Personal Library</h2>
+        <p class="av2-sub">Start with your Free Personal Library — upgrade anytime.</p>
+
+        <a href="/auth/v2/google" class="av2-btn av2-btn-google">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+          <span>Continue with Google</span>
+        </a>
+
+        <div class="av2-divider">OR CONTINUE WITH EMAIL</div>
+
+        <div class="av2-tabs">
+          <button type="button" class="av2-tab active" id="tabPersonalRegBtn" onclick="switchPersonalMode('register')">Create Account</button>
+          <button type="button" class="av2-tab" id="tabPersonalLoginBtn" onclick="switchPersonalMode('login')">Sign In</button>
+        </div>
+
+        <form id="personalRegForm" onsubmit="submitPersonalRegister(event)">
+          <div class="av2-field">
+            <label class="av2-label" for="prName">Full Name *</label>
+            <input type="text" id="prName" class="av2-input" placeholder="Your full name" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="prEmail">Email Address *</label>
+            <input type="email" id="prEmail" class="av2-input" placeholder="you@example.com" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="prPhone">Mobile Number (Optional)</label>
+            <input type="tel" id="prPhone" class="av2-input" placeholder="9876543210">
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="prPassword">Password (min 6 chars) *</label>
+            <input type="password" id="prPassword" class="av2-input" minlength="6" placeholder="••••••••" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="prConfirmPassword">Confirm Password *</label>
+            <input type="password" id="prConfirmPassword" class="av2-input" minlength="6" placeholder="••••••••" required>
+          </div>
+          <button type="submit" id="btnPersonalReg" class="av2-btn av2-btn-primary">Create Personal Library →</button>
+        </form>
+
+        <form id="personalLoginForm" style="display:none;" onsubmit="submitPersonalLogin(event)">
+          <div class="av2-field">
+            <label class="av2-label" for="plIdentifier">Email or Mobile Number *</label>
+            <input type="text" id="plIdentifier" class="av2-input" placeholder="you@example.com" required>
+          </div>
+          <div class="av2-field">
+            <label class="av2-label" for="plPassword">Password *</label>
+            <input type="password" id="plPassword" class="av2-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" id="btnPersonalLogin" class="av2-btn av2-btn-primary">Sign In to Personal Library</button>
+          <div style="text-align:center;margin-top:12px;">
+            <a href="/forgot-password" class="av2-link-muted">Forgot Password?</a>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    function showAlert(msg, isOk = false) {
+      const box = document.getElementById('av2AlertBox');
+      if (!msg) { box.style.display = 'none'; return; }
+      box.className = 'av2-alert ' + (isOk ? 'av2-alert-ok' : 'av2-alert-err');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function goStep(stepId, label, pct) {
+      showAlert('');
+      document.querySelectorAll('.av2-step').forEach(s => s.classList.remove('active'));
+      document.getElementById(stepId).classList.add('active');
+      document.getElementById('av2StepLabel').textContent = label;
+      document.getElementById('av2StepPct').textContent = pct + '%';
+      document.getElementById('av2ProgressFill').style.width = pct + '%';
+    }
+
+    function selectAccountType(type) {
+      if (type === 'school') {
+        goStep('step-school', 'Step 2 of 3 · School Verification', 66);
+      } else {
+        goStep('step-personal', 'Step 2 of 3 · Personal Library', 66);
+      }
+    }
+
+    function switchSchoolMode(mode) {
+      showAlert('');
+      document.getElementById('tabSchoolVerifyBtn').classList.toggle('active', mode === 'verify');
+      document.getElementById('tabSchoolLoginBtn').classList.toggle('active', mode === 'login');
+      document.getElementById('schoolVerifyForm').style.display = mode === 'verify' ? 'block' : 'none';
+      document.getElementById('schoolLoginForm').style.display = mode === 'login' ? 'block' : 'none';
+    }
+
+    function switchPersonalMode(mode) {
+      showAlert('');
+      document.getElementById('tabPersonalRegBtn').classList.toggle('active', mode === 'register');
+      document.getElementById('tabPersonalLoginBtn').classList.toggle('active', mode === 'login');
+      document.getElementById('personalRegForm').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('personalLoginForm').style.display = mode === 'login' ? 'block' : 'none';
+    }
+
+    async function submitSchoolVerify(e) {
+      e.preventDefault();
+      showAlert('');
+      const btn = document.getElementById('btnSchoolVerify');
+      btn.disabled = true; btn.textContent = 'Verifying...';
+      try {
+        const res = await fetch('/auth/v2/api/school/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            school_name: document.getElementById('svSchoolName').value,
+            school_code: document.getElementById('svSchoolCode').value,
+            admission_no: document.getElementById('svAdmNo').value,
+            student_name: document.getElementById('svStudentName').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) {
+          showAlert(data.error || 'Verification failed.');
+          return;
+        }
+        document.getElementById('scVerifyToken').value = data.verifyToken;
+        document.getElementById('scVerifiedBanner').textContent =
+          `Verified ${data.student.name} (${data.school.name} · ${data.student.admission_no}). Complete your login credentials below.`;
+        goStep('step-school-complete', 'Step 3 of 3 · Account Setup', 100);
+      } catch (err) {
+        showAlert('Network error during verification. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Verify My School Record →';
+      }
+    }
+
+    async function submitSchoolComplete(e) {
+      e.preventDefault();
+      showAlert('');
+      const btn = document.getElementById('btnSchoolComplete');
+      btn.disabled = true; btn.textContent = 'Activating...';
+      try {
+        const res = await fetch('/auth/v2/api/school/complete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            verifyToken: document.getElementById('scVerifyToken').value,
+            email: document.getElementById('scEmail').value,
+            phone: document.getElementById('scPhone').value,
+            password: document.getElementById('scPassword').value,
+            confirm_password: document.getElementById('scConfirmPassword').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showAlert(data.error || 'Could not complete account.');
+        window.location.href = data.redirectTo || '/auth/v2/onboarding';
+      } catch (err) {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Activate Account & Continue →';
+      }
+    }
+
+    async function submitSchoolLogin(e) {
+      e.preventDefault();
+      showAlert('');
+      const btn = document.getElementById('btnSchoolLogin');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        const res = await fetch('/auth/v2/api/school/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            school_code: document.getElementById('slSchoolCode').value,
+            identifier: document.getElementById('slIdentifier').value,
+            password: document.getElementById('slPassword').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showAlert(data.error || 'Invalid credentials.');
+        window.location.href = data.redirectTo || '/student';
+      } catch (err) {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In to School Portal';
+      }
+    }
+
+    async function submitPersonalRegister(e) {
+      e.preventDefault();
+      showAlert('');
+      const btn = document.getElementById('btnPersonalReg');
+      btn.disabled = true; btn.textContent = 'Creating...';
+      try {
+        const res = await fetch('/auth/v2/api/personal/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.getElementById('prName').value,
+            email: document.getElementById('prEmail').value,
+            phone: document.getElementById('prPhone').value,
+            password: document.getElementById('prPassword').value,
+            confirm_password: document.getElementById('prConfirmPassword').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showAlert(data.error || 'Registration failed.');
+        window.location.href = data.redirectTo || '/auth/v2/onboarding';
+      } catch (err) {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Create Personal Library →';
+      }
+    }
+
+    async function submitPersonalLogin(e) {
+      e.preventDefault();
+      showAlert('');
+      const btn = document.getElementById('btnPersonalLogin');
+      btn.disabled = true; btn.textContent = 'Signing in...';
+      try {
+        const res = await fetch('/auth/v2/api/personal/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            identifier: document.getElementById('plIdentifier').value,
+            password: document.getElementById('plPassword').value
+          })
+        });
+        const data = await res.json();
+        if (!data.success) return showAlert(data.error || 'Invalid credentials.');
+        window.location.href = data.redirectTo || '/personal/dashboard';
+      } catch (err) {
+        showAlert('Network error. Please try again.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Sign In to Personal Library';
+      }
+    }
+
+    if ('<%= initialMode %>' === 'personal') selectAccountType('personal');
+    else if ('<%= initialMode %>' === 'school') selectAccountType('school');
+  </script>
+</body>
+</html>

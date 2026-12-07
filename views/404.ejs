@@ -1,10 +1,27 @@
-<% layout('layouts/layout') -%>
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-6 text-center">
-            <h1>404 - Page Not Found</h1>
-            <p>The page you are looking for does not exist.</p>
-            <a href="/" class="btn btn-primary">Go to Home</a>
-        </div>
+<%- layout("base") %>
+
+<div style="min-height: 70vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;">
+  <div class="lib-card" style="max-width: 520px; width: 100%; text-align: center; padding: 3rem 2rem; border-radius: var(--lib-radius-xl); box-shadow: var(--lib-shadow-lg);">
+    <div style="font-size: 4rem; line-height: 1; margin-bottom: 1rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+    <span class="lib-badge lib-badge-danger" style="font-size: 0.875rem; padding: 0.35rem 0.85rem; margin-bottom: 1rem;">
+      Error 404 • Not Found
+    </span>
+    <h1 class="lib-heading-xl" style="margin-bottom: 0.75rem;">Page Not Found</h1>
+    <p class="lib-text-body" style="margin-bottom: 2rem;">
+      The resource or library page you requested (<code class="lib-text-mono" style="background: var(--lib-surface-alt); padding: 2px 6px; border-radius: 4px;"><%= typeof path !== 'undefined' ? path : '' %></code>) cannot be located or may have been moved.
+    </p>
+
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 320px; margin: 0 auto;">
+      <a href="/home" class="lib-btn lib-btn-primary lib-btn-lg" style="width: 100%;">
+        <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Back to Dashboard
+      </a>
+      <a href="javascript:history.back()" class="lib-btn lib-btn-secondary" style="width: 100%;">
+        ← Previous Page
+      </a>
     </div>
+
+    <div style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--lib-border); font-size: 0.8125rem; color: var(--lib-text-muted);">
+      Need assistance? Contact your institution's librarian or system administrator.
+    </div>
+  </div>
 </div>

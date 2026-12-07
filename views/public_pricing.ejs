@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pricing &amp; Institutional Plans — Librika</title>
+  <meta name="description" content="Transparent, predictable pricing plans for modern school libraries, universities, and individual scholars. Free Starter, Goldium, and Enterprise Platinium.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/mobile-first.css">
+  <link rel="stylesheet" href="/coursera-librika.css">
+  
+  <!-- SEO, OpenGraph & Schema.org JSON-LD -->
+  <%- include('partials/seo_meta', {
+ ogTitle: 'Pricing & Institutional Plans — Librika',
+ ogDesc: 'Transparent, predictable pricing plans for modern school libraries, universities, and individual scholars. Free Starter, Goldium, and Enterprise Platinium.',
+ canonicalUrl: 'https://librika.in/pricing',
+ breadcrumbName: 'Plans & Pricing' }) %>
+  <style>
+    :root {
+      --primary: #4361EE;
+      --primary-hover: #3751D4;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --bg-page: #F8FAFC;
+      --border-color: #E2E8F0;
+      --card-bg: #FFFFFF;
+      --accent: #F59E0B;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.coursera-theme {
+      background-color: var(--bg-page) !important;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .pub-hero {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
+      padding: 4.5rem 1.5rem 3.5rem 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .pub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1px solid #C7D2FE;
+      margin-bottom: 1.25rem;
+    }
+    .pub-hero h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.75rem;
+      color: #0F172A;
+    }
+    .pub-hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+    .pub-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 5rem 1.5rem;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 4rem;
+    }
+    .pricing-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.25rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pricing-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px -6px rgba(0, 0, 0, 0.08);
+    }
+    .pricing-card.featured {
+      border: 2px solid var(--primary);
+      box-shadow: 0 15px 30px -5px rgba(67, 97, 238, 0.15);
+    }
+    .featured-pill {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+    }
+    .pricing-header h3 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 0.5rem;
+    }
+    .pricing-header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      min-height: 40px;
+    }
+    .price-box {
+      margin: 1.5rem 0;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .price-val {
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: #0F172A;
+      letter-spacing: -0.02em;
+    }
+    .price-period {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .feature-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      flex-grow: 1;
+    }
+    .feature-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      font-size: 0.875rem;
+      color: #334155;
+      line-height: 1.45;
+    }
+    .feature-list svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .plan-btn {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+      transition: all 0.15s ease;
+    }
+    .plan-btn.primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(67, 97, 238, 0.25);
+    }
+    .plan-btn.primary:hover {
+      background: var(--primary-hover);
+    }
+    .plan-btn.outline {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid var(--border-color);
+    }
+    .plan-btn.outline:hover {
+      background: #F8FAFC;
+      border-color: #CBD5E1;
+    }
+    .comparison-section {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin-bottom: 4rem;
+      overflow-x: auto;
+    }
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .comparison-table th, .comparison-table td {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+    }
+    .comparison-table th {
+      background: #F8FAFC;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .faq-section {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .faq-item {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .faq-item h4 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 0.5rem;
+    }
+    .faq-item p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    @media (max-width: 1024px) {
+      .pricing-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    @media (max-width: 640px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+      .comparison-section {
+        padding: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body class="coursera-theme">
+
+  <!-- Include Public Header -->
+  <%- include('partials/public_header', { activeNav: 'pricing' }) %>
+
+  <!-- Hero Section -->
+  <header class="pub-hero">
+    <div class="pub-badge">
+      <span>TRANSPARENT &amp; PREDICTABLE PRICING</span>
+    </div>
+    <h1>Plans Built for Every Scale of Learning</h1>
+    <p>From local school academies to multi-campus universities and independent scholars—choose the plan designed for your community.</p>
+  </header>
+
+  <!-- Pricing Cards Container -->
+  <div class="pub-container">
+    
+    <div class="pricing-grid">
+      
+      <!-- Free Community Tier -->
+      <div class="pricing-card">
+        <div class="pricing-header">
+          <h3>Community Starter</h3>
+          <p>Ideal for small reading clubs, local tutorials, or basic library piloting.</p>
+        </div>
+        <div class="price-box">
+          <div class="price-val">₹0</div>
+          <div class="price-period">Free Forever</div>
+        </div>
+        <ul class="feature-list">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Up to <strong>500 Physical Books</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Up to <strong>100 Active Learners</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Standard Barcode Circulation</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Public Digital Library Access</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Community Help Center</span>
+          </li>
+        </ul>
+        <a href="/register" class="plan-btn outline">Get Started Free</a>
+      </div>
+
+      <!-- Goldium School Tier (Featured) -->
+      <div class="pricing-card featured">
+        <div class="featured-pill">Most Popular for K-12</div>
+        <div class="pricing-header">
+          <h3>Goldium Institutional</h3>
+          <p>Complete cloud library automation for private and public schools.</p>
+        </div>
+        <div class="price-box">
+          <div class="price-val">₹4,999</div>
+          <div class="price-period">per month (annual billing)</div>
+        </div>
+        <ul class="feature-list">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Up to <strong>15,000 Cataloged Books</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Up to <strong>2,500 Students &amp; Faculty</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>AI Book Cover &amp; ISBN Scanner</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Interactive Book Quizzes &amp; Badges</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Automated Due Date Push &amp; Fines</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Parent Portal Oversight</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Priority Email &amp; Phone Support</span>
+          </li>
+        </ul>
+        <a href="/contact?topic=Pricing" class="plan-btn primary">Upgrade to Goldium</a>
+      </div>
+
+      <!-- Platinium Enterprise Tier -->
+      <div class="pricing-card">
+        <div class="pricing-header">
+          <h3>Platinium Campus</h3>
+          <p>For large universities, polytechnics, and multi-campus districts.</p>
+        </div>
+        <div class="price-box">
+          <div class="price-val">₹12,999</div>
+          <div class="price-period">per month / Custom Quote</div>
+        </div>
+        <ul class="feature-list">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Unlimited Books &amp; Records</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span><strong>Unlimited Students &amp; Faculty</strong></span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>WebRTC Live Video Classroom &amp; LMS</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Automated Daily Data Hub (CSV/API)</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Multi-Branch Campus Routing</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>99.9% Uptime SLA Guarantee</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Dedicated Account Manager &amp; 24/7 Phone</span>
+          </li>
+        </ul>
+        <a href="/contact?topic=Onboarding" class="plan-btn outline">Contact Enterprise Sales</a>
+      </div>
+
+      <!-- Personal Scholar Tier -->
+      <div class="pricing-card">
+        <div class="pricing-header">
+          <h3>Personal Scholar</h3>
+          <p>For independent bibliophiles, professors, and private collectors.</p>
+        </div>
+        <div class="price-box">
+          <div class="price-val">₹299</div>
+          <div class="price-period">per month (or ₹2,999/yr)</div>
+        </div>
+        <ul class="feature-list">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Personal Home Library Catalog</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Track Books Lent to Friends/Colleagues</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Reading Notes, Quotes &amp; Wishlist</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Offline Reading Progress Sync</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            <span>Zero Third-Party Advertising</span>
+          </li>
+        </ul>
+        <a href="/register?type=personal" class="plan-btn outline">Create Personal Archive</a>
+      </div>
+
+    </div>
+
+    <!-- Frequently Asked Questions -->
+    <div class="faq-section">
+      <div style="text-align: center; margin-bottom: 2.5rem;">
+        <h2 style="font-size: 2rem; font-weight: 800; letter-spacing: -0.02em;">Frequently Asked Questions</h2>
+        <p style="color: var(--text-muted); font-size: 1rem;">Everything you need to know about billing, onboarding, and contracts.</p>
+      </div>
+
+      <div class="faq-item">
+        <h4>How long does school onboarding and data migration take?</h4>
+        <p>Most schools migrate their existing Excel, Access, or Koha book catalogs and student rosters within 1 to 2 business days using our automated CSV Data Hub.</p>
+      </div>
+
+      <div class="faq-item">
+        <h4>Can we test Librika before committing to an annual contract?</h4>
+        <p>Yes! You can explore our instant <a href="/login?demo=1" style="color: var(--primary); font-weight: 600;">Demo Sandbox</a> without creating an account, or begin on the Free Community Starter tier.</p>
+      </div>
+
+      <div class="faq-item">
+        <h4>What hardware is required?</h4>
+        <p>Librika is 100% cloud-hosted and works in modern web browsers on standard PCs, Chromebooks, iPads, and mobile phones. Any standard USB or Bluetooth barcode scanner is plug-and-play compatible.</p>
+      </div>
+
+      <div class="faq-item">
+        <h4>How do educational discounts and payment gateways work?</h4>
+        <p>We accept bank NEFT/RTGS, corporate purchase orders, and major credit/debit cards. Custom multi-year discounts are available for non-profit and government educational institutions.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Include Public Footer -->
+  <%- include('partials/public_footer') %>
+
+</body>
+</html>

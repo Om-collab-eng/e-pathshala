@@ -5,7 +5,6 @@ const bookCopyService = require('../services/bookCopyService');
 const bookMetadataService = require('../services/bookMetadataService');
 const eduNotif = require('../services/eduNotificationService');
 const learningSvc = require('../services/studentLearningService');
-const bgSvc = require('../services/battlegroundService');
 
 async function runTests() {
   console.log('=== Running Librika Edu V3 Integration Tests ===');
@@ -113,61 +112,11 @@ async function runTests() {
   assert.strictEqual(n2Dup.reason, 'deduplicated');
   console.log('✓ Test 6 passed: Notification preferences & deduplication');
 
-  // Battleground: Topic Voting, Random 1v1 Matchmaking across schools, Friends, Invites, & STRICT PRIVACY
-  const tv = await bgSvc.getTopicsAndVotes(u1);
-  assert.ok(tv.topics.length >= 8, 'Should have broad educational topics');
-  await bgSvc.voteForTopic(u1, tv.topics[0].id);
-
-  // Random 1v1 Librika-wide matchmaking across different schools
-  const mm1 = await bgSvc.enterRandomMatchmaking(u1, 'mathematics');
-  assert.strictEqual(mm1.status, 'waiting');
-  const mm2 = await bgSvc.enterRandomMatchmaking(u2, 'mathematics');
-  assert.strictEqual(mm2.status, 'active');
-  assert.strictEqual(mm2.match_id, mm1.match_id, 'Cross-school students should match');
-
-  const mState = await bgSvc.getMatchState(u1, mm1.match_id);
-  assert.strictEqual(mState.questions[0].correct_index, undefined, 'Answers must NOT be revealed before submission');
-
-  // Strict privacy verification on match state, player search, friends, invites, and history
-  const serializedState = JSON.stringify(mState);
-  for (const secret of ['SCH_SECRET_1', 'SCH_SECRET_2', '9999911111', '8888822222', 'bg_test1@librika.test', 'ADM-SECRET-1']) {
-    assert.ok(!serializedState.includes(secret), `Privacy leak detected in match state: ${secret}`);
-  }
-
-  const rawQs = JSON.parse((await db.query('SELECT questions_json FROM battleground_matches WHERE id = $1', [mm1.match_id])).rows[0].questions_json);
-  const allRight = rawQs.map(q => q.correct_index);
-  const allWrong = rawQs.map(q => (q.correct_index + 1) % 4);
-  await bgSvc.submitMatchAnswers(u1, mm1.match_id, allRight, 'Asia/Kolkata');
-  await bgSvc.submitMatchAnswers(u2, mm1.match_id, allWrong, 'Asia/Kolkata');
-  const hist = await bgSvc.getMatchHistory(u1);
-  assert.ok(hist.length >= 1 && hist[0].result === 'win');
-  const histSerialized = JSON.stringify(hist);
-  for (const secret of ['SCH_SECRET_1', 'SCH_SECRET_2', '9999911111', '8888822222', 'bg_test2@librika.test', 'ADM-SECRET-2']) {
-    assert.ok(!histSerialized.includes(secret), `Privacy leak detected in match history: ${secret}`);
-  }
-
-  // Friends & Invite pop-up accept/decline
-  const searchPlayers = await bgSvc.searchSafePlayers(u1, 'Diya Test');
-  assert.ok(searchPlayers.length >= 1);
-  assert.ok(!JSON.stringify(searchPlayers).includes('8888822222') && !JSON.stringify(searchPlayers).includes('SCH_SECRET_2'));
-  await bgSvc.sendFriendRequest(u1, 'LIB-T102');
-  const u2Friends = await bgSvc.listFriendsAndRequests(u2);
-  assert.ok(u2Friends.incoming_requests.length >= 1);
-  await bgSvc.respondFriendRequest(u2, u2Friends.incoming_requests[0].request_id, 'accept');
-  const inv = await bgSvc.sendMatchInvite(u1, 'LIB-T102', 'science');
-  assert.strictEqual(inv.success, true);
-  const invResp = await bgSvc.respondToInvite(u2, inv.invite_id, 'accept');
-  assert.strictEqual(invResp.status, 'accepted');
-  assert.ok(invResp.match_id > 0);
-
-  // Report Card check
+  // 7. Report Card check
   const rc = await learningSvc.generateStudentReportCard(u1);
-  assert.ok(rc.total_assessments >= 2 && rc.overall_accuracy >= 0);
+  assert.ok(rc.total_assessments >= 1 && rc.overall_accuracy >= 0);
 
   // Clean up test rows
-  await db.query('DELETE FROM battleground_matches WHERE player1_id IN ($1, $2) OR player2_id IN ($1, $2)', [u1, u2]).catch(() => {});
-  await db.query('DELETE FROM battleground_invitations WHERE sender_id IN ($1, $2) OR receiver_id IN ($1, $2)', [u1, u2]).catch(() => {});
-  await db.query('DELETE FROM battleground_friends WHERE requester_id IN ($1, $2) OR addressee_id IN ($1, $2)', [u1, u2]).catch(() => {});
   await db.query('DELETE FROM daily_quiz_attempts WHERE user_id IN ($1, $2)', [u1, u2]).catch(() => {});
   await db.query('DELETE FROM student_streaks WHERE user_id IN ($1, $2)', [u1, u2]).catch(() => {});
   await db.query('DELETE FROM notification_preferences WHERE user_id IN ($1, $2)', [u1, u2]).catch(() => {});
@@ -175,7 +124,7 @@ async function runTests() {
   await db.query('DELETE FROM book_reading_progress WHERE user_id IN ($1, $2)', [u1, u2]).catch(() => {});
   await db.query('DELETE FROM users WHERE id IN ($1, $2)', [u1, u2]).catch(() => {});
 
-  console.log('✓ Test 7 passed: Battleground 1v1, Topic Voting, Friends, Invites, Report Card & Zero Privacy Leaks');
+  console.log('✓ Test 7 passed: Report Card verified');
   console.log('=== ALL TESTS PASSED ===');
 }
 

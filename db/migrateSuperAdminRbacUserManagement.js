@@ -335,11 +335,21 @@ async function migrateSuperAdminRbac() {
         // School Admin has full school management
         allowedCodes = Object.keys(permMap).filter(c => !c.startsWith('settings.system'));
       } else if (r.slug === 'librarian') {
-        // Librarian
+        // Librarian — full Librarian Pro operational permissions (excludes Super Admin & Ads unless explicitly granted)
         allowedCodes = [
-          'dashboard.view', 'books.view', 'books.add', 'books.edit', 'books.delete', 'books.restore', 'books.export', 'books.import',
-          'circulation.issue', 'circulation.return', 'circulation.renew', 'circulation.view_tx', 'circulation.fines',
-          'digital.view', 'digital.upload', 'reports.view', 'reports.export', 'settings.school'
+          'dashboard.view', 'dashboard.analytics',
+          'books.view', 'books.create', 'books.add', 'books.edit', 'books.delete', 'books.restore', 'books.export', 'books.import', 'books.inventory', 'books.barcode', 'books.copies', 'books.reviews',
+          'acquisitions.view', 'acquisitions.create', 'acquisitions.receive', 'acquisitions.vendors',
+          'users.view', 'users.create', 'users.edit', 'users.cards', 'users.export', 'users.import',
+          'circulation.issue', 'circulation.return', 'circulation.renew', 'circulation.view', 'circulation.view_tx', 'circulation.fines', 'circulation.history', 'circulation.lost', 'circulation.waive',
+          'digital.view', 'digital.upload', 'digital.edit', 'digital.read', 'digital.download',
+          'quizzes.view', 'quizzes.create', 'quizzes.edit', 'quizzes.results',
+          'sessions.view', 'sessions.create', 'sessions.host', 'sessions.manage',
+          'reports.view', 'reports.export',
+          'tickets.view', 'tickets.reply',
+          'rfid.view', 'rfid.write',
+          'community.view', 'community.post', 'community.comment',
+          'settings.view', 'settings.edit', 'settings.school'
         ];
       } else if (r.slug === 'teacher') {
         // Teacher
@@ -378,10 +388,10 @@ async function migrateSuperAdminRbac() {
         const pId = permMap[code];
         if (pId) {
           try {
-            await db.query(
-              'INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES ($1, $2)',
-              [r.id, pId]
-            ).catch(() => {});
+            const insSql = isMysql
+              ? 'INSERT IGNORE INTO role_permissions (role_id, permission_id) VALUES ($1, $2)'
+              : 'INSERT OR IGNORE INTO role_permissions (role_id, permission_id) VALUES ($1, $2)';
+            await db.query(insSql, [r.id, pId]).catch(() => {});
           } catch (e) {}
         }
       }
@@ -408,10 +418,10 @@ async function migrateSuperAdminRbac() {
       if (!roleId) roleId = slugToId['student']; // fallback
 
       if (roleId) {
-        await db.query(`
-          INSERT IGNORE INTO user_roles (user_id, role_id, portfolio_type, school_code)
-          VALUES ($1, $2, $3, $4)
-        `, [u.id, roleId, cleanRole === 'personal' ? 'personal' : 'school', u.school_code || 'GLOBAL']).catch(() => {});
+        const insUserRoleSql = isMysql
+          ? 'INSERT IGNORE INTO user_roles (user_id, role_id, portfolio_type, school_code) VALUES ($1, $2, $3, $4)'
+          : 'INSERT OR IGNORE INTO user_roles (user_id, role_id, portfolio_type, school_code) VALUES ($1, $2, $3, $4)';
+        await db.query(insUserRoleSql, [u.id, roleId, cleanRole === 'personal' ? 'personal' : 'school', u.school_code || 'GLOBAL']).catch(() => {});
         backfilled++;
       }
     }

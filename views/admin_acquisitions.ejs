@@ -374,30 +374,30 @@
             <p style="color: var(--text-muted, #9ca3af); font-size: 0.88rem; margin-top: 4px;">Invoices, Vendor management, && cataloging workflows.</p>
         </div>
         <div style="display: flex; gap: 10px;">
-            <button class="acq-btn-alt" onclick="openNonAcqBooksModal()">📚 Non-Acquisition Books</button>
-            <button class="acq-btn-alt" onclick="openModal('addVendorModal')">👤 Add Vendor</button>
-            <button class="acq-btn" onclick="openNewAcquisitionModal()">⚡ New Acquisition</button>
+            <button class="acq-btn-alt" onclick="openNonAcqBooksModal()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Non-Acquisition Books</button>
+            <button class="acq-btn-alt" onclick="openModal('addVendorModal')"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Add Vendor</button>
+            <button class="acq-btn" onclick="openNewAcquisitionModal()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> New Acquisition</button>
         </div>
     </div>
 
     <!-- Stats -->
     <div class="acq-stats">
         <div class="acq-stat-card">
-            <div class="acq-stat-icon">📁</div>
+            <div class="acq-stat-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
             <div>
                 <div class="acq-stat-value"><%= stats.total_acquisitions %></div>
                 <div class="acq-stat-label">Invoices</div>
             </div>
         </div>
         <div class="acq-stat-card">
-            <div class="acq-stat-icon">📚</div>
+            <div class="acq-stat-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
             <div>
                 <div class="acq-stat-value"><%= stats.total_books %></div>
                 <div class="acq-stat-label">Titles Cataloged</div>
             </div>
         </div>
         <div class="acq-stat-card">
-            <div class="acq-stat-icon">📖</div>
+            <div class="acq-stat-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
             <div>
                 <div class="acq-stat-value"><%= stats.total_copies %></div>
                 <div class="acq-stat-label">Copies Added</div>
@@ -439,7 +439,7 @@
                      <tr id="acq-row-<%= a.id %>">
                          <td>
                              <% if (a.invoice_image) { %>
-                             <a href="<%= a.invoice_image %>" target="_blank" title="View Invoice File" style="color: var(--accent-primary, #5c3cf3); text-decoration: underline; font-weight: 700;"><%= a.bill_number %> 📄</a>
+                             <a href="<%= a.invoice_image %>" target="_blank" title="View Invoice File" style="color: var(--accent-primary, #5c3cf3); text-decoration: underline; font-weight: 700;"><%= a.bill_number %> <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></a>
                              <% } else { %>
                              <strong><%= a.bill_number %></strong>
                              <% } %>
@@ -452,9 +452,9 @@
                          <td><%= a.user_name || 'System' %></td>
                          <td><span class="acq-badge acq-badge-completed"><%= a.status %></span></td>
                          <td>
-                             <button onclick="openEditAcquisition(<%= a.id %>)" style="background: none; border: none; color: var(--accent-primary, #5c3cf3); cursor: pointer; font-size: 0.8rem; font-weight: 700; margin-right: 8px;">✏️ Edit</button>
+                             <button onclick="openEditAcquisition(<%= a.id %>)" style="background: none; border: none; color: var(--accent-primary, #5c3cf3); cursor: pointer; font-size: 0.8rem; font-weight: 700; margin-right: 8px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Edit</button>
                              <% if ('manage_students' in (session.permissions || [])) { %>
-                             <button onclick="deleteAcquisition(<%= a.id %>)" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.8rem; font-weight: 700;">🗑️ Delete</button>
+                             <button onclick="deleteAcquisition(<%= a.id %>)" style="background: none; border: none; color: #f87171; cursor: pointer; font-size: 0.8rem; font-weight: 700;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg> Delete</button>
                              <% } %>
                          </td>
                      </tr>
@@ -463,7 +463,7 @@
             </table>
             <% } else { %>
             <div style="text-align: center; padding: 3rem 0; color: var(--text-muted, #9ca3af);">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">📁</div>
+                <div style="font-size: 3rem; margin-bottom: 1rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></div>
                 <h3>No acquisitions logged yet</h3>
                 <p style="font-size: 0.8rem; margin-top: 4px;">Click "New Acquisition" to add books to your library catalog.</p>
             </div>
@@ -513,11 +513,11 @@
              ondragover="handleDragOver(event)"
              ondragleave="handleDragLeave(event)"
              ondrop="handleDrop(event)">
-            <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;">📄</span>
+            <span style="font-size: 2rem; display: block; margin-bottom: 0.5rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
             <span style="font-weight: bold; font-size: 0.9rem;">Scan/Upload Invoice Bill</span>
             <p style="font-size: 0.78rem; color: var(--text-muted, #9ca3af); margin-top: 4px; margin-bottom: 12px;">Supports invoice image or PDF bill format</p>
             <input type="file" id="invoiceFile" accept="image/*,application/pdf" style="display: none;" onchange="handleInvoiceScan()">
-            <button class="acq-btn-alt" onclick="document.getElementById('invoiceFile').click()">Choose File &amp; Scan with AI ✨</button>
+            <button class="acq-btn-alt" onclick="document.getElementById('invoiceFile').click()">Choose File &amp; Scan Invoice</button>
             <div id="ocrLoading" style="display: none; margin-top: 1rem; color: var(--accent-primary, #5c3cf3); font-weight: bold; font-size: 0.8rem;">
                 <span class="ld-spinner" style="display: inline-block; vertical-align: middle; margin-right: 8px; width: 18px; height: 18px;"></span>
                 AI is parsing invoice bill parameters...
@@ -526,7 +526,7 @@
 
         <!-- Invoice file attachment preview -->
         <div id="uploadedInvoicePreview" style="display: none; margin: 1rem 0; align-items: center; justify-content: center; gap: 12px; padding: 1rem; border: 1px solid var(--border-color, #e2e8f0); border-radius: 12px; background: var(--bg-main, #f0f2f5);">
-            <span style="font-size: 1.5rem;">📄</span>
+            <span style="font-size: 1.5rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span>
             <div style="text-align: left; flex-grow: 1;">
                 <span style="font-weight: bold; font-size: 0.85rem; display: block; color: var(--text-high, #1a1a1a);">Invoice File Attached</span>
                 <a id="invoicePreviewLink" href="" target="_blank" style="color: var(--accent-primary, #5c3cf3); font-weight: bold; text-decoration: underline; font-size: 0.8rem;">View Original Invoice</a>
@@ -556,18 +556,18 @@
         </div>
 
         <div style="margin-top: 1rem; display: flex; gap: 10px;">
-            <button class="acq-btn-alt" onclick="addGridRow()">➕ Add Line</button>
+            <button class="acq-btn-alt" onclick="addGridRow()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Line</button>
         </div>
 
         <!-- Print Barcodes segment (displays after success) -->
         <div id="successSegment" style="display: none; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); padding: 1.25rem; border-radius: 12px; margin-top: 1.5rem;">
-            <span style="font-size: 1.2rem; margin-right: 6px;">🎉</span>
+            <span style="font-size: 1.2rem; margin-right: 6px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
             <strong style="color: #34d399;">Acquisition Saved Successfully!</strong>
             <p style="font-size: 0.8rem; color: var(--text-muted, #9ca3af); margin-top: 4px; margin-bottom: 12px;">Generated physical accession spine tags for this purchase:</p>
             <div class="barcode-sheet" id="accessionTagsContainer">
                 <!-- Spine labels show up here -->
             </div>
-            <button class="acq-btn" style="margin-top: 1rem;" onclick="window.print()">🖨️ Print Labels</button>
+            <button class="acq-btn" style="margin-top: 1rem;" onclick="window.print()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Print Labels</button>
         </div>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border-color, #374151); padding-top: 1rem; margin-top: 2rem;" id="modalActions">
@@ -614,7 +614,7 @@
 <div id="nonAcqBooksModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); /* blur removed */ z-index: 10000; justify-content: center; align-items: center; padding: 2rem;">
     <div style="background: var(--bg-surface, #1f2937); border: 1px solid var(--border-color, #374151); border-radius: 20px; max-width: 900px; width: 100%; padding: 2rem; max-height: 85vh; overflow-y: auto;">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color, #374151); padding-bottom: 1rem; margin-bottom: 1.5rem;">
-            <h2 style="font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;">📚 Non-Acquisition Books <span style="font-size: 0.75rem; background: var(--lp-light, rgba(92,60,243,0.1)); color: var(--accent-primary, #5c3cf3); padding: 4px 8px; border-radius: 6px; font-weight: 600;" id="nonAcqCount">0</span></h2>
+            <h2 style="font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Non-Acquisition Books <span style="font-size: 0.75rem; background: var(--lp-light, rgba(92,60,243,0.1)); color: var(--accent-primary, #5c3cf3); padding: 4px 8px; border-radius: 6px; font-weight: 600;" id="nonAcqCount">0</span></h2>
             <button onclick="closeModal('nonAcqBooksModal')" style="background: none; border: none; color: var(--text-high, #1a1a1a); font-size: 1.2rem; cursor: pointer;">✕</button>
         </div>
         
@@ -662,7 +662,7 @@
             if (res.status === 'success') {
                 document.getElementById('nonAcqCount').innerText = res.books.length;
                 if (res.books.length === 0) {
-                    body.innerHTML = '<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-muted, #9ca3af);">🎉 All cataloged books belong to purchase acquisitions!</td></tr>';
+                    body.innerHTML = '<tr><td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-muted, #9ca3af);"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg> All cataloged books belong to purchase acquisitions!</td></tr>';
                 } else {
                     body.innerHTML = '';
                     res.books.forEach(b => {

@@ -39,11 +39,14 @@ router.get(['/export/transactions', '/export-transactions', '/export-circulation
 
 // Template download route
 router.get('/template/:module',
-  // Template download restricted to admin/super_admin
   (req, res, next) => {
     if (req.session && req.session.user_id) {
-      const role = req.session.role;
-      if (role === 'admin' || role === 'super_admin' || role === 'super_super_admin') {
+      const role = (req.session.role || '').toLowerCase();
+      if (role === 'admin' || role === 'super_admin' || role === 'super_super_admin' || role === 'librarian') {
+        return next();
+      }
+      const perms = Array.isArray(req.session.permissions) ? req.session.permissions : [];
+      if (perms.includes('*') || perms.includes('books.import') || perms.includes('users.import') || perms.includes('books.create')) {
         return next();
       }
     }

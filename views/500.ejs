@@ -1,10 +1,33 @@
-<% layout('layouts/layout') -%>
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-6 text-center">
-            <h1>500 - Internal Server Error</h1>
-            <p>Something went wrong on our end. Please try again later.</p>
-            <a href="/" class="btn btn-primary">Go to Home</a>
-        </div>
+<%- layout("base") %>
+
+<div style="min-height: 70vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem;">
+  <div class="lib-card" style="max-width: 560px; width: 100%; text-align: center; padding: 3rem 2rem; border-radius: var(--lib-radius-xl); box-shadow: var(--lib-shadow-lg);">
+    <div style="font-size: 4rem; line-height: 1; margin-bottom: 1rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+    <span class="lib-badge lib-badge-warning" style="font-size: 0.875rem; padding: 0.35rem 0.85rem; margin-bottom: 1rem;">
+      Error 500 • Internal Server Error
+    </span>
+    <h1 class="lib-heading-xl" style="margin-bottom: 0.75rem;">System Error Encountered</h1>
+    <p class="lib-text-body" style="margin-bottom: 1.5rem;">
+      Our server encountered an unexpected issue while processing your request. All user records and database transactions remain protected.
+    </p>
+
+    <% if (typeof message !== 'undefined' && message) { %>
+      <div class="lib-card" style="background: var(--lib-surface-alt); padding: 1rem; border-radius: var(--lib-radius-md); text-align: left; margin-bottom: 1.5rem; font-family: var(--lib-font-mono); font-size: 0.8125rem; color: var(--lib-danger-text); overflow-x: auto;">
+        <%= message %>
+      </div>
+    <% } %>
+
+    <div style="display: flex; flex-direction: column; gap: 0.75rem; max-width: 320px; margin: 0 auto;">
+      <a href="/home" class="lib-btn lib-btn-primary lib-btn-lg" style="width: 100%;">
+        <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg> Back to Safe Dashboard
+      </a>
+      <button onclick="window.location.reload()" class="lib-btn lib-btn-secondary" style="width: 100%;">
+        <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> Retry Action
+      </button>
     </div>
+
+    <div style="margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--lib-border); font-size: 0.8125rem; color: var(--lib-text-muted);">
+      This event has been logged for engineering review.
+    </div>
+  </div>
 </div>

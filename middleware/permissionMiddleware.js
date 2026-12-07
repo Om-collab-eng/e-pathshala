@@ -22,10 +22,25 @@ const permissionMiddleware = (permissionKey) => {
 
     // Admin and Super Admin roles always have export/import permissions for their school catalog
     const userRole = (req.session.role || '').toLowerCase();
-    if (userRole === 'admin' || userRole === 'super_admin' || userRole === 'librarian') {
+    if (userRole === 'admin' || userRole === 'super_admin' || userRole === 'super_super_admin' || userRole === 'librarian') {
       if (permissionKey === 'canExportCSV' || permissionKey === 'canImportCSV' || permissionKey === 'canUseAIScanner' || permissionKey === 'canUseBarcodeScanner') {
         return next();
       }
+    }
+
+    // Check fine-grained custom role permissions from session
+    const userPerms = Array.isArray(req.session.permissions) ? req.session.permissions : [];
+    if (userPerms.includes('*')) {
+      return next();
+    }
+    if (permissionKey === 'canExportCSV' && (userPerms.includes('books.export') || userPerms.includes('users.export') || userPerms.includes('canExportCSV'))) {
+      return next();
+    }
+    if (permissionKey === 'canImportCSV' && (userPerms.includes('books.import') || userPerms.includes('users.import') || userPerms.includes('canImportCSV'))) {
+      return next();
+    }
+    if ((permissionKey === 'canUseAIScanner' || permissionKey === 'canUseBarcodeScanner') && (userPerms.includes('books.create') || userPerms.includes('books.add'))) {
+      return next();
     }
 
     try {

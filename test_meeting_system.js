@@ -61,9 +61,10 @@ async function runTests() {
   await initMeetingTables();
   console.log('✅ 1. Database tables initialized.');
 
-  // Ensure test users exist in DB
-  await query(`INSERT OR IGNORE INTO users (id, uid, name, role, school_code) VALUES (202, 'lib_usr_000202', 'Rohan Verma', 'student', 'DPS123')`).catch(() => {});
-  await query(`INSERT OR IGNORE INTO users (id, uid, name, role, school_code) VALUES (303, 'lib_usr_000303', 'Uninvited Student', 'student', 'DPS123')`).catch(() => {});
+  // Ensure test users exist in DB with valid bcrypt password hashes
+  const defaultTestHash = '$2b$12$K12345678901234567890.abcdefghijklmnopqrstuvwxyz123456';
+  await query(`INSERT OR REPLACE INTO users (id, uid, name, role, school_code, password) VALUES (202, 'lib_usr_000202', 'Rohan Verma', 'student', 'DPS123', $1)`, [defaultTestHash]).catch(() => {});
+  await query(`INSERT OR REPLACE INTO users (id, uid, name, role, school_code, password) VALUES (303, 'lib_usr_000303', 'Uninvited Student', 'student', 'DPS123', $1)`, [defaultTestHash]).catch(() => {});
 
   // 2. Test Meeting Creation by Teacher
   const teacherSession = {

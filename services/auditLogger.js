@@ -59,7 +59,9 @@ async function ensureSecurityTables() {
         id INT AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         cron VARCHAR(100) NOT NULL,
-        target VARCHAR(50) DEFAULT 'db',
+        target VARCHAR(50) DEFAULT 'database_only',
+        scope VARCHAR(50) DEFAULT 'all_schools',
+        school_code VARCHAR(50) NULL,
         retention_days INT DEFAULT 30,
         enabled INT DEFAULT 1,
         last_run TIMESTAMP NULL DEFAULT NULL,
@@ -69,6 +71,8 @@ async function ensureSecurityTables() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `).catch(() => {});
+    await db.query(`ALTER TABLE backup_schedules ADD COLUMN scope VARCHAR(50) DEFAULT 'all_schools'`).catch(() => {});
+    await db.query(`ALTER TABLE backup_schedules ADD COLUMN school_code VARCHAR(50) NULL`).catch(() => {});
 
     // 5. Student devices / Active sessions table
     await db.query(`
@@ -121,7 +125,34 @@ async function ensureSecurityTables() {
       )
     `).catch(() => {});
 
-    // 8. User 2FA columns & logs details column
+    // 8. Impersonation Audit Log table
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS impersonation_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        impersonator_id INT,
+        impersonated_id INT,
+        started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        ended_at TIMESTAMP NULL DEFAULT NULL,
+        ip_address VARCHAR(45)
+      )
+    `).catch(() => {});
+
+    // 9. Maintenance Exceptions (Allowed Users Whitelist)
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS maintenance_exceptions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT,
+        identifier TEXT,
+        user_name TEXT,
+        role TEXT,
+        school_code TEXT,
+        added_by TEXT DEFAULT 'Super Admin',
+        notes TEXT,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      )
+    `).catch(() => {});
+
+    // 10. User 2FA columns & logs details column
     await db.query(`ALTER TABLE logs ADD COLUMN IF NOT EXISTS details TEXT`).catch(() => {});
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS is_read INT DEFAULT 0`).catch(() => {});
     await db.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS school_code VARCHAR(50) DEFAULT 'GLOBAL'`).catch(() => {});

@@ -32,7 +32,7 @@ function getVapidPublicKey() {
 /**
  * Register or update a browser/device push subscription
  */
-async function subscribeDevice({ userId, endpoint, p256dh, auth, deviceType = 'browser', userAgent = '' }) {
+async function subscribeDevice({ userId, endpoint, p256dh, auth, deviceType = 'browser', userAgent = '', deviceSessionId = null }) {
   if (!userId || !endpoint || !p256dh || !auth) {
     throw new Error('Missing required subscription parameters (userId, endpoint, p256dh, auth).');
   }
@@ -44,20 +44,46 @@ async function subscribeDevice({ userId, endpoint, p256dh, auth, deviceType = 'b
     );
 
     if (existing.rows && existing.rows.length > 0) {
-      await db.query(
-        `UPDATE push_subscriptions 
-         SET user_id = $1, p256dh = $2, auth = $3, device_type = $4, user_agent = $5, updated_at = CURRENT_TIMESTAMP 
-         WHERE endpoint = $6`,
-        [userId, p256dh, auth, deviceType, userAgent, endpoint]
-      );
+      try {
+        await db.query(
+          `UPDATE push_subscriptions 
+           SET user_id = $1, p256dh = $2, auth = $3, device_type = $4, user_agent = $5, device_session_id = $6, updated_at = CURRENT_TIMESTAMP 
+           WHERE endpoint = $7`,
+          [userId, p256dh, auth, deviceType, userAgent, deviceSessionId, endpoint]
+        );
+      } catch (updErr) {
+        if (updErr.message && (updErr.message.includes('device_session_id') || updErr.errno === 1054)) {
+          await db.query(
+            `UPDATE push_subscriptions 
+             SET user_id = $1, p256dh = $2, auth = $3, device_type = $4, user_agent = $5, updated_at = CURRENT_TIMESTAMP 
+             WHERE endpoint = $6`,
+            [userId, p256dh, auth, deviceType, userAgent, endpoint]
+          );
+        } else {
+          throw updErr;
+        }
+      }
       return { success: true, action: 'updated', id: existing.rows[0].id };
     } else {
-      const inserted = await db.query(
-        `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, device_type, user_agent, created_at, updated_at)
-         VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
-        [userId, endpoint, p256dh, auth, deviceType, userAgent]
-      );
-      return { success: true, action: 'created', id: inserted.lastId || null };
+      let inserted;
+      try {
+        inserted = await db.query(
+          `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, device_type, user_agent, device_session_id, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+          [userId, endpoint, p256dh, auth, deviceType, userAgent, deviceSessionId]
+        );
+      } catch (insErr) {
+        if (insErr.message && (insErr.message.includes('device_session_id') || insErr.errno === 1054)) {
+          inserted = await db.query(
+            `INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, device_type, user_agent, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
+            [userId, endpoint, p256dh, auth, deviceType, userAgent]
+          );
+        } else {
+          throw insErr;
+        }
+      }
+      return { success: true, action: 'created', id: (inserted && inserted.lastId) || null };
     }
   } catch (err) {
     console.error('Error saving push subscription:', err);

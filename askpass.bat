@@ -1,1 +1,0 @@
-@echo Kalatota@123

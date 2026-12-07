@@ -177,7 +177,7 @@ async function runTests() {
     // TEST 7: Teacher / Staff Canonical Profile Test
     // ----------------------------------------------------
     console.log('TEST 7: Creating and Verifying Staff User (Teacher/Librarian)...');
-    await db.query("DELETE FROM users WHERE username = 'librarian_vbp' OR employee_id = 'EMP-901'");
+    await db.query("DELETE FROM users WHERE username = 'librarian_vbp' OR employee_id = 'EMP-901' OR phone = '9876543210'");
     await db.query("DELETE FROM staff_profiles WHERE employee_id = 'EMP-901'");
 
     const createdStaff = await userService.createUser({

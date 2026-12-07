@@ -7,6 +7,8 @@
 
 const { Server } = require('socket.io');
 
+let _io = null;
+
 function initLiveSocket(httpServer, db) {
   const io = new Server(httpServer, {
     cors: {
@@ -15,6 +17,7 @@ function initLiveSocket(httpServer, db) {
     },
     transports: ['websocket', 'polling']
   });
+  _io = io;
 
   // Active rooms state in memory: meetingId -> Map(socketId -> { userId, userName, role, isMuted, isVideoOff, handRaised, isScreenSharing })
   const rooms = new Map();
@@ -165,19 +168,59 @@ function initLiveSocket(httpServer, db) {
     });
 
     // 9. Multi-Device User Notification Channel Registration (Phone, Laptop, Tablet)
-    socket.on('register-user-notifications', ({ userId, schoolCode }) => {
+    socket.on('register-user-notifications', ({ userId, schoolCode, role = 'student', deviceSessionId, deviceType = 'laptop', userAgent = '' }) => {
       if (userId) {
         const userRoom = `user_${userId}`;
         socket.join(userRoom);
         if (schoolCode && schoolCode !== 'GLOBAL') {
           socket.join(`school_${schoolCode}`);
         }
-        socket.emit('notifications-registered', { status: 'connected', userRoom });
+        if (deviceSessionId) {
+          socket.join(`session_${deviceSessionId}`);
+        }
+        try {
+          const deviceEngine = require('./deviceNotificationEngine');
+          deviceEngine.registerSession({
+            socketId: socket.id,
+            userId,
+            role,
+            deviceSessionId,
+            deviceType,
+            userAgent
+          });
+        } catch (e) {}
+        socket.emit('notifications-registered', { status: 'connected', userRoom, deviceSessionId });
       }
+    });
+
+    // 10. Direct Device Session Registration
+    socket.on('register-device-session', ({ userId, role = 'student', deviceSessionId, deviceType = 'laptop', userAgent = '' }) => {
+      if (deviceSessionId) {
+        socket.join(`session_${deviceSessionId}`);
+      }
+      if (userId) {
+        socket.join(`user_${userId}`);
+      }
+      try {
+        const deviceEngine = require('./deviceNotificationEngine');
+        deviceEngine.registerSession({
+          socketId: socket.id,
+          userId,
+          role,
+          deviceSessionId,
+          deviceType,
+          userAgent
+        });
+      } catch (e) {}
+      socket.emit('device-session-registered', { status: 'registered', deviceSessionId });
     });
 
     // 8. Disconnect Cleanup
     socket.on('disconnect', () => {
+      try {
+        const deviceEngine = require('./deviceNotificationEngine');
+        deviceEngine.unregisterSession(socket.id);
+      } catch (e) {}
       if (currentMeetingId && rooms.has(currentMeetingId)) {
         const roomUsers = rooms.get(currentMeetingId);
         roomUsers.delete(socket.id);
@@ -220,5 +263,9 @@ function emitLiveNotification(io, { userId, schoolCode, title, message, type = '
   }
 }
 
-module.exports = { initLiveSocket, emitLiveNotification };
+function getIO() {
+  return _io;
+}
+
+module.exports = { initLiveSocket, emitLiveNotification, getIO };
 

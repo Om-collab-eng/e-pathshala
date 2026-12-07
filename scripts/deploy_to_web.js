@@ -57,6 +57,16 @@ try {
 
   // Step 3: SCP Archive to Remote Server
   console.log('[3/5] Uploading package to MilesWeb via SCP...');
+  let hasSshPass = false;
+  try {
+    execSync('which sshpass', { stdio: 'pipe' });
+    hasSshPass = true;
+  } catch (e) {}
+
+  const scpCmd = hasSshPass
+    ? `sshpass -p '${PASS}' scp -P ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no "${ARCHIVE_PATH}" ${SERVER_USER}@${SERVER_IP}:public_html/`
+    : `scp -P ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no "${ARCHIVE_PATH}" ${SERVER_USER}@${SERVER_IP}:public_html/`;
+
   const env = {
     ...process.env,
     SSH_ASKPASS: ASKPASS_PATH,
@@ -64,7 +74,6 @@ try {
     DISPLAY: '1'
   };
 
-  const scpCmd = `scp -P ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no "${ARCHIVE_PATH}" ${SERVER_USER}@${SERVER_IP}:public_html/`;
   execSync(scpCmd, { cwd: ROOT_DIR, env, stdio: 'inherit' });
   console.log('✓ Upload complete.\n');
 
@@ -80,13 +89,17 @@ try {
     'node scripts/upgrade_catalog_schema.js || true',
     'node scripts/migrate_book_copies.js || true',
     'node scripts/seed_dummy_schools_users.js || true',
+    'node scripts/run_production_migrations.js || true',
     'pkill -9 -f "node app.js" 2>/dev/null || killall -9 node 2>/dev/null || true',
     'mkdir -p tmp',
     'touch tmp/restart.txt',
     'echo "SERVER_PROCESS_RESTARTED"'
   ].join(' && ');
 
-  const sshCmd = `ssh -p ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no ${SERVER_USER}@${SERVER_IP} "${remoteBashCommands}"`;
+  const sshCmd = hasSshPass
+    ? `sshpass -p '${PASS}' ssh -p ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no ${SERVER_USER}@${SERVER_IP} "${remoteBashCommands}"`
+    : `ssh -p ${PORT} -o StrictHostKeyChecking=no -o PubkeyAuthentication=no ${SERVER_USER}@${SERVER_IP} "${remoteBashCommands}"`;
+
   execSync(sshCmd, { cwd: ROOT_DIR, env, stdio: 'inherit' });
   console.log('✓ Remote extraction, database migration, and restart successful.\n');
 

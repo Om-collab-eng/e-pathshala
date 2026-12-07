@@ -1,0 +1,102 @@
+<!-- =========================================================================
+     LIBRIKA GLOBAL UNIFIED PUBLIC HEADER (NEW HOMEPAGE DESIGN & WORDMARK)
+     ========================================================================= -->
+<style>
+  .cr-header .cr-nav-container { gap: 12px; padding: 0 20px; }
+  .cr-header .cr-nav-left { gap: 12px; min-width: 0; flex: 1; }
+  .cr-header .cr-search-form { flex: 1; max-width: 280px; min-width: 160px; }
+  .cr-header .cr-nav-right { gap: 10px; flex-shrink: 0; }
+  @media (max-width: 1320px) {
+    .cr-header .cr-search-form { max-width: 210px; }
+    .cr-header .cr-nav-link { font-size: 0.85rem; }
+  }
+</style>
+<header class="cr-header" style="background:rgba(255,255,255,0.96);backdrop-filter:blur(10px);border-bottom:1px solid #E2E8F0;position:sticky;top:0;z-index:100;">
+  <div class="cr-nav-container">
+    <div class="cr-nav-left">
+      <!-- Canonical Brand Wordmark identical to New Homepage -->
+      <a href="/" class="cr-brand" style="display:inline-flex;align-items:center;text-decoration:none;">
+        <img src="/images/librika-wordmark.png" alt="Librika - Learn, Read, Grow" style="height:44px;width:auto;max-width:190px;object-fit:contain;display:block;" onerror="this.src='/logo.png'">
+      </a>
+
+      <!-- Explore Mega-Menu Trigger -->
+      <div class="cr-explore-wrapper" style="position: relative;">
+        <button class="cr-explore-btn" type="button" aria-label="Explore categories" style="border-radius:10px;border:1.5px solid #CBD5E1;color:#0056D2;background:#F8FAFF;font-weight:700;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <span>Explore</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+
+        <!-- Mega Menu Dropdown -->
+        <div class="cr-mega-menu">
+          <div class="cr-menu-col">
+            <h4>Popular Categories</h4>
+            <a href="/#catalog">Computer Science &amp; Coding</a>
+            <a href="/#catalog">Data Science &amp; Machine Learning</a>
+            <a href="/digital-library">100% Free Public E-Books</a>
+            <a href="/#catalog">Business &amp; Management</a>
+            <a href="/#catalog">Competitive Exam Vaults</a>
+          </div>
+          <div class="cr-menu-col">
+            <h4>Platform &amp; Portals</h4>
+            <a href="/login?returnTo=/student">Student Learning Portal</a>
+            <a href="/login?returnTo=/personal">Personal Digital Library</a>
+            <a href="/login?returnTo=/admin">School &amp; Campus Admin</a>
+            <a href="/pricing">Plans &amp; Institutional Pricing</a>
+            <a href="/login?demo=1">Fast Demo Sandbox</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Universal Search Bar -->
+      <div class="cr-search-form">
+        <form action="/#catalog" method="GET" class="cr-search-wrapper" style="margin: 0;">
+          <svg class="cr-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" name="q" class="cr-search-input" placeholder="What do you want to learn or read today?">
+          <span class="cr-search-shortcut">⌘K</span>
+        </form>
+      </div>
+    </div>
+
+    <!-- Nav Links & Auth CTAs -->
+    <div class="cr-nav-right">
+      <a href="/pricing" class="cr-nav-link cr-nav-links <%= (typeof activeNav !== 'undefined' && activeNav === 'pricing') ? 'active' : '' %>" style="white-space: nowrap;">Pricing</a>
+      <a href="/security" class="cr-nav-link cr-nav-links <%= (typeof activeNav !== 'undefined' && activeNav === 'security') ? 'active' : '' %>" style="white-space: nowrap;">Security</a>
+      <a href="/about" class="cr-nav-link cr-nav-links <%= (typeof activeNav !== 'undefined' && activeNav === 'about') ? 'active' : '' %>" style="white-space: nowrap;">About Us</a>
+      <a href="/contact" class="cr-nav-link cr-nav-links <%= (typeof activeNav !== 'undefined' && activeNav === 'contact') ? 'active' : '' %>" style="white-space: nowrap;">Contact</a>
+      <a href="/status" class="cr-nav-link cr-nav-links <%= (typeof activeNav !== 'undefined' && activeNav === 'status') ? 'active' : '' %>" style="display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #16A34A; display: inline-block;"></span>
+        <span>Status</span>
+      </a>
+
+      <!-- Demo Sandbox Fast Gateway Button -->
+      <a href="/login?demo=1" class="cr-btn-ai-nav" style="background: linear-gradient(135deg, #F59E0B, #D97706); box-shadow: 0 2px 8px rgba(245, 158, 11, 0.25); white-space: nowrap; display:inline-flex; align-items:center; gap:5px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Demo Sandbox</span>
+      </a>
+
+      <% if (typeof session !== 'undefined' && session && session.user_id) { %>
+        <% if (session.role === 'student') { %>
+          <a href="/student" class="cr-btn-primary" style="white-space: nowrap; background:#0056D2;">My Portal</a>
+        <% } else if (session.role === 'personal') { %>
+          <a href="/personal" class="cr-btn-primary" style="white-space: nowrap; background:#0056D2;">My Library</a>
+        <% } else if (session.role === 'admin' || session.role === 'super_admin') { %>
+          <a href="/admin" class="cr-btn-primary" style="white-space: nowrap; background:#0056D2;">Admin Console</a>
+        <% } else { %>
+          <a href="/student" class="cr-btn-primary" style="white-space: nowrap; background:#0056D2;">Dashboard</a>
+        <% } %>
+      <% } else { %>
+        <a href="/login" class="cr-btn-login" style="white-space: nowrap; color:#0056D2;">Log In</a>
+        <a href="/register" class="cr-btn-primary" style="white-space: nowrap; background:#0056D2; border-radius:10px;">Join for Free</a>
+      <% } %>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Search Strip for Phones & Tablets -->
+<div class="cr-mobile-search-strip">
+  <form action="/#catalog" method="GET" class="cr-search-wrapper" style="width: 100%; box-shadow: none; border: 1px solid var(--cr-gray-200); background: #F8FAFC;">
+    <svg class="cr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    <input type="text" name="q" class="cr-search-input" placeholder="Search courses, books, topics..." style="font-size: 16px;">
+  </form>
+</div>

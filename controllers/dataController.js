@@ -3,6 +3,26 @@ const path = require('path');
 const fs = require('fs');
 const { Workbook } = require('exceljs');
 const { format } = require('timeago.js'); // We might not need this, but let's keep for now
+const bookCopyService = require('../services/bookCopyService');
+
+// Case-insensitive flexible field lookup helper for CSV objects
+const getField = (row, candidates, fallback = '') => {
+  if (!row || typeof row !== 'object') return fallback;
+  for (const c of candidates) {
+    if (row[c] !== undefined && row[c] !== null && String(row[c]).trim() !== '') {
+      return String(row[c]).trim();
+    }
+    const lowerC = c.toLowerCase().replace(/[^a-z0-9]/g, '');
+    for (const [key, val] of Object.entries(row)) {
+      if (key.toLowerCase().replace(/[^a-z0-9]/g, '') === lowerC) {
+        if (val !== undefined && val !== null && String(val).trim() !== '') {
+          return String(val).trim();
+        }
+      }
+    }
+  }
+  return fallback;
+};
 
 // Helper to execute a query and return rows and rowCount
 // Our db.js query already returns { rows, rowCount } for both PostgreSQL and SQLite
@@ -210,28 +230,31 @@ const booksModule = {
     for (let i = 0; i < records.length; i++) {
       const row = records[i];
       try {
-        const title = row.title;
-        const author = row.author;
-        const isbn = row.isbn;
-        const category = row.category || 'General';
-        const qty = parseInt(row.quantity, 10) || 0;
+        const title = getField(row, ['Title', 'title', 'book_title', 'Book Title']);
+        const author = getField(row, ['Author', 'author', 'Book Author', 'author_name']);
+        const isbn = getField(row, ['ISBN', 'isbn', 'barcode_id', 'barcode', 'Barcode ID']);
+        const category = getField(row, ['Category', 'category', 'genre', 'Genre'], 'General');
+        const qty = parseInt(getField(row, ['Quantity', 'quantity', 'total_copies', 'copies', 'Total Copies'], '1'), 10) || 1;
+        const publisher = getField(row, ['Publisher', 'publisher']);
+        const description = getField(row, ['Description', 'description']);
+        const shelfLocation = getField(row, ['Shelf Location', 'shelf_location', 'shelf', 'location']);
 
         if (!title || !author || !isbn || qty < 1) {
           failed++;
-          errors.push(`Row ${i+1}: Missing required book fields`);
+          errors.push(`Row ${i+1}: Missing required book fields (title, author, or ISBN)`);
           continue;
         }
 
-        const targetSchool = row.school_code || schoolCode;
+        const targetSchool = getField(row, ['School Code', 'school_code', 'school']) || schoolCode;
         if (!targetSchool || targetSchool.toUpperCase() === 'ALL') {
           failed++;
-          errors.push(`Row ${i+1}: Missing target school`);
+          errors.push(`Row ${i+1}: Missing target school code`);
           continue;
         }
 
         // Check duplicate ISBN for the school
         const exists = await query(
-          'SELECT id FROM books WHERE barcode_id = $1 AND school_code = $2',
+          'SELECT id FROM books WHERE (barcode_id = $1 OR isbn = $1) AND school_code = $2',
           [isbn, targetSchool],
           useDemo
         );
@@ -240,9 +263,9 @@ const booksModule = {
           continue;
         }
 
-        await query(
-          `INSERT INTO books (title, author, barcode_id, genre, total_copies, available_copies, school_code, description, shelf_location)
-           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8)`,
+        const ins = await query(
+          `INSERT INTO books (title, author, barcode_id, isbn, genre, category, total_copies, available_copies, school_code, description, shelf_location, publisher)
+           VALUES ($1, $2, $3, $3, $4, $4, $5, $5, $6, $7, $8, $9) RETURNING id`,
           [
             title,
             author,
@@ -250,11 +273,39 @@ const booksModule = {
             category,
             qty,
             targetSchool,
-            row.description || '',
-            row.shelf_location || ''
+            description,
+            shelfLocation,
+            publisher
           ],
           useDemo
-        );
+        ).catch(async () => {
+          return await query(
+            `INSERT INTO books (title, author, barcode_id, isbn, genre, category, total_copies, available_copies, school_code, description, shelf_location, publisher)
+             VALUES ($1, $2, $3, $3, $4, $4, $5, $5, $6, $7, $8, $9)`,
+            [
+              title,
+              author,
+              isbn,
+              category,
+              qty,
+              targetSchool,
+              description,
+              shelfLocation,
+              publisher
+            ],
+            useDemo
+          );
+        });
+
+        const newBookId = (ins.rows && ins.rows[0]) ? ins.rows[0].id : ins.lastId;
+        if (newBookId && qty > 0) {
+          try {
+            await bookCopyService.addPhysicalCopies(newBookId, qty, { school_code: targetSchool });
+          } catch (copyErr) {
+            console.warn(`Notice: physical copies auto-creation for book ${newBookId}:`, copyErr.message);
+          }
+        }
+
         success++;
       } catch (err) {
         failed++;
@@ -292,22 +343,22 @@ const studentsModule = {
     for (let i = 0; i < records.length; i++) {
       const row = records[i];
       try {
-        const sid = row['Student ID'] || row.studentid;
-        const name = row.Name || row.name;
-        const phone = row.Phone || row.phone;
-        const cls = row.Class || row.class;
-        const password = row.Password || row.password || 'studentpass';
+        const sid = getField(row, ['Student ID', 'studentid', 'admission_no', 'Admission No', 'id']);
+        const name = getField(row, ['Name', 'name', 'Full Name', 'fullname']);
+        const phone = getField(row, ['Phone', 'phone', 'Mobile Number', 'mobile']);
+        const cls = getField(row, ['Class', 'class', 'Grade', 'grade'], 'General');
+        const password = getField(row, ['Password', 'password'], 'studentpass');
 
-        if (!sid || !name || !phone || !cls) {
+        if (!name || !phone) {
           failed++;
-          errors.push(`Row ${i+1}: Missing required student fields`);
+          errors.push(`Row ${i+1}: Missing required student name or mobile`);
           continue;
         }
 
-        const targetSchool = row['School Code'] || row.school_code || schoolCode;
+        const targetSchool = getField(row, ['School Code', 'school_code', 'school']) || schoolCode;
         if (!targetSchool || targetSchool.toUpperCase() === 'ALL') {
           failed++;
-          errors.push(`Row ${i+1}: Missing target school`);
+          errors.push(`Row ${i+1}: Missing target school code`);
           continue;
         }
 
@@ -327,7 +378,7 @@ const studentsModule = {
            VALUES ($1, $2, $3, $4, 'student', $5, $6, 'active')`,
           [
             name,
-            sid,
+            sid || `STU-${Date.now()}-${i+1}`,
             phone,
             cls,
             password,
@@ -372,20 +423,20 @@ const librariansModule = {
     for (let i = 0; i < records.length; i++) {
       const row = records[i];
       try {
-        const name = row.Name || row.name;
-        const phone = row.Phone || row.phone;
-        const password = row.Password || row.password || 'adminpass';
+        const name = getField(row, ['Name', 'name', 'Full Name', 'fullname']);
+        const phone = getField(row, ['Phone', 'phone', 'Mobile Number', 'mobile']);
+        const password = getField(row, ['Password', 'password'], 'adminpass');
 
         if (!name || !phone) {
           failed++;
-          errors.push(`Row ${i+1}: Missing required librarian fields`);
+          errors.push(`Row ${i+1}: Missing required librarian name or phone`);
           continue;
         }
 
-        const targetSchool = row['School Code'] || row.school_code || schoolCode;
+        const targetSchool = getField(row, ['School Code', 'school_code', 'school']) || schoolCode;
         if (!targetSchool || targetSchool.toUpperCase() === 'ALL') {
           failed++;
-          errors.push(`Row ${i+1}: Missing target school`);
+          errors.push(`Row ${i+1}: Missing target school code`);
           continue;
         }
 
@@ -447,13 +498,13 @@ const schoolsModule = {
     for (let i = 0; i < records.length; i++) {
       const row = records[i];
       try {
-        const name = row.Name || row.name;
-        const school_code = row['School Code'] || row.school_code;
-        const librarian_name = row['Librarian Name'] || row.librarian_name || '';
+        const name = getField(row, ['Name', 'name', 'School Name', 'school_name']);
+        const school_code = getField(row, ['School Code', 'school_code', 'code']);
+        const librarian_name = getField(row, ['Librarian Name', 'librarian_name']);
 
         if (!name || !school_code) {
           failed++;
-          errors.push(`Row ${i+1}: Missing required school fields`);
+          errors.push(`Row ${i+1}: Missing required school name or school code`);
           continue;
         }
 

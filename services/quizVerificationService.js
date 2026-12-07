@@ -21,8 +21,8 @@ const { fetchBookMetadata } = require('./bookMetadataService');
 /**
  * 1. Fetch Configurable Quiz Settings for a School
  */
-async function getQuizSettings(schoolCode = 'DPS123') {
-  const sCode = schoolCode || 'DPS123';
+async function getQuizSettings(schoolCode = 'GLOBAL') {
+  const sCode = schoolCode || 'GLOBAL';
   const defaults = {
     short_max_pages: 150,
     medium_max_pages: 300,
@@ -311,7 +311,7 @@ CRITICAL VERIFICATION RULES:
  * 6. Initialize Physical Book Quiz when Book is Issued
  * Called automatically from circulation issue endpoint.
  */
-async function initializePhysicalBookQuiz(book, student, issueDateStr, schoolCode = 'DPS123', transactionId = null) {
+async function initializePhysicalBookQuiz(book, student, issueDateStr, schoolCode = 'GLOBAL', transactionId = null) {
   try {
     const settings = await getQuizSettings(schoolCode);
     const { pageCount, isEstimated, source } = await resolveBookPageCount(book);
@@ -416,7 +416,7 @@ async function processQuizSubmissionGrading({
   answers = {},
   timeTakenSeconds = 0
 }) {
-  const sCode = schoolCode || 'DPS123';
+  const sCode = schoolCode || 'GLOBAL';
   const settings = await getQuizSettings(sCode);
 
   // Fetch quiz metadata

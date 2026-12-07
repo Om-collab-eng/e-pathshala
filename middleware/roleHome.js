@@ -26,11 +26,15 @@ const ROLE_HOME = Object.freeze({
   librarian:          '/admin',
   quiz_manager:       '/admin',
   content_manager:    '/admin',
+  ad_manager:         '/admin?module=ads',
 
-  // End users share /student
+  // End users
   student:    '/student',
   teacher:    '/student',
-  parent:     '/student',
+  parent:     '/parent',
+
+  // Moderators
+  moderator:          '/moderator',
 
   // Personal library users
   personal:   '/personal/dashboard',
@@ -46,9 +50,11 @@ const ROLE_LABEL = Object.freeze({
   librarian:          'Librarian',
   quiz_manager:       'Quiz Manager',
   content_manager:    'Content Manager',
+  ad_manager:         'Ad Manager',
   student:            'Student',
   teacher:            'Teacher',
   parent:             'Parent',
+  moderator:          'Moderator',
   personal:           'Personal User',
   owner:              'Personal User',
 });
@@ -60,7 +66,12 @@ const ROLE_LABEL = Object.freeze({
 function getRoleDashboard(role) {
   if (!role) return '/login';
   const key = String(role).trim().toLowerCase();
-  return ROLE_HOME[key] || '/login';
+  if (ROLE_HOME[key]) return ROLE_HOME[key];
+  if (key === 'ad_manager' || key.includes('ad_manager') || key.includes('marketing')) {
+    return '/admin?module=ads';
+  }
+  // If custom staff role, route to /admin
+  return '/admin';
 }
 
 /**
@@ -102,6 +113,16 @@ function requireRole(...allowed) {
     const roleLower = String(role).trim().toLowerCase();
     if (isSuperAdmin(roleLower)) return next(); // SA always allowed
     if (allowedLower.has(roleLower)) return next();
+
+    try {
+      const { logSecurityIncident } = require('../services/securityIncidentLogger');
+      logSecurityIncident(req, {
+        eventType: 'UNAUTHORIZED_ACCESS_ATTEMPT',
+        severity: 'WARN',
+        details: { userRole: roleLower, requiredRoles: Array.from(allowedLower) }
+      });
+    } catch (e) {}
+
     if (req.path.startsWith('/api/') || (req.headers.accept || '').includes('json')) {
       return res.status(403).json({ success: false, error: 'Forbidden — insufficient role' });
     }

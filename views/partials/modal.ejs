@@ -1,0 +1,125 @@
+<%
+ // Reusable Librika Accessible Modal Shell
+ // Options: id, title, size ('sm' | 'md' | 'lg' | 'xl'), hideFooter
+ var modalId = typeof id !== 'undefined' ? id : 'libDefaultModal';
+ var modalTitle = typeof title !== 'undefined' ? title : 'Dialog';
+ var modalSize = typeof size !== 'undefined' ? size : 'md';
+ var hideFooter = typeof hideFooter !== 'undefined' ? hideFooter : false;
+
+ var maxWidth = '560px';
+ if (modalSize === 'sm') maxWidth = '400px';
+ if (modalSize === 'lg') maxWidth = '800px';
+ if (modalSize === 'xl') maxWidth = '1040px';
+%>
+
+<div class="lib-modal-overlay" id="<%= modalId %>" role="dialog" aria-modal="true" aria-labelledby="<%= modalId %>Title" onclick="if(event.target===this) closeLibModal('<%= modalId %>')">
+  <div class="lib-modal-dialog" style="max-width: <%= maxWidth %>;">
+    <div class="lib-modal-header">
+      <h3 class="lib-modal-title" id="<%= modalId %>Title"><%= modalTitle %></h3>
+      <button class="lib-btn lib-btn-ghost lib-btn-icon lib-modal-close" onclick="closeLibModal('<%= modalId %>')" aria-label="Close dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="lib-modal-body">
+      <%- typeof bodyContent !== 'undefined' ? bodyContent : '' %>
+    </div>
+
+    <% if (!hideFooter) { %>
+      <div class="lib-modal-footer">
+        <button class="lib-btn lib-btn-secondary" onclick="closeLibModal('<%= modalId %>')">Close</button>
+        <button class="lib-btn lib-btn-primary" id="<%= modalId %>SubmitBtn">Save Changes</button>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<style>
+.lib-modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  align-items: center;
+  justify-content: center;
+  padding: var(--lib-space-4);
+  box-sizing: border-box;
+}
+
+.lib-modal-overlay.open {
+  display: flex;
+}
+
+.lib-modal-dialog {
+  background-color: var(--lib-surface);
+  border-radius: var(--lib-radius-xl);
+  box-shadow: var(--lib-shadow-lg);
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--lib-border);
+  overflow: hidden;
+  animation: lib-modal-pop var(--lib-transition-bounce);
+}
+
+@keyframes lib-modal-pop {
+  0% { transform: scale(0.95); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.lib-modal-header {
+  padding: var(--lib-space-5) var(--lib-space-6);
+  border-bottom: 1px solid var(--lib-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lib-modal-title {
+  font-family: var(--lib-font-sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--lib-text-primary);
+  margin: 0;
+}
+
+.lib-modal-body {
+  padding: var(--lib-space-6);
+  overflow-y: auto;
+  flex: 1;
+}
+
+.lib-modal-footer {
+  padding: var(--lib-space-4) var(--lib-space-6);
+  border-top: 1px solid var(--lib-border);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--lib-space-3);
+  background-color: var(--lib-surface-alt);
+}
+</style>
+
+<script>
+function openLibModal(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+}
+
+function closeLibModal(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+}
+</script>

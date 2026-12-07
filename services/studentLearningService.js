@@ -524,14 +524,6 @@ async function generateStudentReportCard(userId) {
     [userId]
   ).catch(() => ({ rows: [] }))).rows || [];
 
-  const bgMatches = (await query(
-    `SELECT topic_name, player1_id, player2_id, p1_correct, p2_correct, questions_json, winner_id, completed_at
-     FROM battleground_matches
-     WHERE (player1_id = $1 OR player2_id = $1) AND status = 'completed'
-     ORDER BY completed_at DESC LIMIT 30`,
-    [userId]
-  ).catch(() => ({ rows: [] }))).rows || [];
-
   const topicMap = new Map();
   const addTopicSample = (topic, correct, total) => {
     const key = String(topic || 'General').trim() || 'General';
@@ -544,11 +536,6 @@ async function generateStudentReportCard(userId) {
 
   for (const a of quizAttempts) addTopicSample(a.topic, a.score, a.total_questions);
   for (const d of dailyAttempts) addTopicSample('Daily Quiz', d.score, d.total_questions);
-  for (const m of bgMatches) {
-    const isP1 = Number(m.player1_id) === Number(userId);
-    const qLen = (() => { try { return JSON.parse(m.questions_json || '[]').length || 5; } catch (_) { return 5; } })();
-    addTopicSample(m.topic_name || 'Battleground', isP1 ? m.p1_correct : m.p2_correct, qLen);
-  }
 
   const breakdown = Array.from(topicMap.values()).map(t => ({
     ...t,
@@ -566,15 +553,14 @@ async function generateStudentReportCard(userId) {
   if (totalQuestions === 0) {
     nextSteps = [
       'Complete today\'s Daily Quiz to establish your baseline score.',
-      'Read an e-library book or return a borrowed book to unlock your first Book Quiz.',
-      'Try a friendly Battleground match to build a daily learning streak.'
+      'Read an e-library book or return a borrowed book to unlock your first Book Quiz.'
     ];
   } else {
     if (toImprove.length > 0) {
       nextSteps.push(`Review key concepts in ${toImprove[0].split(' (')[0]} and try a short quiz to boost confidence.`);
     }
     if (strengths.length > 0) {
-      nextSteps.push(`Great momentum in ${strengths[0].split(' (')[0]} — challenge yourself with a 1v1 Battleground round!`);
+      nextSteps.push(`Great momentum in ${strengths[0].split(' (')[0]}!`);
     }
     nextSteps.push('Keep reading a few pages daily and record your progress to unlock new book quizzes.');
   }
@@ -593,7 +579,7 @@ async function generateStudentReportCard(userId) {
     student_name: userRow.name,
     class_name: userRow.class || '',
     overall_accuracy: overallAccuracy,
-    total_assessments: quizAttempts.length + dailyAttempts.length + bgMatches.length,
+    total_assessments: quizAttempts.length + dailyAttempts.length,
     total_correct: totalCorrect,
     total_questions: totalQuestions,
     current_streak: Number(streakRow.current_streak) || 0,

@@ -1,0 +1,967 @@
+<!-- Librika Cross-Device Universal Notification Centre Drawer -->
+<div id="librikaNotifOverlay" class="lnd-overlay" onclick="closeNotificationDrawer(event)">
+  <div id="librikaNotifDrawer" class="lnd-drawer" onclick="event.stopPropagation()">
+    
+    <!-- Drawer Header -->
+    <div class="lnd-header">
+      <div class="lnd-header-title">
+        <span class="lnd-header-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+        <h2>Notifications</h2>
+        <span id="lndUnreadBadge" class="lnd-badge" style="display:none;">0</span>
+      </div>
+      <div class="lnd-header-actions">
+        <button type="button" class="lnd-btn-icon" onclick="markAllNotificationsAsRead()" title="Mark all as read" aria-label="Mark all as read">
+          ✓✓
+        </button>
+        <button type="button" class="lnd-btn-icon" onclick="toggleDrawerPreferences()" title="Notification Settings" aria-label="Settings">
+          <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button type="button" class="lnd-btn-icon lnd-close" onclick="closeNotificationDrawer()" title="Close" aria-label="Close">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Contextual Device Push Banner -->
+    <div id="lndPushPermissionBanner" class="lnd-push-banner" style="display:none;">
+      <div class="lnd-push-banner-content">
+        <span class="lnd-push-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+        <div>
+          <strong>Enable Device Push Alerts</strong>
+          <p>Get notified about book due dates, live lectures, and announcements even when Librika is closed.</p>
+        </div>
+      </div>
+      <div class="lnd-push-banner-actions">
+        <button type="button" class="lnd-btn-primary lnd-btn-sm" onclick="enablePushFromDrawer()">Turn On</button>
+        <button type="button" class="lnd-btn-ghost lnd-btn-sm" onclick="dismissPushBanner()">Later</button>
+      </div>
+    </div>
+
+    <!-- Filter Navigation Tabs -->
+    <div class="lnd-tabs">
+      <button type="button" class="lnd-tab active" data-filter="all" onclick="setNotifDrawerFilter('all')">All</button>
+      <button type="button" class="lnd-tab" data-filter="unread" onclick="setNotifDrawerFilter('unread')">Unread</button>
+      <button type="button" class="lnd-tab" data-filter="books" onclick="setNotifDrawerFilter('books')"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Books</button>
+      <button type="button" class="lnd-tab" data-filter="academic" onclick="setNotifDrawerFilter('academic')"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg> Academic</button>
+      <button type="button" class="lnd-tab" data-filter="announcements" onclick="setNotifDrawerFilter('announcements')"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> School</button>
+    </div>
+
+    <!-- Main Notification List View -->
+    <div id="lndNotifListView" class="lnd-body">
+      <div id="lndLoadingState" class="lnd-loading">
+        <div class="lnd-spinner"></div>
+        <span>Syncing notifications...</span>
+      </div>
+
+      <div id="lndItemsContainer" class="lnd-items-list" style="display:none;">
+        <!-- Populated dynamically via renderNotificationsList -->
+      </div>
+
+      <div id="lndEmptyState" class="lnd-empty" style="display:none;">
+        <span class="lnd-empty-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+        <h3>You're all caught up!</h3>
+        <p>No alerts in this category right now. Activity and updates will show here.</p>
+      </div>
+    </div>
+
+    <!-- Preferences Settings View (Toggled via Gear Icon) -->
+    <div id="lndPreferencesView" class="lnd-preferences-body" style="display:none;">
+      <div class="lnd-pref-header">
+        <button type="button" class="lnd-btn-back" onclick="toggleDrawerPreferences()">&larr; Back to Alerts</button>
+        <h3>Notification Settings</h3>
+      </div>
+
+      <div class="lnd-pref-section">
+        <h4>Device Permissions &amp; Testing</h4>
+        <div class="lnd-pref-row">
+          <div>
+            <strong>Push Status on this Device</strong>
+            <div id="lndPermissionStatus" style="font-size:0.75rem;color:#64748B;">Checking...</div>
+          </div>
+          <button type="button" class="lnd-btn-secondary lnd-btn-sm" id="lndRequestPushBtn" onclick="enablePushFromDrawer()">Request Permission</button>
+        </div>
+        <div class="lnd-pref-row" style="margin-top:10px;">
+          <div>
+            <strong>Cross-Device Test</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Send an instant alert to all your devices</div>
+          </div>
+          <button type="button" class="lnd-btn-primary lnd-btn-sm" onclick="triggerTestFromDrawer()">Send Test Alert</button>
+        </div>
+      </div>
+
+      <div class="lnd-pref-section">
+        <h4>Quiet Hours</h4>
+        <div class="lnd-pref-row">
+          <div>
+            <strong>Enable Quiet Hours</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Silence audible sounds during sleep time</div>
+          </div>
+          <label class="lnd-switch">
+            <input type="checkbox" id="lndQuietHoursEnabled" onchange="saveNotificationPreferences()">
+            <span class="lnd-slider"></span>
+          </label>
+        </div>
+        <div class="lnd-quiet-inputs" id="lndQuietInputs" style="margin-top:10px;display:flex;gap:12px;align-items:center;">
+          <label style="font-size:0.8rem;color:#475569;">From:
+            <input type="time" id="lndQuietStart" value="22:00" onchange="saveNotificationPreferences()" style="padding:4px 8px;border-radius:6px;border:1px solid #CBD5E1;">
+          </label>
+          <label style="font-size:0.8rem;color:#475569;">To:
+            <input type="time" id="lndQuietEnd" value="07:00" onchange="saveNotificationPreferences()" style="padding:4px 8px;border-radius:6px;border:1px solid #CBD5E1;">
+          </label>
+        </div>
+      </div>
+
+      <div class="lnd-pref-section">
+        <h4>Notification Categories</h4>
+        <div class="lnd-pref-row">
+          <div>
+            <strong><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Book Due Dates &amp; Returns</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Due tomorrow reminders, reservations, return receipts</div>
+          </div>
+          <label class="lnd-switch">
+            <input type="checkbox" id="lndCatBooks" checked onchange="saveNotificationPreferences()">
+            <span class="lnd-slider"></span>
+          </label>
+        </div>
+        <div class="lnd-pref-row">
+          <div>
+            <strong><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2 3 6 3s6-1 6-3v-5"/></svg> Live Classes &amp; Studio</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Upcoming lecture countdowns, schedule changes</div>
+          </div>
+          <label class="lnd-switch">
+            <input type="checkbox" id="lndCatLiveClass" checked onchange="saveNotificationPreferences()">
+            <span class="lnd-slider"></span>
+          </label>
+        </div>
+        <div class="lnd-pref-row">
+          <div>
+            <strong><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Quizzes &amp; Assignments</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Published quizzes, deadline reminders, graded scores</div>
+          </div>
+          <label class="lnd-switch">
+            <input type="checkbox" id="lndCatQuizzes" checked onchange="saveNotificationPreferences()">
+            <span class="lnd-slider"></span>
+          </label>
+        </div>
+        <div class="lnd-pref-row">
+          <div>
+            <strong><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg> School Announcements</strong>
+            <div style="font-size:0.75rem;color:#64748B;">Official circulars, library hours, holidays</div>
+          </div>
+          <label class="lnd-switch">
+            <input type="checkbox" id="lndCatAnnouncements" checked onchange="saveNotificationPreferences()">
+            <span class="lnd-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="lnd-pref-section" id="lndRegisteredDevicesSection">
+        <h4>Registered Devices (<span id="lndDeviceCount">0</span>)</h4>
+        <div id="lndDeviceList" style="display:flex;flex-direction:column;gap:8px;font-size:0.8rem;">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<style>
+/* ── Librika Universal Notification Drawer Styles ── */
+.lnd-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 999999;
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.lnd-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.lnd-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: #FFFFFF;
+  box-shadow: -10px 0 40px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: inherit;
+}
+.lnd-overlay.open .lnd-drawer {
+  transform: translateX(0);
+}
+@media (max-width: 480px) {
+  .lnd-drawer {
+    max-width: 100%;
+  }
+}
+
+.lnd-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+.lnd-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lnd-header-title h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+.lnd-header-icon {
+  font-size: 1.3rem;
+}
+.lnd-badge {
+  background: #DC2626;
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+}
+.lnd-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lnd-btn-icon {
+  background: #F1F5F9;
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  color: #334155;
+  transition: background 0.15s ease;
+}
+.lnd-btn-icon:hover {
+  background: #E2E8F0;
+}
+.lnd-close {
+  font-size: 1.1rem;
+}
+
+.lnd-push-banner {
+  background: linear-gradient(135deg, #EEF2FF, #E0E7FF);
+  border-bottom: 1px solid #C7D2FE;
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.lnd-push-banner-content {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.lnd-push-icon {
+  font-size: 1.25rem;
+}
+.lnd-push-banner-content strong {
+  font-size: 0.85rem;
+  color: #1E1B4B;
+  display: block;
+  margin-bottom: 2px;
+}
+.lnd-push-banner-content p {
+  font-size: 0.78rem;
+  color: #3730A3;
+  margin: 0;
+  line-height: 1.35;
+}
+.lnd-push-banner-actions {
+  display: flex;
+  gap: 8px;
+  align-self: flex-end;
+}
+
+.lnd-tabs {
+  display: flex;
+  padding: 8px 16px;
+  gap: 6px;
+  background: #F8FAFC;
+  border-bottom: 1px solid #E2E8F0;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.lnd-tab {
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748B;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.lnd-tab:hover {
+  color: #0F172A;
+  background: #E2E8F0;
+}
+.lnd-tab.active {
+  color: #FFFFFF;
+  background: #4361EE;
+}
+
+.lnd-body, .lnd-preferences-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  background: #F8FAFC;
+}
+.lnd-loading, .lnd-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 50px 20px;
+  color: #64748B;
+}
+.lnd-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #E2E8F0;
+  border-top-color: #4361EE;
+  border-radius: 50%;
+  animation: lndSpin 0.7s linear infinite;
+  margin-bottom: 12px;
+}
+@keyframes lndSpin {
+  to { transform: rotate(360deg); }
+}
+.lnd-empty-icon {
+  font-size: 2.5rem;
+  margin-bottom: 8px;
+}
+.lnd-empty h3 {
+  font-size: 1rem;
+  color: #0F172A;
+  margin: 0 0 4px 0;
+}
+.lnd-empty p {
+  font-size: 0.8rem;
+  color: #64748B;
+  margin: 0;
+  max-width: 260px;
+}
+
+.lnd-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lnd-item {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.lnd-item.unread {
+  border-left: 4px solid #4361EE;
+  background: #FFFFFF;
+}
+.lnd-item-icon {
+  font-size: 1.3rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #F1F5F9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lnd-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.lnd-item-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.lnd-item-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0F172A;
+  margin: 0;
+}
+.lnd-item-time {
+  font-size: 0.72rem;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+.lnd-item-message {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+  margin: 0 0 10px 0;
+  word-break: break-word;
+}
+.lnd-item-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lnd-item-action {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #4361EE;
+  text-decoration: none;
+  background: #EEF2FF;
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.lnd-item-action:hover {
+  background: #E0E7FF;
+}
+.lnd-item-btns {
+  display: flex;
+  gap: 6px;
+}
+.lnd-btn-mini {
+  border: none;
+  background: transparent;
+  color: #94A3B8;
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.76rem;
+}
+.lnd-btn-mini:hover {
+  background: #F1F5F9;
+  color: #334155;
+}
+
+/* Preferences Styling */
+.lnd-pref-header {
+  margin-bottom: 16px;
+}
+.lnd-btn-back {
+  background: none;
+  border: none;
+  color: #4361EE;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 6px;
+}
+.lnd-pref-header h3 {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 0;
+}
+.lnd-pref-section {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.lnd-pref-section h4 {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #64748B;
+  margin: 0 0 12px 0;
+}
+.lnd-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #F1F5F9;
+}
+.lnd-pref-row:last-child {
+  border-bottom: none;
+}
+.lnd-pref-row strong {
+  font-size: 0.85rem;
+  color: #0F172A;
+  display: block;
+}
+
+/* Switches */
+.lnd-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.lnd-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.lnd-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #CBD5E1;
+  transition: .2s;
+  border-radius: 24px;
+}
+.lnd-slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: .2s;
+  border-radius: 50%;
+}
+.lnd-switch input:checked + .lnd-slider {
+  background-color: #4361EE;
+}
+.lnd-switch input:checked + .lnd-slider:before {
+  transform: translateX(18px);
+}
+
+.lnd-btn-primary {
+  background: #4361EE;
+  color: #FFFFFF;
+  border: none;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.lnd-btn-primary:hover { background: #3752D8; }
+.lnd-btn-secondary {
+  background: #F1F5F9;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lnd-btn-secondary:hover { background: #E2E8F0; }
+.lnd-btn-ghost {
+  background: transparent;
+  color: #475569;
+  border: 1px solid transparent;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lnd-btn-ghost:hover { background: rgba(0,0,0,0.05); }
+.lnd-btn-sm {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+}
+</style>
+
+<script>
+// ── Universal Notification Centre Logic ──
+(function() {
+  let currentFilter = 'all';
+  let cachedNotifications = [];
+  let drawerIsOpen = false;
+
+  window.openNotificationDrawer = function() {
+    const overlay = document.getElementById('librikaNotifOverlay');
+    if (!overlay) return;
+    overlay.classList.add('open');
+    drawerIsOpen = true;
+    checkPushPermissionBanner();
+    fetchDrawerNotifications();
+  };
+
+  window.closeNotificationDrawer = function(e) {
+    if (e && e.target && e.target.id !== 'librikaNotifOverlay' && !e.target.classList.contains('lnd-close')) {
+      return;
+    }
+    const overlay = document.getElementById('librikaNotifOverlay');
+    if (overlay) overlay.classList.remove('open');
+    drawerIsOpen = false;
+  };
+
+  window.toggleNotificationDrawer = function() {
+    if (drawerIsOpen) {
+      window.closeNotificationDrawer();
+    } else {
+      window.openNotificationDrawer();
+    }
+  };
+
+  // Alias for backward compatibility with admin/student bells
+  window.toggleNotifDropdown = window.toggleNotificationDrawer;
+
+  window.setNotifDrawerFilter = function(filter) {
+    currentFilter = filter;
+    document.querySelectorAll('.lnd-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.filter === filter);
+    });
+    fetchDrawerNotifications();
+  };
+
+  function checkPushPermissionBanner() {
+    const banner = document.getElementById('lndPushPermissionBanner');
+    if (!banner) return;
+    const isDismissed = localStorage.getItem('librika_push_banner_dismissed') === '1';
+    if (!('Notification' in window) || Notification.permission === 'granted' || isDismissed) {
+      banner.style.display = 'none';
+    } else {
+      banner.style.display = 'flex';
+    }
+  }
+
+  window.dismissPushBanner = function() {
+    localStorage.setItem('librika_push_banner_dismissed', '1');
+    const banner = document.getElementById('lndPushPermissionBanner');
+    if (banner) banner.style.display = 'none';
+  };
+
+  window.enablePushFromDrawer = async function() {
+    if (typeof window.enableDevicePushNotifications === 'function') {
+      await window.enableDevicePushNotifications();
+      checkPushPermissionBanner();
+      updatePermissionStatusDisplay();
+    }
+  };
+
+  async function fetchDrawerNotifications() {
+    const loading = document.getElementById('lndLoadingState');
+    const container = document.getElementById('lndItemsContainer');
+    const empty = document.getElementById('lndEmptyState');
+    const badge = document.getElementById('lndUnreadBadge');
+
+    if (loading) loading.style.display = 'flex';
+    if (container) container.style.display = 'none';
+    if (empty) empty.style.display = 'none';
+
+    try {
+      const res = await fetch(`/api/notifications?filter=${currentFilter}&limit=40`);
+      const data = await res.json();
+
+      if (data && data.status === 'success') {
+        cachedNotifications = data.notifications || [];
+        const unreadCount = data.unreadCount || 0;
+
+        if (badge) {
+          if (unreadCount > 0) {
+            badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+            badge.style.display = 'inline-block';
+          } else {
+            badge.style.display = 'none';
+          }
+        }
+
+        renderNotificationsList(cachedNotifications);
+      }
+    } catch (err) {
+      console.warn('[Drawer] Error fetching notifications:', err.message);
+      if (empty) empty.style.display = 'flex';
+    } finally {
+      if (loading) loading.style.display = 'none';
+    }
+  }
+
+  function getNotifIcon(type, category) {
+ if (type.includes('overdue')) return '';
+ if (type.includes('due')) return '';
+ if (type.includes('issued') || type.includes('returned') || category === 'books') return '';
+ if (type.includes('reservation')) return '';
+ if (type.includes('fine')) return '';
+ if (type.includes('quiz')) return '';
+ if (type.includes('live') || category === 'live_class') return '';
+ if (type.includes('security') || category === 'security') return '';
+ if (type.includes('announcement') || category === 'announcements') return '';
+ return '';
+  }
+
+  function formatRelativeTime(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffSec = Math.floor((now - date) / 1000);
+
+    if (diffSec < 60) return 'Just now';
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+    if (diffSec < 172800) return 'Yesterday';
+    return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+
+  function renderNotificationsList(notifs) {
+    const container = document.getElementById('lndItemsContainer');
+    const empty = document.getElementById('lndEmptyState');
+    if (!container || !empty) return;
+
+    if (!notifs || notifs.length === 0) {
+      container.style.display = 'none';
+      empty.style.display = 'flex';
+      return;
+    }
+
+    container.innerHTML = notifs.map(n => {
+      const isUnread = (!n.is_read || n.is_read === '0');
+      const icon = getNotifIcon(n.type || '', n.category || '');
+      const timeStr = formatRelativeTime(n.created_at);
+      const actionUrl = n.action_url || '/student';
+
+      return `
+        <div class="lnd-item ${isUnread ? 'unread' : ''}" id="lndNotif_${n.id}">
+          <div class="lnd-item-icon">${icon}</div>
+          <div class="lnd-item-main">
+            <div class="lnd-item-title-row">
+              <h4 class="lnd-item-title">${escapeHtml(n.title || 'Librika Alert')}</h4>
+              <span class="lnd-item-time">${timeStr}</span>
+            </div>
+            <p class="lnd-item-message">${escapeHtml(n.message || '')}</p>
+            <div class="lnd-item-footer">
+              <a href="${actionUrl}" class="lnd-item-action" onclick="markNotificationRead(${n.id})">
+                View &rarr;
+              </a>
+              <div class="lnd-item-btns">
+ ${isUnread ? `<button type="button" class="lnd-btn-mini" onclick="markNotificationRead(${n.id})" title="Mark read">✓ Read</button>` : ''}
+ <button type="button" class="lnd-btn-mini" onclick="dismissNotificationItem(${n.id})" title="Dismiss">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.style.display = 'flex';
+    empty.style.display = 'none';
+  }
+
+  window.markNotificationRead = async function(id) {
+    try {
+      await fetch(`/api/notifications/${id}/read`, { method: 'POST' });
+      const el = document.getElementById(`lndNotif_${id}`);
+      if (el) el.classList.remove('unread');
+      // Decrement badge count
+      decrementBadgeCounts();
+    } catch (e) {}
+  };
+
+  window.dismissNotificationItem = async function(id) {
+    try {
+      await fetch(`/api/notifications/${id}`, { method: 'DELETE' });
+      const el = document.getElementById(`lndNotif_${id}`);
+      if (el) el.remove();
+    } catch (e) {}
+  };
+
+  window.markAllNotificationsAsRead = async function() {
+    try {
+      await fetch('/api/notifications/read-all', { method: 'POST' });
+      document.querySelectorAll('.lnd-item.unread').forEach(el => el.classList.remove('unread'));
+      const badge = document.getElementById('lndUnreadBadge');
+      if (badge) badge.style.display = 'none';
+      document.querySelectorAll('.sp-notif-count, .st-notif-badge, .ld-notif-badge, .sp-badge-dot').forEach(b => {
+        b.style.display = 'none';
+      });
+      if (typeof showToast === 'function') {
+ showToast('All notifications marked as read', 'success', '✓ Inbox Cleared');
+      }
+    } catch (e) {}
+  };
+
+  function decrementBadgeCounts() {
+    const badge = document.getElementById('lndUnreadBadge');
+    if (badge) {
+      let cur = parseInt(badge.textContent, 10) || 0;
+      cur = Math.max(0, cur - 1);
+      if (cur === 0) badge.style.display = 'none';
+      else badge.textContent = cur;
+    }
+  }
+
+  // Preferences Toggle
+  window.toggleDrawerPreferences = function() {
+    const listView = document.getElementById('lndNotifListView');
+    const prefView = document.getElementById('lndPreferencesView');
+    if (!listView || !prefView) return;
+
+    const isPrefOpen = prefView.style.display === 'block';
+    if (isPrefOpen) {
+      prefView.style.display = 'none';
+      listView.style.display = 'block';
+      fetchDrawerNotifications();
+    } else {
+      listView.style.display = 'none';
+      prefView.style.display = 'block';
+      loadNotificationPreferences();
+    }
+  };
+
+  async function loadNotificationPreferences() {
+    updatePermissionStatusDisplay();
+    try {
+      const res = await fetch('/api/notifications/preferences');
+      const data = await res.json();
+      if (data && data.status === 'success') {
+        const p = data.preferences || {};
+        const qEnabled = document.getElementById('lndQuietHoursEnabled');
+        if (qEnabled) qEnabled.checked = !!p.quiet_hours_enabled;
+        const qStart = document.getElementById('lndQuietStart');
+        if (qStart && p.quiet_hours_start) qStart.value = p.quiet_hours_start;
+        const qEnd = document.getElementById('lndQuietEnd');
+        if (qEnd && p.quiet_hours_end) qEnd.value = p.quiet_hours_end;
+
+        const cBooks = document.getElementById('lndCatBooks');
+        if (cBooks) cBooks.checked = p.category_books !== 0;
+        const cLive = document.getElementById('lndCatLiveClass');
+        if (cLive) cLive.checked = p.category_live_class !== 0;
+        const cQuiz = document.getElementById('lndCatQuizzes');
+        if (cQuiz) cQuiz.checked = p.category_quizzes !== 0;
+        const cAnn = document.getElementById('lndCatAnnouncements');
+        if (cAnn) cAnn.checked = p.category_announcements !== 0;
+
+        // Render registered devices
+        const devList = document.getElementById('lndDeviceList');
+        const devCount = document.getElementById('lndDeviceCount');
+        const devices = data.registeredDevices || [];
+        if (devCount) devCount.textContent = devices.length;
+
+        if (devList) {
+          if (devices.length === 0) {
+            devList.innerHTML = '<div style="color:#94A3B8;">No push subscriptions active yet. Click "Request Permission" above to enable this device.</div>';
+          } else {
+            devList.innerHTML = devices.map(d => `
+              <div style="padding:8px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <strong>${d.device_type === 'mobile_phone' ? '<svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg> Mobile Phone' : (d.device_type === 'tablet' ? '<svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/><line x1="15" y1="8" x2="15" y2="16"/></svg> Tablet' : '<svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg> Computer / Laptop')}</strong>
+                  <div style="font-size:0.72rem;color:#64748B;">Registered: ${new Date(d.updated_at).toLocaleDateString()}</div>
+                </div>
+                <span style="background:#DCFCE7;color:#166534;font-size:0.68rem;font-weight:800;padding:2px 6px;border-radius:10px;">ACTIVE</span>
+              </div>
+            `).join('');
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('Error loading preferences:', e.message);
+    }
+  }
+
+  window.saveNotificationPreferences = async function() {
+    const payload = {
+      quiet_hours_enabled: document.getElementById('lndQuietHoursEnabled') ? (document.getElementById('lndQuietHoursEnabled').checked ? 1 : 0) : 0,
+      quiet_hours_start: document.getElementById('lndQuietStart') ? document.getElementById('lndQuietStart').value : '22:00',
+      quiet_hours_end: document.getElementById('lndQuietEnd') ? document.getElementById('lndQuietEnd').value : '07:00',
+      category_books: document.getElementById('lndCatBooks') ? (document.getElementById('lndCatBooks').checked ? 1 : 0) : 1,
+      category_live_class: document.getElementById('lndCatLiveClass') ? (document.getElementById('lndCatLiveClass').checked ? 1 : 0) : 1,
+      category_quizzes: document.getElementById('lndCatQuizzes') ? (document.getElementById('lndCatQuizzes').checked ? 1 : 0) : 1,
+      category_announcements: document.getElementById('lndCatAnnouncements') ? (document.getElementById('lndCatAnnouncements').checked ? 1 : 0) : 1
+    };
+
+    try {
+      await fetch('/api/notifications/preferences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (e) {}
+  };
+
+  function updatePermissionStatusDisplay() {
+    const statusEl = document.getElementById('lndPermissionStatus');
+    const reqBtn = document.getElementById('lndRequestPushBtn');
+    if (!statusEl) return;
+
+    if (!('Notification' in window)) {
+      statusEl.textContent = 'Push API not supported on this browser';
+      if (reqBtn) reqBtn.style.display = 'none';
+      return;
+    }
+
+    const perm = Notification.permission;
+    if (perm === 'granted') {
+      statusEl.innerHTML = '<span style="color:#16A34A;font-weight:700;">✓ Granted &amp; Active</span>';
+      if (reqBtn) reqBtn.style.display = 'none';
+    } else if (perm === 'denied') {
+      statusEl.innerHTML = '<span style="color:#DC2626;font-weight:700;">✕ Blocked in Browser Settings</span>';
+      if (reqBtn) reqBtn.style.display = 'none';
+    } else {
+      statusEl.innerHTML = '<span style="color:#D97706;font-weight:700;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Permission Not Granted</span>';
+      if (reqBtn) reqBtn.style.display = 'inline-block';
+    }
+  }
+
+  window.triggerTestFromDrawer = async function() {
+    if (typeof window.testDeviceNotifications === 'function') {
+      await window.testDeviceNotifications();
+    }
+  };
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // Bind bell click events dynamically
+  document.addEventListener('click', (e) => {
+    const bell = e.target.closest('[title*="notification" i], .sp-top-btn, .ld-notif-btn, .st-notif-badge');
+    if (bell && !e.target.closest('#librikaNotifDrawer')) {
+      // If it's a notification trigger, open drawer
+      const isNotifAction = bell.getAttribute('title') && bell.getAttribute('title').toLowerCase().includes('notif');
+ const hasNotifText = bell.textContent.includes('');
+      if (isNotifAction || hasNotifText) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.openNotificationDrawer();
+      }
+    }
+  });
+
+})();
+</script>

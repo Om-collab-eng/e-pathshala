@@ -1,29 +1,101 @@
 /* Super Admin Stylesheet - E-Pathshala Network */
 
+/* Standardized ERP Icon System */
+.erp-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.15em;
+  line-height: 1;
+}
+.erp-icon svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.erp-icon-lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  vertical-align: -0.2em;
+  line-height: 1;
+}
+.erp-icon-lg svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.erp-icon-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.9em;
+  height: 0.9em;
+  vertical-align: -0.1em;
+  line-height: 1;
+}
+.erp-icon-sm svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Standardized Super Admin Loading Spinner */
+.sa-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(67, 97, 238, 0.2);
+  border-top-color: var(--primary, #4361EE);
+  border-radius: 50%;
+  animation: saSpinAnim 0.75s linear infinite;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+@keyframes saSpinAnim {
+  to { transform: rotate(360deg); }
+}
+
 /* Base Container & Body Override */
 .super-admin-body {
     background-color: #f8fafc;
     min-height: 100vh;
     padding-bottom: 100px; /* Space for the bottom navigation bar */
     color: #0f172a;
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    animation: saFadeIn 0.5s ease-out;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    animation: saFadeIn 0.3s ease-out;
     position: relative;
 }
 
 @keyframes saFadeIn {
-    from { opacity: 0; transform: translateY(8px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
 /* Header */
 .sa-header {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-    padding: 2rem 2rem 3rem 2rem;
-    color: #ffffff;
-    border-bottom-left-radius: 24px;
-    border-bottom-right-radius: 24px;
-    box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.2);
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 1.5rem 2rem;
+    color: #0f172a;
+    border-radius: 0;
+    box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.04);
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
@@ -35,22 +107,22 @@
         flex-direction: row;
         justify-content: space-between;
         align-items: center;
-        padding: 2.5rem 3rem 4.5rem 3rem;
+        padding: 1.75rem 2.5rem;
     }
 }
 
 .sa-header h1 {
-    font-family: 'Outfit', sans-serif;
-    font-size: 2.25rem;
-    font-weight: 800;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 1.75rem;
+    font-weight: 700;
     letter-spacing: -0.025em;
     margin: 0;
-    color: #ffffff;
+    color: #0f172a;
 }
 
 .sa-header p {
-    font-size: 0.95rem;
-    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.875rem;
+    color: #64748B;
     margin: 0;
 }
 
@@ -824,6 +896,20 @@ details[open] summary {
 [data-theme="dark"] .super-admin-body {
     background-color: #0b0f19 !important;
     color: #f9fafb !important;
+}
+
+[data-theme="dark"] .sa-header {
+    background-color: #0f172a !important;
+    border-bottom: 1px solid #1e293b !important;
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .sa-header h1 {
+    color: #f8fafc !important;
+}
+
+[data-theme="dark"] .sa-header p {
+    color: #94a3b8 !important;
 }
 
 [data-theme="dark"] .sa-stat-card {

@@ -1,0 +1,86 @@
+<%
+ // Reusable Librika Pagination Component
+ // Options: currentPage, totalPages, baseUrl, queryParams (string or object)
+ var curr = typeof currentPage !== 'undefined' ? parseInt(currentPage, 10) : 1;
+ var total = typeof totalPages !== 'undefined' ? parseInt(totalPages, 10) : 1;
+ var base = typeof baseUrl !== 'undefined' ? baseUrl : '?';
+ var qParams = typeof queryParams !== 'undefined' ? queryParams : '';
+ 
+ function getPageUrl(p) {
+ var sep = base.includes('?') ? '&' : '?';
+ return base + sep + 'page=' + p + (qParams ? '&' + qParams : '');
+ }
+%>
+
+<% if (total > 1) { %>
+  <nav class="lib-pagination" aria-label="Page navigation">
+    <% if (curr > 1) { %>
+      <a href="<%= getPageUrl(curr - 1) %>" class="lib-btn lib-btn-secondary lib-btn-sm" aria-label="Previous Page">
+        ← Previous
+      </a>
+    <% } else { %>
+      <span class="lib-btn lib-btn-secondary lib-btn-sm" style="opacity: 0.5; pointer-events: none;">
+        ← Previous
+      </span>
+    <% } %>
+
+    <div class="lib-pagination-pages">
+      <% for (let p = Math.max(1, curr - 2); p <= Math.min(total, curr + 2); p++) { %>
+        <a href="<%= getPageUrl(p) %>" class="lib-page-link <%= p === curr ? 'active' : '' %>">
+          <%= p %>
+        </a>
+      <% } %>
+    </div>
+
+    <% if (curr < total) { %>
+      <a href="<%= getPageUrl(curr + 1) %>" class="lib-btn lib-btn-secondary lib-btn-sm" aria-label="Next Page">
+        Next →
+      </a>
+    <% } else { %>
+      <span class="lib-btn lib-btn-secondary lib-btn-sm" style="opacity: 0.5; pointer-events: none;">
+        Next →
+      </span>
+    <% } %>
+  </nav>
+
+  <style>
+    .lib-pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--lib-space-3);
+      margin-top: var(--lib-space-6);
+      padding: var(--lib-space-4) 0;
+    }
+    .lib-pagination-pages {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .lib-page-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 6px;
+      border-radius: var(--lib-radius-md);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--lib-text-secondary);
+      text-decoration: none;
+      transition: all var(--lib-transition-fast);
+      border: 1px solid var(--lib-border);
+      background-color: var(--lib-surface);
+    }
+    .lib-page-link:hover {
+      border-color: var(--lib-primary);
+      color: var(--lib-primary);
+    }
+    .lib-page-link.active {
+      background-color: var(--lib-primary);
+      color: #fff;
+      border-color: var(--lib-primary);
+    }
+  </style>
+<% } %>

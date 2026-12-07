@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Librika PM2 Mobile Agent</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #64748B;
+      --primary: #2563EB;
+      --primary-dark: #1D4ED8;
+      --success: #16A34A;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    .ma-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .ma-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: #0F172A;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .ma-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .ma-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ma-sub {
+      font-size: 0.72rem;
+      color: #94A3B8;
+    }
+    .ma-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: rgba(22, 163, 74, 0.18);
+      color: #4ADE80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      white-space: nowrap;
+    }
+    .ma-back {
+      color: #E2E8F0;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.1);
+      white-space: nowrap;
+    }
+    .ma-quick-bar {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--border);
+      background: #F8FAFC;
+      flex-shrink: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ma-chip {
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .ma-chip:active { background: #EFF6FF; border-color: var(--primary); }
+    .ma-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ma-msg {
+      max-width: 90%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .ma-msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #FFFFFF;
+      border-bottom-right-radius: 4px;
+    }
+    .ma-msg.agent {
+      align-self: flex-start;
+      background: #F1F5F9;
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .ma-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .ma-step-badge {
+      font-size: 0.7rem;
+      font-family: monospace;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #E0E7FF;
+      color: #3730A3;
+      font-weight: 700;
+    }
+    .ma-composer {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+      flex-shrink: 0;
+      align-items: flex-end;
+    }
+    .ma-input {
+      flex: 1;
+      min-width: 0;
+      resize: none;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-family: inherit;
+      max-height: 120px;
+      outline: none;
+    }
+    .ma-input:focus { border-color: var(--primary); }
+    .ma-send {
+      border: none;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 11px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ma-send:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <div class="ma-shell">
+    <header class="ma-header">
+      <div class="ma-title-wrap">
+        <a href="/super-admin" class="ma-back">← Admin</a>
+        <div style="min-width:0;">
+          <div class="ma-title">Server Mobile Agent</div>
+          <div class="ma-sub">Running on librika.in · Zero laptop needed</div>
+        </div>
+      </div>
+      <span class="ma-pill">
+        <svg width="8" height="8" viewBox="0 0 8 8" fill="#4ADE80"><circle cx="4" cy="4" r="4"/></svg>
+        Server Live
+      </span>
+    </header>
+
+    <div class="ma-quick-bar">
+      <button class="ma-chip" onclick="sendQuick('Check server health, memory, uptime, and disk space')">Server Health &amp; Disk</button>
+      <button class="ma-chip" onclick="sendQuick('Query total users, students, and active bans in the database')">User &amp; Ban Stats</button>
+      <button class="ma-chip" onclick="sendQuick('Create a fresh encrypted database backup snapshot now')">Create DB Snapshot</button>
+      <button class="ma-chip" onclick="sendQuick('Show the 10 most recent community reports')">Community Reports</button>
+      <button class="ma-chip" onclick="sendQuick('List all roles and their permission counts')">Roles Summary</button>
+    </div>
+
+    <main class="ma-messages" id="chatMessages">
+      <div class="ma-msg agent">
+        <strong>PM2 Server Agent Ready.</strong><br>
+        Send any prompt from your phone — I run directly inside PM2 on <code>librika.in</code>, so your laptop can stay completely off and cool.
+      </div>
+    </main>
+
+    <form class="ma-composer" onsubmit="handleSend(event)">
+      <textarea id="promptInput" class="ma-input" rows="1" placeholder="Ask me to check logs, query DB, edit code, or run a backup..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px';"></textarea>
+      <button type="submit" id="sendBtn" class="ma-send">Send</button>
+    </form>
+  </div>
+
+  <script>
+    const history = [];
+
+    function appendMessage(role, text, steps = []) {
+      const box = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'ma-msg ' + role;
+
+      if (role === 'agent' && Array.isArray(steps) && steps.length > 0) {
+        const stepsDiv = document.createElement('div');
+        stepsDiv.className = 'ma-steps';
+        steps.forEach(s => {
+          const b = document.createElement('span');
+          b.className = 'ma-step-badge';
+ b.textContent = `${s.ok ? '✓' : '✗'} ${s.tool}`;
+          stepsDiv.appendChild(b);
+        });
+        div.appendChild(stepsDiv);
+      }
+
+      const content = document.createElement('div');
+      content.textContent = text;
+      div.appendChild(content);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendQuick(text) {
+      document.getElementById('promptInput').value = text;
+      handleSend(new Event('submit'));
+    }
+
+    async function handleSend(e) {
+      e.preventDefault();
+      const input = document.getElementById('promptInput');
+      const btn = document.getElementById('sendBtn');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+
+      appendMessage('user', prompt);
+      history.push({ role: 'user', text: prompt });
+      input.value = '';
+      input.style.height = 'auto';
+
+      btn.disabled = true;
+      btn.textContent = 'Running...';
+
+      try {
+        const res = await fetch('/super-admin/api/mobile-agent/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, history: history.slice(-6) })
+        });
+        const data = await res.json();
+        if (data.success) {
+          appendMessage('agent', data.reply, data.steps || []);
+          history.push({ role: 'agent', text: data.reply });
+        } else {
+          appendMessage('agent', 'Error: ' + (data.error || 'Request failed'));
+        }
+      } catch (err) {
+        appendMessage('agent', 'Network error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send';
+      }
+    }
+  </script>
+</body>
+</html>

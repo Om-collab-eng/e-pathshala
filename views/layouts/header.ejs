@@ -11,5 +11,25 @@
     <link rel="shortcut icon" href="/favicon.ico">
     <meta name="theme-color" content="#0056D2">
     <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/static/personal.css">
 </head>
 <body>
+
+<header class="personal-mobile-topbar">
+  <button class="personal-menu-btn" type="button" onclick="togglePersonalSidebar()" aria-label="Toggle Navigation">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="personal-mobile-brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4361EE" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+    <span style="font-weight:800;font-size:1rem;color:#0F172A;">Librika</span>
+    <span class="personal-badge-plan"><%= (typeof lib !== 'undefined' && lib && lib.plan_name) ? lib.plan_name.toUpperCase() : 'PERSONAL' %></span>
+  </div>
+  <a href="/profile" class="personal-mobile-avatar" aria-label="My Profile & Account Info" title="View & Edit Profile">
+    <span><%= (typeof session !== 'undefined' && session && (session.user_name || session.name)) ? (session.user_name || session.name).trim()[0].toUpperCase() : 'P' %></span>
+  </a>
+</header>
+<div class="personal-sidebar-backdrop" onclick="togglePersonalSidebar()"></div>

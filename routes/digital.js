@@ -6,12 +6,22 @@ const axios = require('axios');
 const authMiddleware = require('../middleware/authMiddleware');
 const db = require('../db');
 const aiService = require('../services/aiService');
+const { requireEntitlement } = require('../middleware/entitlementMiddleware');
 
 const multer = require('multer');
 
 const upload = multer({
   dest: path.join(__dirname, '..', 'static', 'uploads'),
-  limits: { fileSize: 28 * 1024 * 1024 }
+  limits: { fileSize: 28 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = ['.zip', '.pdf', '.epub'];
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (allowed.includes(ext) || file.mimetype.includes('zip') || file.mimetype.includes('pdf') || file.mimetype.includes('epub')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid archive format. Only ZIP, PDF, and EPUB files are allowed.'));
+    }
+  }
 });
 
 const pool = { query: (text, params) => db.query(text, params) };
@@ -271,7 +281,7 @@ router.get('/content/:id', loggedIn, async (req, res) => {
 });
 
 // ── PDF Reader (standalone) ─────────────────────────────────────────────
-router.get(['/read/:id', '/digital-library/read/:id', '/e-library/read/:id'], loggedIn, async (req, res) => {
+router.get(['/read/:id', '/digital-library/read/:id', '/e-library/read/:id'], loggedIn, requireEntitlement('elibrary_reading'), async (req, res) => {
   const contentId = parseInt(req.params.id, 10);
   const userId = req.session.user_id;
 
@@ -393,7 +403,7 @@ router.get('/chapter/:chapterId', loggedIn, async (req, res) => {
 });
 
 // ── Chapter Quiz ────────────────────────────────────────────────────────
-router.get('/chapter/:chapterId/quiz', loggedIn, async (req, res) => {
+router.get('/chapter/:chapterId/quiz', loggedIn, requireEntitlement('quizzes'), async (req, res) => {
   const chapterId = parseInt(req.params.chapterId);
   const userId = req.session.user_id;
 
@@ -472,7 +482,7 @@ router.get('/chapter/:chapterId/quiz', loggedIn, async (req, res) => {
   }
 });
 
-router.post('/chapter/:chapterId/quiz', loggedIn, async (req, res) => {
+router.post('/chapter/:chapterId/quiz', loggedIn, requireEntitlement('quizzes'), async (req, res) => {
   const chapterId = parseInt(req.params.chapterId);
   const userId = req.session.user_id;
 
@@ -646,7 +656,7 @@ router.post('/api/save-progress', loggedIn, async (req, res) => {
 
     // ── DIGITAL QUIZ ELIGIBILITY & DIGITAL_BOOK_READINGS TRACKING ─────────
     try {
-      const sCode = req.session.school_code || 'DPS123';
+      const sCode = req.session.school_code || 'GLOBAL';
       const readSeconds = Math.min(Math.max(parseInt(req.body.reading_seconds, 10) || 30, 0), 300); // 30s default heartbeat, capped at 5 mins per ping
 
       // Find or create digital_book_readings record
@@ -755,7 +765,7 @@ router.post('/api/chapter/save-progress', loggedIn, async (req, res) => {
 
 // ── PDF Proxy ───────────────────────────────────────────────────────────
 // PDF Proxy - serves PDFs avoiding CORS issues for PDF.js viewer
-router.get('/pdf-proxy/:contentId', loggedIn, async (req, res) => {
+router.get('/pdf-proxy/:contentId', loggedIn, requireEntitlement('elibrary_reading'), async (req, res) => {
     try {
         const { contentId } = req.params;
         const result = await db.query(
@@ -916,8 +926,9 @@ router.get('/leaderboard', loggedIn, async (req, res) => {
   const sCode = req.session.school_code;
   const userId = req.session.user_id;
   const timeframe = req.query.timeframe || 'all';
-  const classFilter = (req.query.class || '').trim() || null;
-  const sectionFilter = (req.query.section || '').trim() || null;
+  const userRole = String((req.session && req.session.role) || '').toLowerCase();
+  let classFilter = (req.query.class || '').trim() || null;
+  let sectionFilter = (req.query.section || '').trim() || null;
   const dateLimit = getDateLimit(timeframe);
 
   try {

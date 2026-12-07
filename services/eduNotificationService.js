@@ -187,23 +187,15 @@ async function checkAndSendDailyNudges(userId) {
     });
   }
 
-  // 2. Daily Battleground available
-  await dispatchEduNotification(userId, 'daily_battleground', {
-    title: 'Learning Battleground Open',
-    message: 'Challenge a Librika peer or friend in today\'s featured topic 1v1 match!',
-    dedupeKey: `daily_bg_${todayKey}`,
-    link: '/student?module=battlegrounds'
-  });
-
-  // 3. Streak at risk check (if active streak > 0 and last_attempt_date was yesterday)
+  // 2. Streak at risk check (if active streak > 0 and last_attempt_date was yesterday)
   const stRes = await query('SELECT * FROM student_streaks WHERE user_id = $1', [userId]).catch(() => ({ rows: [] }));
   const st = stRes.rows && stRes.rows[0];
   if (st && Number(st.current_streak) > 0 && st.last_attempt_date && st.last_attempt_date !== todayKey) {
     await dispatchEduNotification(userId, 'streak_status', {
       title: `Keep your ${st.current_streak}-day streak alive!`,
-      message: 'Complete a Battleground match or Daily Quiz today to continue your learning streak.',
+      message: 'Complete today\'s Daily Quiz to continue your learning streak.',
       dedupeKey: `streak_risk_${todayKey}`,
-      link: '/student?module=battlegrounds'
+      link: '/student?module=learn'
     });
   }
 }

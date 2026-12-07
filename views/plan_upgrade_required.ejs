@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Upgrade Required — Librika' %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/mobile-first.css">
+  <style>
+    :root {
+      --primary: #0B5ED7;
+      --indigo: #5B4BDB;
+      --surface: #FFFFFF;
+      --background: #F8FAFC;
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      box-sizing: border-box;
+    }
+    .upgrade-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      max-width: 640px;
+      width: 100%;
+      padding: 36px 32px;
+      text-align: center;
+    }
+    .upgrade-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+      margin-bottom: 16px;
+    }
+    .upgrade-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin: 0 0 10px 0;
+      color: var(--text);
+    }
+    .upgrade-desc {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin: 0 0 24px 0;
+    }
+    .tier-comparison {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      text-align: left;
+      margin-bottom: 28px;
+    }
+    .tier-box {
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      background: #F8FAFC;
+    }
+    .tier-box.highlight {
+      border-color: #2563EB;
+      background: #EFF6FF;
+    }
+    .tier-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .tier-box.highlight .tier-name { color: #1D4ED8; }
+    .tier-features {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin: 0;
+      padding-left: 16px;
+    }
+    .btn-upgrade {
+      background: linear-gradient(135deg, #0B5ED7, #5B4BDB);
+      color: white;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(11, 94, 215, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-upgrade:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(11, 94, 215, 0.4);
+    }
+    .btn-back {
+      background: transparent;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-top: 14px;
+      display: inline-block;
+    }
+    .btn-back:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="upgrade-card">
+    <div class="upgrade-badge">
+      <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Plan Upgrade Required
+    </div>
+    <h1 class="upgrade-title">
+      Unlock <%= requiredPlan.name %> Features
+    </h1>
+    <p class="upgrade-desc">
+      The requested feature (<strong><%= feature %></strong>) is part of Librika's <strong><%= requiredPlan.name %></strong> tier. Your school is currently enrolled on the <strong><%= currentPlan.name %></strong> plan.
+    </p>
+
+    <div class="tier-comparison">
+      <div class="tier-box">
+        <div class="tier-name">Your Current Plan: <%= currentPlan.name %></div>
+        <p style="font-size:0.78rem;color:var(--text-muted);margin:4px 0 8px 0;"><%= currentPlan.tagline || 'Core library features' %></p>
+      </div>
+      <div class="tier-box highlight">
+        <div class="tier-name">Required Plan: <%= requiredPlan.name %></div>
+        <p style="font-size:0.78rem;color:#1E40AF;margin:4px 0 8px 0;"><%= requiredPlan.tagline || 'Full digital learning campus' %></p>
+      </div>
+    </div>
+
+    <div>
+      <a href="javascript:history.back()" class="btn-upgrade">
+        ← Return to Safe Workspace
+      </a>
+      <br>
+      <a href="/student" class="btn-back">Go to Dashboard</a>
+    </div>
+  </div>
+</body>
+</html>

@@ -12,6 +12,8 @@ router.post('/api/meetings', meetingController.postCreateMeeting);
 router.get('/api/meetings', meetingController.getMeetingsApi);
 router.get('/api/meetings/calendar', meetingController.getCalendarEventsApi);
 router.get('/api/meetings/:uid', meetingController.getMeetingByUid);
+router.patch('/api/meetings/:uid', meetingController.patchUpdateMeeting);
+router.put('/api/meetings/:uid', meetingController.patchUpdateMeeting);
 router.post('/api/meetings/:uid/start', meetingController.postStartMeeting);
 router.post('/api/meetings/:uid/end', meetingController.postEndMeeting);
 router.post('/api/meetings/:uid/cancel', meetingController.postCancelMeeting);
@@ -27,6 +29,12 @@ router.post('/api/meetings/:uid/reject/:userId', meetingController.postRejectJoi
 router.post('/api/meetings/:uid/join', meetingController.postJoinMeetingApi);
 router.post('/api/meetings/:uid/heartbeat', meetingController.postHeartbeatMeetingApi);
 router.post('/api/meetings/:uid/leave', meetingController.postLeaveMeetingApi);
+router.get('/api/meetings/:uid/attendance', meetingController.getMeetingAttendanceReport);
+router.get('/api/meetings/student/:studentId/attendance', meetingController.getStudentMeetingAttendance);
+
+// Meeting Recordings APIs
+router.get('/api/meetings/:uid/recordings', meetingController.getMeetingRecordings);
+router.post('/api/meetings/:uid/recordings', meetingController.postCreateRecording);
 
 // ── Legacy JaaS Studio Session REST APIs & Meeting Routes ───────────────────
 router.get('/studio/meeting/:id', (req, res, next) => {

@@ -549,29 +549,19 @@ GUIDELINES:
 
 async function analyzeBookCover(imageBase64) {
   try {
-    const prompt = `You are an expert librarian cataloging system. Look carefully at this book cover image and extract the EXACT printed book metadata.
-Return ONLY a valid JSON object (no markdown, no explanation):
+    const prompt = `Analyze this book cover image. Extract and return ONLY a valid JSON object with the following fields (leave blank if not found):
 {
-  "title": "Exact main book title printed on the cover",
-  "author": "Exact author name(s) printed on the cover",
-  "isbn": "13-digit or 10-digit ISBN if visibly printed, otherwise empty string",
-  "publisher": "Publisher name if visible, otherwise empty string"
-}
-Rules:
-- Read ONLY what is visibly printed on this cover. Do NOT guess a different book.
-- Keep title clean and accurate.`;
-    const result = await callAI(prompt, {
+  "title": "...",
+  "author": "...",
+  "isbn": "...",
+  "publisher": "..."
+}`;
+    const result = await callAI(prompt, { 
       imageBase64,
-      jsonMode: true,
-      temperature: 0.05
+      jsonMode: true, 
+      temperature: 0.1 
     });
-    const parsed = parseJSONFromResponse(result) || {};
-    return {
-      title: String(parsed.title || '').trim(),
-      author: String(parsed.author || '').trim(),
-      isbn: String(parsed.isbn || '').replace(/[^0-9X]/gi, ''),
-      publisher: String(parsed.publisher || '').trim()
-    };
+    return parseJSONFromResponse(result);
   } catch (error) {
     console.error("Analyze book cover error:", error.message);
     return { title: "", author: "", isbn: "", publisher: "" };

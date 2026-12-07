@@ -299,6 +299,49 @@ async function initQuizTables() {
     `).catch(() => {});
   });
 
+  // 8b. READING VERIFICATION EVENTS TABLE
+  await query(`
+    CREATE TABLE IF NOT EXISTS reading_verification_events (
+      id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+      student_id BIGINT UNSIGNED NOT NULL,
+      book_id BIGINT UNSIGNED NULL,
+      digital_content_id BIGINT UNSIGNED NULL,
+      book_type VARCHAR(20) NOT NULL DEFAULT 'PHYSICAL',
+      reading_range VARCHAR(50) DEFAULT 'FULL_BOOK',
+      quiz_id BIGINT UNSIGNED NOT NULL,
+      attempt_id BIGINT UNSIGNED NOT NULL,
+      score DECIMAL(5,2) DEFAULT 0,
+      percentage DECIMAL(5,2) DEFAULT 0,
+      passed TINYINT(1) DEFAULT 1,
+      points_awarded INT DEFAULT 50,
+      verified_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      school_code VARCHAR(50) DEFAULT 'DPS123',
+      INDEX idx_rve_student (student_id),
+      INDEX idx_rve_book (book_id),
+      INDEX idx_rve_digital (digital_content_id),
+      INDEX idx_rve_school (school_code)
+    )
+  `).catch(async () => {
+    await query(`
+      CREATE TABLE IF NOT EXISTS reading_verification_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        book_id INTEGER,
+        digital_content_id INTEGER,
+        book_type TEXT NOT NULL DEFAULT 'PHYSICAL',
+        reading_range TEXT DEFAULT 'FULL_BOOK',
+        quiz_id INTEGER NOT NULL,
+        attempt_id INTEGER NOT NULL,
+        score REAL DEFAULT 0,
+        percentage REAL DEFAULT 0,
+        passed INTEGER DEFAULT 1,
+        points_awarded INTEGER DEFAULT 50,
+        verified_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        school_code TEXT DEFAULT 'DPS123'
+      )
+    `).catch(() => {});
+  });
+
   // 9. CONFIGURABLE SCHOOL ELIGIBILITY RULE
   // Default rule: RETURNED_BOOK (student eligible once physical book is returned)
   try {

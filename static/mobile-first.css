@@ -268,3 +268,598 @@
     z-index: 9990 !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   SUPPORT DESK RESPONSIVE & MOBILE-FIRST SYSTEM (ALL ROLES)
+   Eliminates visual clutter, spreadsheet tables, and awkward wraps
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Librarian Support Desk ── */
+.lp-support-banner {
+  background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%);
+  border: 1.5px solid #BFDBFE;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.05);
+}
+.lp-support-helplines {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lp-support-tabs-bar {
+  margin-bottom: 20px;
+  border-bottom: 2px solid #E2E8F0;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lp-support-filter-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.lp-support-filter-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lp-form-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.lp-grid-2col-resp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.lp-desktop-table-wrap {
+  display: block;
+}
+.lp-support-mobile-cards {
+  display: none;
+}
+
+/* Mobile overrides for Librarian Support */
+@media (max-width: 768px) {
+  .lp-support-banner {
+    padding: 14px 16px !important;
+    margin-bottom: 16px !important;
+  }
+  .lp-support-banner h2 {
+    font-size: 1.25rem !important;
+  }
+  .lp-support-banner p {
+    font-size: 0.82rem !important;
+  }
+  .lp-support-helplines {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 10px !important;
+  }
+  .lp-support-helplines > div {
+    padding: 8px 10px !important;
+    font-size: 0.75rem !important;
+  }
+  .lp-support-helplines > div:last-child {
+    grid-column: 1 / -1 !important;
+  }
+
+  .lp-support-tabs-bar {
+    display: flex !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    padding-bottom: 6px !important;
+    margin-bottom: 14px !important;
+    border-bottom: 1.5px solid #E2E8F0 !important;
+  }
+  .lp-support-tabs-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+  .lp-support-tabs-bar .lp-tab-btn {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    font-size: 0.82rem !important;
+    padding: 6px 12px !important;
+    border-radius: 20px !important;
+  }
+
+  .lp-support-filter-wrap {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .lp-support-filter-chips {
+    display: flex !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    padding-bottom: 4px !important;
+  }
+  .lp-support-filter-chips::-webkit-scrollbar {
+    display: none !important;
+  }
+  .lp-support-filter-chips button {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+    font-size: 0.78rem !important;
+    padding: 6px 12px !important;
+  }
+  .lp-support-search-wrap {
+    width: 100% !important;
+  }
+  .lp-support-search-wrap input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-size: 16px !important;
+    height: 40px !important;
+  }
+
+  /* Hide desktop table and show uncluttered mobile cards */
+  .lp-desktop-table-wrap {
+    display: none !important;
+  }
+  .lp-support-mobile-cards {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  .lp-ticket-card {
+    background: #FFFFFF !important;
+    border: 1.5px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    padding: 14px 16px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+  }
+  .lp-ticket-card-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  .lp-ticket-id {
+    font-family: monospace;
+    font-weight: 800;
+    color: #2563EB;
+    font-size: 0.88rem;
+  }
+  .lp-ticket-pills {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .lp-priority-pill {
+    font-weight: 800;
+    font-size: 0.7rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+  }
+  .lp-priority-pill.urgent { background: #FEE2E2; color: #B91C1C; }
+  .lp-priority-pill.high { background: #FEF3C7; color: #B45309; }
+  .lp-priority-pill.normal { background: #F1F5F9; color: #475569; }
+
+  .lp-ticket-patron-name {
+    font-weight: 700;
+    color: #0F172A;
+    font-size: 0.95rem;
+  }
+  .lp-ticket-patron-meta {
+    font-size: 0.78rem;
+    color: #64748B;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .lp-role-badge {
+    font-weight: 700;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .lp-role-badge.student { background: #EFF6FF; color: #1D4ED8; }
+  .lp-role-badge.teacher, .lp-role-badge.faculty { background: #F0FDF4; color: #15803D; }
+  .lp-role-badge.parent { background: #FAF5FF; color: #7E22CE; }
+  .lp-role-badge.admin, .lp-role-badge.patron { background: #F1F5F9; color: #475569; }
+
+  .lp-ticket-card-category {
+    font-size: 0.8rem;
+    color: #334155;
+    background: #F8FAFC;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #E2E8F0;
+  }
+  .lp-ticket-subject {
+    font-weight: 800;
+    color: #0F172A;
+    font-size: 0.92rem;
+  }
+  .lp-ticket-message {
+    font-size: 0.84rem;
+    color: #475569;
+    line-height: 1.45;
+    margin-top: 4px;
+  }
+  .lp-ticket-reply-preview {
+    margin-top: 8px;
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    color: #166534;
+  }
+  .lp-ticket-card-footer {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding-top: 10px !important;
+    border-top: 1px solid #F1F5F9 !important;
+    gap: 8px !important;
+  }
+  .lp-ticket-date {
+    font-size: 0.75rem;
+    color: #64748B;
+  }
+  .lp-ticket-action-btn {
+    padding: 8px 16px !important;
+    font-size: 0.82rem !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+  }
+
+  .lp-form-row-2col,
+  .lp-grid-2col-resp {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+  }
+}
+
+/* ── 2. Student & Teacher Support Desk ── */
+.sp-support-banner {
+  background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%);
+  border: 1.5px solid #BFDBFE;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.05);
+}
+.sp-support-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+.sp-form-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.sp-desktop-table-wrap {
+  display: block;
+}
+.sp-support-mobile-cards {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sp-support-banner {
+    padding: 14px 16px !important;
+    margin-bottom: 16px !important;
+  }
+  .sp-support-banner h2 {
+    font-size: 1.25rem !important;
+  }
+  .sp-support-banner p {
+    font-size: 0.82rem !important;
+  }
+  .sp-support-helplines {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 10px !important;
+  }
+  .sp-support-helplines > div {
+    padding: 8px 10px !important;
+    font-size: 0.75rem !important;
+  }
+  .sp-support-grid {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+  .sp-form-row-2col {
+    grid-template-columns: 1fr !important;
+    gap: 10px !important;
+  }
+  .sp-desktop-table-wrap {
+    display: none !important;
+  }
+  .sp-support-mobile-cards {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 10px !important;
+    width: 100% !important;
+  }
+  .sp-ticket-card {
+    background: #FFFFFF !important;
+    border: 1.5px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    padding: 14px !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+  .sp-ticket-card-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  .sp-ticket-id {
+    font-family: monospace;
+    font-weight: 800;
+    color: #4361EE;
+    font-size: 0.88rem;
+  }
+  .sp-ticket-subject {
+    font-weight: 700;
+    color: #0F172A;
+    font-size: 0.92rem;
+  }
+  .sp-ticket-message {
+    font-size: 0.82rem;
+    color: #64748B;
+    line-height: 1.4;
+  }
+  .sp-ticket-reply-preview {
+    background: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.8rem;
+    color: #166534;
+    margin-top: 6px;
+  }
+  .sp-ticket-card-footer {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    font-size: 0.75rem !important;
+    color: #64748B !important;
+    padding-top: 8px !important;
+    border-top: 1px solid #F1F5F9 !important;
+  }
+}
+
+/* ── 3. Super Admin Support Desk ── */
+.sa-support-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .sa-support-kpi-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+  .sa-support-kpi-grid .sa-card {
+    padding: 10px 12px !important;
+    gap: 10px !important;
+  }
+  .sa-support-kpi-grid .sa-card > div:first-child {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 1.1rem !important;
+  }
+  .sa-support-kpi-grid .sa-card div[id^="kpiSupport"] {
+    font-size: 1.25rem !important;
+  }
+}
+
+.sa-support-filters-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 1024px) {
+  .sa-support-filters-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px !important;
+  }
+  .sa-support-filters-grid > div:first-child {
+    grid-column: 1 / -1 !important;
+  }
+}
+@media (max-width: 640px) {
+  .sa-support-filters-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .sa-support-filters-grid > div:first-child {
+    grid-column: 1 / -1 !important;
+  }
+  .sa-support-filters-grid > div:last-child {
+    grid-column: 1 / -1 !important;
+  }
+  .sa-support-filters-grid > div:last-child button {
+    width: 100% !important;
+  }
+}
+@media (max-width: 420px) {
+  .sa-support-filters-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   4. UNIVERSAL ZERO SIDEWAYS SCROLL & RESPONSIVE DATA CARDS (ALL ROLES)
+   Ensures Super Admin, Librarian, Student, Parent, and Moderator 
+   never experience horizontal page scrolling or cut-off tables on mobile.
+   ═══════════════════════════════════════════════════════════════════ */
+@media screen and (max-width: 768px) {
+  /* Prevent horizontal page blowouts on all main containers */
+  html, body,
+  .sa-main, .sa-content, .sa-tab-pane, .sa-card, .sa-card-body,
+  .lp-main, .lp-content, .lp-module-pane, .lp-card,
+  .sp-main, .sp-content, .sp-module-pane,
+  .pp-main, .pp-content, .pp-module-pane,
+  .mod-main, .mod-container, .mod-card {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  /* Universal container overflow wrappers */
+  .sa-table-wrap,
+  .lp-table-container,
+  .std-table-scroll-wrapper,
+  .table-responsive {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: visible !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Universal table-to-card transformation for all platforms */
+  table.sa-table,
+  table.lp-table,
+  table.std-data-table,
+  table.mod-table,
+  table.sa-table > tbody,
+  table.lp-table > tbody,
+  table.std-data-table > tbody,
+  table.mod-table > tbody,
+  table.sa-table > tbody > tr,
+  table.lp-table > tbody > tr,
+  table.std-data-table > tbody > tr,
+  table.mod-table > tbody > tr,
+  table.sa-table > tbody > tr > td,
+  table.lp-table > tbody > tr > td,
+  table.std-data-table > tbody > tr > td,
+  table.mod-table > tbody > tr > td {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  table.sa-table > thead,
+  table.lp-table > thead,
+  table.std-data-table > thead,
+  table.mod-table > thead {
+    display: none !important;
+  }
+
+  table.sa-table > tbody > tr,
+  table.lp-table > tbody > tr,
+  table.std-data-table > tbody > tr,
+  table.mod-table > tbody > tr {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    margin-bottom: 12px !important;
+    padding: 12px 14px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    position: relative !important;
+  }
+
+  table.sa-table > tbody > tr > td,
+  table.lp-table > tbody > tr > td,
+  table.std-data-table > tbody > tr > td,
+  table.mod-table > tbody > tr > td {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 8px 0 !important;
+    border-bottom: 1px dashed #F1F5F9 !important;
+    border-top: none !important;
+    font-size: 0.82rem !important;
+    text-align: right !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+  }
+
+  table.sa-table > tbody > tr > td:first-child,
+  table.lp-table > tbody > tr > td:first-child,
+  table.std-data-table > tbody > tr > td:first-child,
+  table.mod-table > tbody > tr > td:first-child {
+    font-weight: 700 !important;
+    color: #0F172A !important;
+    font-size: 0.95rem !important;
+    text-align: left !important;
+    display: block !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+    padding-bottom: 8px !important;
+    margin-bottom: 6px !important;
+  }
+
+  table.sa-table > tbody > tr > td:first-child::before,
+  table.lp-table > tbody > tr > td:first-child::before,
+  table.std-data-table > tbody > tr > td:first-child::before,
+  table.mod-table > tbody > tr > td:first-child::before {
+    display: none !important;
+  }
+
+  table.sa-table > tbody > tr > td::before,
+  table.lp-table > tbody > tr > td::before,
+  table.std-data-table > tbody > tr > td::before,
+  table.mod-table > tbody > tr > td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 0.72rem;
+    color: #64748B;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 12px;
+    flex-shrink: 0;
+    text-align: left;
+  }
+
+  table.sa-table > tbody > tr > td:last-child,
+  table.lp-table > tbody > tr > td:last-child,
+  table.std-data-table > tbody > tr > td:last-child,
+  table.mod-table > tbody > tr > td:last-child {
+    border-bottom: none !important;
+    padding-top: 10px !important;
+    padding-bottom: 2px !important;
+    justify-content: flex-end !important;
+  }
+
+  /* Universal Topbar Wrapping Fix for Mobile */
+  .sp-topbar, .pp-topbar, .lp-topbar {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-x: hidden !important;
+  }
+
+  .sp-topbar-right, .pp-topbar-right, .lp-topbar-right {
+    max-width: 60% !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+  }
+}

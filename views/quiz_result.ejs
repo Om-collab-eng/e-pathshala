@@ -7,23 +7,24 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/librika-design-system.css">
 
   <style>
     :root {
-      --primary: #0B5ED7;
+      --primary: #4361EE;
       --primary-dark: #084298;
       --primary-light: #EAF3FF;
-      --indigo: #5B4BDB;
+      --indigo: #4361EE;
       --indigo-light: #EEF2FF;
-      --success: #198754;
+      --success: #16A34A;
       --success-light: #D1E7DD;
-      --danger: #DC3545;
+      --danger: #DC2626;
       --danger-light: #F8D7DA;
       --background: #F8FAFC;
       --surface: #FFFFFF;
       --surface-sub: #F1F5F9;
-      --text-primary: #111827;
+      --text-primary: #0F172A;
       --text-secondary: #64748B;
       --text-muted: #94A3B8;
       --border: #E2E8F0;
@@ -39,7 +40,7 @@
     body {
       background: var(--background);
       color: var(--text-primary);
-      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      font-family: 'Inter', -apple-system, sans-serif;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
@@ -253,6 +254,53 @@
       font-weight: 800;
       font-size: 1rem;
     }
+
+    @media (max-width: 600px) {
+      .qz-navbar {
+        padding: 10px 14px;
+      }
+      .qz-brand-title {
+        font-size: 0.95rem;
+      }
+      .res-container {
+        padding: 0 12px 60px 12px;
+        margin: 16px auto;
+        max-width: 100vw;
+        overflow-x: hidden;
+      }
+      .res-hero-card {
+        padding: 20px 14px;
+        border-radius: 16px;
+      }
+      .res-score-number {
+        font-size: 2.8rem;
+      }
+      .res-stats-row {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .res-stat-box {
+        width: 100%;
+        padding: 12px;
+      }
+      .res-q-card {
+        padding: 16px 14px;
+        border-radius: 16px;
+      }
+      .res-q-title {
+        font-size: 1.05rem;
+      }
+      .res-actions {
+        flex-direction: column;
+        width: 100%;
+        gap: 10px;
+      }
+      .btn-return, .btn-leaderboard {
+        width: 100%;
+        text-align: center;
+        padding: 12px 16px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -271,18 +319,18 @@
     <!-- Hero Score Summary -->
     <div class="res-hero-card">
       <span class="res-badge <%= attempt.passed ? 'passed' : 'failed' %>">
-        <%= attempt.passed ? '🎉 PASSED' : '❌ NOT PASSED' %>
+        <%= attempt.passed ? ' PASSED' : ' NOT PASSED' %>
       </span>
       <div class="res-score-number"><%= Math.round(attempt.percentage || 0) %>%</div>
       <p class="res-subtitle">
         <% if (attempt.passed && attempt.points_awarded > 0) { %>
-          ✅ <strong>Reading Verified!</strong> You scored <%= Math.round(attempt.percentage || 0) %>% and earned <strong>+<%= attempt.points_awarded %> Reader Points</strong>!
+          <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> <strong>Reading Verified!</strong> You scored <%= Math.round(attempt.percentage || 0) %>% and earned <strong>+<%= attempt.points_awarded %> Reader Points</strong>!
         <% } else if (attempt.passed && attempt.is_expired_points) { %>
-          ⚠️ <strong>Reading Completed:</strong> You scored <%= Math.round(attempt.percentage || 0) %>%, but the points deadline expired. No points awarded.
+          <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> <strong>Reading Completed:</strong> You scored <%= Math.round(attempt.percentage || 0) %>%, but the points deadline expired. No points awarded.
         <% } else if (attempt.passed) { %>
-          ✅ <strong>Quiz Passed (<%= Math.round(attempt.percentage || 0) %>%)</strong>: Great reading! Points were previously awarded for this book.
+          <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> <strong>Quiz Passed (<%= Math.round(attempt.percentage || 0) %>%)</strong>: Great reading! Points were previously awarded for this book.
         <% } else { %>
-          ❌ <strong>Quiz Failed (<%= Math.round(attempt.percentage || 0) %>%)</strong>: Minimum passing score is <%= attempt.passing_percentage || 80 %>%. Please reread the book to prepare for your next attempt!
+          <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> <strong>Quiz Failed (<%= Math.round(attempt.percentage || 0) %>%)</strong>: Minimum passing score is <%= attempt.passing_percentage || 80 %>%. Please reread the book to prepare for your next attempt!
         <% } %>
       </p>
 
@@ -328,7 +376,7 @@
 
           <% if (q.explanation) { %>
             <div class="res-explanation">
-              💡 <strong>Explanation:</strong> <%= q.explanation %>
+              <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg> <strong>Explanation:</strong> <%= q.explanation %>
             </div>
           <% } %>
         </div>
@@ -337,7 +385,7 @@
 
     <div class="res-actions">
       <a href="/student?module=learn" class="btn-return">Continue Learning</a>
-      <a href="/leaderboard" class="btn-leaderboard">View Leaderboard 🏆</a>
+      <a href="/leaderboard" class="btn-leaderboard">View Leaderboard <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></a>
     </div>
   </main>
 

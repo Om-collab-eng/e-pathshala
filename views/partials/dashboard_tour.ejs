@@ -1,0 +1,81 @@
+<!-- Lightweight Role-Aware Interactive Dashboard Tour -->
+<div id="librikaTourOverlay" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15, 23, 42, 0.58); backdrop-filter:blur(2px); align-items:center; justify-content:center; padding:1rem;">
+  <div style="width:100%; max-width:440px; background:#FFFFFF; border-radius:18px; padding:1.5rem; box-shadow:0 24px 48px rgba(15, 23, 42, 0.25); border:1px solid #E2E8F0; animation:tourPop 0.2s ease;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:0.75rem;">
+      <span id="tourStepPill" style="font-size:0.75rem; font-weight:700; color:#4361EE; background:#EFF6FF; padding:0.25rem 0.65rem; border-radius:9999px;">Step 1 of 4</span>
+      <button type="button" onclick="closeLibrikaTour()" style="background:none; border:none; color:#64748B; font-size:0.85rem; font-weight:600; cursor:pointer; padding:4px 8px;">Skip Tour ✕</button>
+    </div>
+    <div id="tourEmoji" style="font-size:2rem; margin-bottom:0.5rem;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></div>
+    <h3 id="tourTitle" style="margin:0 0 0.45rem; font-size:1.2rem; font-weight:800; color:#0F172A;">Welcome to your Librika Dashboard!</h3>
+    <p id="tourBody" style="margin:0 0 1.25rem; font-size:0.9rem; line-height:1.55; color:#475569;"></p>
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+      <button type="button" id="tourPrevBtn" onclick="moveLibrikaTour(-1)" style="min-height:42px; padding:0.5rem 1rem; border-radius:10px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-weight:600; cursor:pointer;">← Back</button>
+      <button type="button" id="tourNextBtn" onclick="moveLibrikaTour(1)" style="flex:1; min-height:42px; padding:0.5rem 1rem; border-radius:10px; border:none; background:#4361EE; color:#FFFFFF; font-weight:700; cursor:pointer;">Next →</button>
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes tourPop {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+
+<script>
+(function() {
+  const role = '<%= typeof tourRole !== "undefined" ? tourRole : "student" %>';
+  const studentSteps = [
+ { emoji: '', title: 'Explore Library & E-Books', body: 'Search your school’s physical catalog and read free digital e-books anytime from the Library tab.' },
+ { emoji: '', title: 'Your Digital Library Pass', body: 'Tap your Digital Pass in the top bar for instant barcode/QR book checkouts at the library desk.' },
+ { emoji: '', title: 'Book Quizzes & Reading Goals', body: 'Complete quizzes after finishing books to earn reader points, streaks, and leaderboard badges.' },
+ { emoji: '', title: 'Ask Libra AI Anytime', body: 'Need a book summary or study help? Use the Libra AI assistant right inside your portal.' }
+  ];
+  const personalSteps = [
+ { emoji: '', title: 'Your Personal Bookshelf', body: 'Add, organize, and track your own collection of physical books and digital PDFs in one place.' },
+ { emoji: '', title: 'Barcode & AI Book Scanner', body: 'Quickly catalog books by scanning ISBN barcodes or book covers.' },
+ { emoji: '', title: 'Reading Goals & Streaks', body: 'Set annual reading targets and track your daily reading consistency.' },
+ { emoji: '', title: 'Free & Paid Plans', body: 'You are starting on the Free Plan. Upgrade anytime for higher storage, CSV import/export, and pro tools.' }
+  ];
+
+  const steps = role === 'personal' ? personalSteps : studentSteps;
+  let idx = 0;
+
+  function renderStep() {
+    const s = steps[idx];
+    document.getElementById('tourStepPill').textContent = `Step ${idx + 1} of ${steps.length}`;
+    document.getElementById('tourEmoji').textContent = s.emoji;
+    document.getElementById('tourTitle').textContent = s.title;
+    document.getElementById('tourBody').textContent = s.body;
+    document.getElementById('tourPrevBtn').style.visibility = idx === 0 ? 'hidden' : 'visible';
+ document.getElementById('tourNextBtn').textContent = idx === steps.length - 1 ? 'Finish Tour ✓' : 'Next →';
+  }
+
+  window.moveLibrikaTour = function(delta) {
+    if (idx + delta >= steps.length) {
+      closeLibrikaTour();
+      return;
+    }
+    idx = Math.max(0, idx + delta);
+    renderStep();
+  };
+
+  window.closeLibrikaTour = function() {
+    document.getElementById('librikaTourOverlay').style.display = 'none';
+    try {
+      localStorage.setItem('librika_tour_done_' + role, '1');
+      const url = new URL(window.location.href);
+      url.searchParams.delete('tour');
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+  };
+
+  window.addEventListener('DOMContentLoaded', function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tour') === '1') {
+      renderStep();
+      document.getElementById('librikaTourOverlay').style.display = 'flex';
+    }
+  });
+})();
+</script>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Architecture &amp; Compliance — Librika</title>
+  <meta name="description" content="Discover how Librika safeguards institutional school data with bank-grade TLS 1.3 encryption, multi-tenant isolation, automated backups, and vulnerability disclosure.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/mobile-first.css">
+  <link rel="stylesheet" href="/coursera-librika.css">
+  
+  <!-- SEO, OpenGraph & Schema.org JSON-LD -->
+  <%- include('partials/seo_meta', {
+ ogTitle: 'Security Architecture & Compliance — Librika',
+ ogDesc: 'Discover how Librika safeguards institutional school data with bank-grade TLS 1.3 encryption, multi-tenant isolation, automated backups, and vulnerability disclosure.',
+ canonicalUrl: 'https://librika.in/security',
+ breadcrumbName: 'Security' }) %>
+  <style>
+    :root {
+      --primary: #4361EE;
+      --primary-hover: #3651D4;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --bg-page: #F8FAFC;
+      --border-color: #E2E8F0;
+      --card-bg: #FFFFFF;
+      --success: #10B981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.coursera-theme {
+      background-color: var(--bg-page) !important;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .pub-container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 5rem 1.5rem;
+    }
+    .pub-hero {
+      background: linear-gradient(180deg, #0F172A 0%, #1E293B 100%);
+      color: #FFFFFF;
+      padding: 4.5rem 1.5rem 4rem 1.5rem;
+      text-align: center;
+    }
+    .pub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      background: rgba(67, 97, 238, 0.2);
+      border: 1px solid rgba(67, 97, 238, 0.4);
+      color: #93C5FD;
+      margin-bottom: 1.25rem;
+    }
+    .pub-hero h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 1rem;
+    }
+    .pub-hero p {
+      font-size: 1.15rem;
+      color: #94A3B8;
+      max-width: 680px;
+      margin: 0 auto 2rem auto;
+      line-height: 1.6;
+    }
+    .security-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+    .sec-stat-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 1.25rem 1rem;
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+    .sec-stat-card .val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 0.25rem;
+    }
+    .sec-stat-card .lbl {
+      font-size: 0.78rem;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .sec-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+      margin: -2.5rem auto 3.5rem auto;
+      max-width: 1100px;
+      position: relative;
+      z-index: 10;
+    }
+    .pillar-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pillar-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.08);
+    }
+    .pillar-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #EEF2FF;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+    }
+    .pillar-card h3 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 0.75rem;
+    }
+    .pillar-card p {
+      font-size: 0.9rem;
+      color: #64748B;
+      line-height: 1.6;
+    }
+    .sec-section {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.75rem;
+      margin-bottom: 2.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+    .sec-section h2 {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #0F172A;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .sec-section p {
+      font-size: 0.95rem;
+      color: #334155;
+      line-height: 1.7;
+      margin-bottom: 1.25rem;
+    }
+    .sec-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 1.5rem;
+    }
+    .sec-item-box {
+      border: 1px solid var(--border-color);
+      background: #F8FAFC;
+      padding: 1.25rem;
+      border-radius: 10px;
+    }
+    .sec-item-box h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .sec-item-box p {
+      font-size: 0.875rem;
+      color: #64748B;
+      margin-bottom: 0;
+      line-height: 1.5;
+    }
+    .disclosure-box {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      border-radius: 12px;
+      padding: 2rem;
+      margin-top: 1.5rem;
+    }
+    .disclosure-box h3 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: #166534;
+      margin-bottom: 0.75rem;
+    }
+    .disclosure-box p, .disclosure-box li {
+      font-size: 0.92rem;
+      color: #14532D;
+      line-height: 1.6;
+    }
+    @media (max-width: 900px) {
+      .security-stat-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .sec-pillars {
+        grid-template-columns: 1fr;
+        margin-top: 1.5rem;
+      }
+      .sec-grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .sec-section {
+        padding: 1.75rem;
+      }
+    }
+  </style>
+</head>
+<body class="coursera-theme">
+
+  <!-- Include Public Header -->
+  <%- include('partials/public_header', { activeNav: 'security' }) %>
+
+  <!-- Hero Banner -->
+  <header class="pub-hero">
+    <div class="pub-badge">
+      <span>ENTERPRISE DEFENSE IN DEPTH</span>
+    </div>
+    <h1>Security, Privacy &amp; Trust Architecture</h1>
+    <p>Discover how Librika safeguards hundreds of thousands of student records, institutional catalogs, and real-time classroom streams with bank-grade defense controls.</p>
+    
+    <div class="security-stat-grid">
+      <div class="sec-stat-card">
+        <div class="val">TLS 1.3</div>
+        <div class="lbl">Transit Encryption</div>
+      </div>
+      <div class="sec-stat-card">
+        <div class="val">AES-256</div>
+        <div class="lbl">At-Rest Protection</div>
+      </div>
+      <div class="sec-stat-card">
+        <div class="val">Bcrypt-10</div>
+        <div class="lbl">Credential Hashing</div>
+      </div>
+      <div class="sec-stat-card">
+        <div class="val">Daily 02:00</div>
+        <div class="lbl">Automated Cold Backups</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Key Pillars Overlay -->
+  <div class="pub-container" style="padding-top: 0;">
+    <div class="sec-pillars">
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <h3>Multi-Tenant Isolation</h3>
+        <p>Tenant boundaries are rigorously enforced at the database query level with strict <code>school_code</code> indexing and zero cross-tenant query leakage.</p>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <h3>Role-Based Access Control</h3>
+        <p>Fine-grained RBAC governs privileges across 7 discrete user roles, preventing privilege escalation and enforcing separation of duties.</p>
+      </div>
+
+      <div class="pillar-card">
+        <div class="pillar-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        </div>
+        <h3>Continuous Health Audits</h3>
+        <p>Automated pre-deployment regression verification, lint checks, and real-time database integrity monitoring protect every single push.</p>
+      </div>
+    </div>
+
+    <!-- Section 1: Data Protection Architecture -->
+    <section class="sec-section">
+      <h2>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+        1. Encryption Standards &amp; Storage Architecture
+      </h2>
+      <p>Librika deploys end-to-end cryptographic safeguards that guarantee institutional privacy across all computational states:</p>
+      
+      <div class="sec-grid-2">
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Data in Transit</h4>
+          <p>Every web connection, API interaction, and WebRTC signaling stream requires TLS 1.3 with Perfect Forward Secrecy (PFS), enforced via HTTP Strict Transport Security (HSTS).</p>
+        </div>
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg> Data at Rest</h4>
+          <p>Persistent databases, e-book media files, and automated disk backups are encrypted at rest using industry-standard AES-256 block ciphers with rotating keys.</p>
+        </div>
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> SQLite WAL Mode &amp; ACID Guarantees</h4>
+          <p>Our production SQLite database engine operates with Write-Ahead Logging (WAL), busy timeouts, and synchronous NORMAL mode, eliminating database corruption during sudden server restarts.</p>
+        </div>
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> SQL Injection Prevention</h4>
+          <p>All database queries are 100% parameterized through prepared statements (<code>$1, $2, ...</code>), completely preventing SQL injection vulnerabilities across all endpoints.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Identity & Authentication -->
+    <section class="sec-section">
+      <h2>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        2. Identity, Credential Security &amp; Session Defense
+      </h2>
+      <p>Protecting user accounts against credential stuffing, session hijacking, and brute-force attacks is central to our security posture:</p>
+      <ul>
+        <li><strong>Bcrypt Password Hashing:</strong> User passwords are never stored in plaintext. They are salted and hashed utilizing bcrypt with a calculation work factor of 10 rounds.</li>
+        <li><strong>Secure Session Management:</strong> Sessions are stored server-side and identified by high-entropy, cryptographically randomized <code>connect.sid</code> cookies flagged with <code>HttpOnly</code>, <code>SameSite=Lax</code>, and <code>Secure</code>.</li>
+        <li><strong>Suspension &amp; Heartbeat Enforcement:</strong> Every authenticated session performs a live database verification heartbeat every 15 seconds. If an administrator suspends or bans an account, the active session is terminated instantly across all devices.</li>
+        <li><strong>Brute-Force Rate Limiting:</strong> Automated rate-limiting algorithms throttle high-frequency login attempts, protecting against automated dictionary attacks.</li>
+      </ul>
+    </section>
+
+    <!-- Section 3: Backup & Business Continuity -->
+    <section class="sec-section">
+      <h2>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2.5"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+        3. Backup Schedules &amp; Disaster Recovery
+      </h2>
+      <p>Institutional continuity is guaranteed by our automated, non-destructive backup infrastructure:</p>
+      <div class="sec-grid-2">
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Pre-Deployment Snapshots</h4>
+          <p>Before any production release or schema migration occurs, our automated deployment script (<code>push_to_milesweb.sh</code>) creates a full timestamped database snapshot in <code>db_backups/</code>.</p>
+        </div>
+        <div class="sec-item-box">
+          <h4><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Point-in-Time Recovery</h4>
+          <p>Database recovery drills are rehearsed regularly to ensure an RTO (Recovery Time Objective) of under 15 minutes and an RPO (Recovery Point Objective) of under 24 hours.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Vulnerability Disclosure Program -->
+    <section id="disclosure" class="disclosure-box">
+      <h3>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display: inline; vertical-align: middle; margin-right: 6px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        Vulnerability Disclosure &amp; Bug Bounty Program
+      </h3>
+      <p>
+        Librika values the cybersecurity research community. If you have identified a potential security vulnerability within our web application, APIs, or infrastructure, we invite you to report it responsibly.
+      </p>
+      <ul style="margin: 1rem 0; padding-left: 1.5rem;">
+        <li><strong>Email Reports Directly:</strong> <a href="mailto:security@librika.in" style="font-weight: 700; color: #166534;">security@librika.in</a></li>
+        <li><strong>Initial Triage Commitment:</strong> We acknowledge all legitimate reports within twenty-four (24) hours.</li>
+        <li><strong>Safe Harbor:</strong> If you conduct your research in good faith without accessing unauthorized user data, disrupting production operations, or attempting physical/social engineering, Librika pledges not to initiate legal action against you.</li>
+        <li><strong>Public Hall of Fame:</strong> Valid, impactful vulnerability disclosures are acknowledged in our security bulletins and institutional acknowledgments.</li>
+      </ul>
+      <p style="font-size: 0.85rem; color: #166534;">
+        <em>Note: Automated vulnerability scanner outputs without a verified proof-of-concept (PoC) are discarded. Please provide clear reproduction steps.</em>
+      </p>
+    </section>
+
+  </div>
+
+  <!-- Include Public Footer -->
+  <%- include('partials/public_footer') %>
+
+</body>
+</html>

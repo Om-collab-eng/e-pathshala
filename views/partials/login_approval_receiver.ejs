@@ -1,0 +1,221 @@
+<!-- ═════════════════════════════════════════════════════════════════
+     REAL-TIME 2FA PROMPT RECEIVER & APPROVAL MODAL (ALL LOGGED-IN ROLES)
+     ═════════════════════════════════════════════════════════════════ -->
+<div id="librikaLoginApprovalOverlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:999999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#FFFFFF;border:1.5px solid #E2E8F0;border-radius:20px;max-width:440px;width:100%;box-shadow:0 25px 50px -12px rgba(15,23,42,0.25);overflow:hidden;animation:promptPopIn 0.25s cubic-bezier(0.16,1,0.3,1);font-family:'Inter',system-ui,sans-serif;">
+    
+    <!-- Modal Header -->
+    <div style="background:linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);padding:20px 24px;border-bottom:1px solid #C7D2FE;display:flex;align-items:center;gap:14px;">
+      <div style="width:48px;height:48px;border-radius:12px;background:#4F46E5;color:#FFFFFF;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 12px rgba(79,70,229,0.3);">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+      </div>
+      <div>
+        <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#1E1B4B;font-family:'Outfit','Inter',sans-serif;letter-spacing:-0.02em;">
+          Sign-In Detected
+        </h3>
+        <p style="margin:2px 0 0 0;font-size:0.8rem;color:#4338CA;font-weight:600;">
+          A new sign-in attempt needs your approval
+        </p>
+      </div>
+    </div>
+
+    <!-- Modal Content -->
+    <div style="padding:22px 24px;">
+      <p style="margin:0 0 16px 0;font-size:0.88rem;color:#334155;line-height:1.5;">
+        A device is attempting to log in to your account. If this is you, accept to grant immediate access.
+      </p>
+
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:0.82rem;">
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #E2E8F0;">
+          <span style="color:#64748B;">Account</span>
+          <strong id="promptUserVal" style="color:#0F172A;">--</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #E2E8F0;">
+          <span style="color:#64748B;">Device / Browser</span>
+          <strong id="promptDeviceVal" style="color:#0F172A;">--</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed #E2E8F0;">
+          <span style="color:#64748B;">IP Address</span>
+          <strong id="promptIpVal" style="color:#0F172A;">--</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;">
+          <span style="color:#64748B;">Time</span>
+          <strong style="color:#0F172A;">Just now</strong>
+        </div>
+      </div>
+
+      <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:10px 14px;font-size:0.78rem;color:#991B1B;line-height:1.4;margin-bottom:20px;display:flex;gap:8px;align-items:flex-start;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px;">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>If you did not initiate this sign-in, click <strong>Decline</strong> immediately to protect your account.</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <button type="button" id="btnDeclinePrompt" onclick="submitPromptResponse('decline')" style="padding:11px 16px;background:#FEE2E2;color:#DC2626;border:1.5px solid #FCA5A5;border-radius:10px;font-size:0.88rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:all 0.15s ease;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Decline</span>
+        </button>
+
+        <button type="button" id="btnAcceptPrompt" onclick="submitPromptResponse('approve')" style="padding:11px 16px;background:#16A34A;color:#FFFFFF;border:none;border-radius:10px;font-size:0.88rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 12px rgba(22,163,74,0.3);transition:all 0.15s ease;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Accept &amp; Allow</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<style>
+  @keyframes promptPopIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+
+<script>
+(function() {
+  let activePromptToken = null;
+  let promptCheckTimer = null;
+
+  // Make sure Socket.IO script is available
+  function ensureSocketAndListen() {
+    if (typeof io === 'undefined') {
+      const script = document.createElement('script');
+      script.src = '/socket.io/socket.io.js';
+      script.onload = initApprovalSocket;
+      document.head.appendChild(script);
+    } else {
+      initApprovalSocket();
+    }
+  }
+
+  function initApprovalSocket() {
+    try {
+      if (typeof io === 'undefined') return;
+      const socket = window._librikaGlobalSocket || io();
+      window._librikaGlobalSocket = socket;
+
+      // Listen for targeted login approval request
+      socket.on('login-approval-request', function(data) {
+        if (data && data.request_token) {
+          showLoginApprovalModal(data);
+        }
+      });
+    } catch (e) {
+      console.warn('[2FA Receiver] Socket init note:', e.message);
+    }
+  }
+
+  window.showLoginApprovalModal = function(data) {
+    if (!data || !data.request_token) return;
+    activePromptToken = data.request_token;
+
+    const overlay = document.getElementById('librikaLoginApprovalOverlay');
+    if (!overlay) return;
+
+    document.getElementById('promptUserVal').textContent = data.name || data.username || 'You';
+    document.getElementById('promptDeviceVal').textContent = data.device_info || 'Web Browser';
+    document.getElementById('promptIpVal').textContent = data.client_ip || 'Local Network';
+
+    // Reset button states
+    const btnAccept = document.getElementById('btnAcceptPrompt');
+    const btnDecline = document.getElementById('btnDeclinePrompt');
+    if (btnAccept) {
+      btnAccept.disabled = false;
+      btnAccept.style.opacity = '1';
+      btnAccept.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> <span>Accept &amp; Allow</span>`;
+    }
+    if (btnDecline) {
+      btnDecline.disabled = false;
+      btnDecline.style.opacity = '1';
+      btnDecline.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> <span>Decline</span>`;
+    }
+
+    overlay.style.display = 'flex';
+
+    // Play subtle audio alert if available
+    try {
+      const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+    } catch (e) {}
+  };
+
+  window.submitPromptResponse = async function(action) {
+    if (!activePromptToken) return;
+
+    const btnAccept = document.getElementById('btnAcceptPrompt');
+    const btnDecline = document.getElementById('btnDeclinePrompt');
+    if (btnAccept) btnAccept.disabled = true;
+    if (btnDecline) btnDecline.disabled = true;
+
+    if (action === 'approve' && btnAccept) {
+      btnAccept.innerHTML = `<span>Approving...</span>`;
+    } else if (action === 'decline' && btnDecline) {
+      btnDecline.innerHTML = `<span>Declining...</span>`;
+    }
+
+    try {
+      const res = await fetch('/api/2fa/respond', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          request_token: activePromptToken,
+          action: action
+        })
+      });
+      const data = await res.json();
+
+      const overlay = document.getElementById('librikaLoginApprovalOverlay');
+      if (overlay) overlay.style.display = 'none';
+
+      if (typeof showToast === 'function') {
+        if (action === 'approve') {
+          showToast('Sign-in request approved.', 'success', '2FA Security');
+        } else {
+          showToast('Sign-in request declined.', 'info', '2FA Security');
+        }
+      }
+    } catch (err) {
+      console.error('Error submitting prompt response:', err);
+      const overlay = document.getElementById('librikaLoginApprovalOverlay');
+      if (overlay) overlay.style.display = 'none';
+    } finally {
+      activePromptToken = null;
+    }
+  };
+
+  // Background poller checking for pending 2FA requests every 8 seconds
+  async function pollPendingPrompts() {
+    try {
+      const res = await fetch('/api/2fa/pending-prompts');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data && data.status === 'success' && data.prompts && data.prompts.length > 0) {
+        // Show the latest pending prompt
+        showLoginApprovalModal(data.prompts[0]);
+      }
+    } catch (e) {
+      // Ignore network noise in background
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    ensureSocketAndListen();
+    // Check for pending prompts on page load and periodically
+    pollPendingPrompts();
+    promptCheckTimer = setInterval(pollPendingPrompts, 8000);
+  });
+})();
+</script>

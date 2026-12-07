@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Librika Moderator Workspace' %></title>
+  <link rel="stylesheet" href="/static/librika-design-system.css">
+  <link rel="stylesheet" href="/static/coursera-librika.css">
+  <style>
+    :root {
+      --mod-primary: #4F46E5;
+      --mod-primary-hover: #4338CA;
+      --mod-bg: #F8FAFC;
+      --mod-card-bg: #FFFFFF;
+      --mod-border: #E2E8F0;
+      --mod-text: #0F172A;
+      --mod-muted: #64748B;
+      --mod-success: #10B981;
+      --mod-danger: #EF4444;
+      --mod-warning: #F59E0B;
+    }
+
+    body {
+      background-color: var(--mod-bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--mod-text);
+      margin: 0;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .mod-sidebar {
+      width: 250px;
+      background: #FFFFFF;
+      border-right: 1px solid var(--mod-border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .mod-sidebar-brand {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--mod-border);
+    }
+    .mod-sidebar-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--mod-text);
+    }
+    .mod-sidebar-badge {
+      font-size: 0.7rem;
+      background: #EEF2FF;
+      color: var(--mod-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .mod-nav {
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-grow: 1;
+    }
+    .mod-nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--mod-muted);
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+      width: 100%;
+    }
+    .mod-nav-btn:hover {
+      background: #F1F5F9;
+      color: var(--mod-text);
+    }
+    .mod-nav-btn.active {
+      background: #EEF2FF;
+      color: var(--mod-primary);
+      font-weight: 700;
+    }
+
+    /* Main Content Area */
+    .mod-main {
+      flex-grow: 1;
+      padding: 24px 32px 80px;
+      overflow-y: auto;
+    }
+
+    /* Header Bar */
+    .mod-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .mod-greeting h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.55rem;
+      font-weight: 800;
+    }
+    .mod-greeting p {
+      margin: 0;
+      color: var(--mod-muted);
+      font-size: 0.88rem;
+    }
+
+    /* KPI Cards */
+    .mod-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .mod-kpi-card {
+      background: #FFFFFF;
+      border: 1px solid var(--mod-border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mod-kpi-num {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--mod-text);
+      line-height: 1.2;
+    }
+    .mod-kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--mod-muted);
+      margin-top: 4px;
+    }
+    .mod-kpi-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: #EEF2FF;
+      color: var(--mod-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Card Panels */
+    .mod-card {
+      background: #FFFFFF;
+      border: 1px solid var(--mod-border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .mod-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .mod-card-title {
+      font-size: 1.1rem;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Table */
+    .mod-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .mod-table th {
+      background: #F8FAFC;
+      color: var(--mod-muted);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--mod-border);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .mod-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+    }
+    .mod-table tr:hover td {
+      background: #F8FAFC;
+    }
+
+    /* ── Mobile Responsive Card View (Zero Sideways Scroll) ── */
+    @media (max-width: 768px) {
+      body {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        overflow-x: hidden !important;
+      }
+      .mod-sidebar {
+        width: 100% !important;
+        height: auto !important;
+        position: relative !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--mod-border) !important;
+      }
+      .mod-nav {
+        flex-direction: row !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        padding: 10px 12px !important;
+      }
+      .mod-nav-btn {
+        flex: 1 1 calc(50% - 6px) !important;
+        min-width: 130px !important;
+        padding: 8px 10px !important;
+        font-size: 0.8rem !important;
+      }
+      .mod-main, .mod-container, .mod-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding: 14px 12px 80px !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+      }
+      .mod-topbar {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+      }
+      .mod-greeting h1 {
+        font-size: 1.25rem !important;
+      }
+      .mod-kpi-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+      }
+      table.mod-table,
+      table.mod-table tbody,
+      table.mod-table tr,
+      table.mod-table td {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      table.mod-table thead {
+        display: none !important;
+      }
+      table.mod-table tr {
+        background: #FFFFFF !important;
+        border: 1px solid var(--mod-border) !important;
+        border-radius: 14px !important;
+        padding: 12px 14px !important;
+        margin-bottom: 12px !important;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+      }
+      table.mod-table td {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        padding: 8px 0 !important;
+        border-bottom: 1px dashed #F1F5F9 !important;
+        font-size: 0.82rem !important;
+        text-align: right !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+      }
+      table.mod-table td:first-child {
+        font-weight: 700 !important;
+        font-size: 0.95rem !important;
+        color: var(--mod-text) !important;
+        text-align: left !important;
+        display: block !important;
+        border-bottom: 1px solid var(--mod-border) !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 6px !important;
+      }
+      table.mod-table td:first-child::before {
+        display: none !important;
+      }
+      table.mod-table td::before {
+        content: attr(data-label);
+        font-weight: 700;
+        font-size: 0.72rem;
+        color: var(--mod-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-right: 12px;
+        flex-shrink: 0;
+        text-align: left;
+      }
+      table.mod-table td:last-child {
+        border-bottom: none !important;
+        padding-top: 10px !important;
+        justify-content: flex-end !important;
+      }
+    }
+
+    /* Badges */
+    .mod-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .mod-badge.approved { background: #ECFDF5; color: #059669; }
+    .mod-badge.flagged_rejected { background: #FEE2E2; color: #DC2626; }
+    .mod-badge.pending_mod { background: #FEF3C7; color: #D97706; }
+    .mod-badge.rejected_by_mod { background: #F1F5F9; color: #475569; }
+
+    /* Action Buttons */
+    .mod-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .mod-btn-success { background: #10B981; color: #FFF; }
+    .mod-btn-success:hover { background: #059669; }
+    .mod-btn-danger { background: #EF4444; color: #FFF; }
+    .mod-btn-danger:hover { background: #DC2626; }
+    .mod-btn-primary { background: var(--mod-primary); color: #FFF; }
+    .mod-btn-primary:hover { background: var(--mod-primary-hover); }
+    .mod-btn-secondary { background: #F1F5F9; color: var(--mod-text); border: 1px solid var(--mod-border); }
+    .mod-btn-secondary:hover { background: #E2E8F0; }
+
+    /* Tab Panes */
+    .mod-tab-pane { display: none; }
+    .mod-tab-pane.active { display: block; }
+  </style>
+</head>
+<body>
+<%- include('partials/demo_banner') %>
+
+  <!-- Sidebar -->
+  <aside class="mod-sidebar">
+    <div class="mod-sidebar-brand">
+      <img src="/images/librika-wordmark.png" alt="Librika" style="height:30px;width:auto;object-fit:contain;" onerror="this.src='/logo.png'">
+      <div>
+        <div class="mod-sidebar-title">Safety Control</div>
+        <span class="mod-sidebar-badge">Moderator Workspace</span>
+      </div>
+    </div>
+    <nav class="mod-nav">
+      <button class="mod-nav-btn active" onclick="switchModTab('community', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Community Posts
+      </button>
+      <button class="mod-nav-btn" onclick="switchModTab('reports', this)" id="modNavReportsBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Reported Posts</span>
+        <span id="modPendingReportsBadge" class="mod-badge flagged_rejected" style="margin-left:auto;display:none;">0</span>
+      </button>
+      <button class="mod-nav-btn" onclick="switchModTab('slang', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        Slang Dictionary
+      </button>
+      <button class="mod-nav-btn" onclick="switchModTab('tickets', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Support Tickets
+      </button>
+      <button class="mod-nav-btn" onclick="switchModTab('books', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        Books &amp; Reviews
+      </button>
+      <button class="mod-nav-btn" onclick="switchModTab('elibrary', this)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        E-Library Vault
+      </button>
+      <div style="margin-top:auto;border-top:1px solid var(--mod-border);padding-top:12px;">
+        <a href="/community" target="_blank" class="mod-nav-btn" style="text-decoration:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open Public Feed ↗
+        </a>
+        <a href="/logout" class="mod-nav-btn" style="color:var(--mod-danger);text-decoration:none;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main View -->
+  <main class="mod-main">
+    <div class="mod-topbar">
+      <div class="mod-greeting">
+        <h1>Welcome, <%= (typeof user !== 'undefined' && user && user.name) ? user.name : 'Moderator' %></h1>
+        <p>Moderator Control Center: Community safety, slang blacklist, tickets desk, and content curation.</p>
+      </div>
+      <div>
+        <span class="mod-badge approved">Role: <%= (typeof user !== 'undefined' && user && user.role) ? String(user.role).toUpperCase() : 'MODERATOR' %></span>
+        <span class="mod-badge" style="background:#EFF6FF;color:var(--mod-primary);">School: <%= (typeof user !== 'undefined' && user && user.schoolCode) ? user.schoolCode : 'GLOBAL' %></span>
+      </div>
+    </div>
+
+    <!-- KPI Summary Grid -->
+    <div class="mod-kpi-grid">
+      <div class="mod-kpi-card">
+        <div>
+          <div class="mod-kpi-num" id="kpiTotalPosts">--</div>
+          <div class="mod-kpi-label">Community Submissions</div>
+        </div>
+        <div class="mod-kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+        </div>
+      </div>
+      <div class="mod-kpi-card">
+        <div>
+          <div class="mod-kpi-num" id="kpiFlaggedPosts" style="color:var(--mod-danger);">--</div>
+          <div class="mod-kpi-label">Flagged / Blocked Posts</div>
+        </div>
+        <div class="mod-kpi-icon" style="background:#FEE2E2;color:var(--mod-danger);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+      <div class="mod-kpi-card">
+        <div>
+          <div class="mod-kpi-num" id="kpiSlangWords">--</div>
+          <div class="mod-kpi-label">Banned Slang Words</div>
+        </div>
+        <div class="mod-kpi-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+        </div>
+      </div>
+      <div class="mod-kpi-card">
+        <div>
+          <div class="mod-kpi-num" id="kpiOpenTickets">--</div>
+          <div class="mod-kpi-label">Open Support Tickets</div>
+        </div>
+        <div class="mod-kpi-icon" style="background:#FEF3C7;color:var(--mod-warning);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+        </div>
+      </div>
+      <div class="mod-kpi-card" style="cursor:pointer;" onclick="switchModTab('reports', document.getElementById('modNavReportsBtn'))">
+        <div>
+          <div class="mod-kpi-num" id="kpiPendingReports" style="color:var(--mod-danger);">--</div>
+          <div class="mod-kpi-label">Reported Posts Queue</div>
+        </div>
+        <div class="mod-kpi-icon" style="background:#FEE2E2;color:var(--mod-danger);">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 1: COMMUNITY MODERATION QUEUE ───────────────────────────────── -->
+    <div class="mod-tab-pane active" id="tab-community">
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">Community Posts &amp; Moderation Queue</h2>
+          <div style="display:flex;gap:8px;">
+            <select id="modPostFilter" onchange="loadModPosts()" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+              <option value="all">All Posts</option>
+              <option value="flagged">Flagged by AI Only</option>
+              <option value="approved">Approved Posts Only</option>
+            </select>
+            <button class="mod-btn mod-btn-secondary" onclick="loadModPosts()">Refresh</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Author</th>
+                <th>Title / Category</th>
+                <th>Attachment</th>
+                <th>AI Moderation Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="modPostsTableBody">
+              <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">Loading community submissions...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 2: SLANG DICTIONARY & TEST SIMULATOR ──────────────────────────── -->
+    <div class="mod-tab-pane" id="tab-slang">
+      <!-- Live Detection Tester -->
+      <div class="mod-card" style="border-left:4px solid var(--mod-primary);">
+        <h3 class="mod-card-title" style="margin-bottom:8px;">Test AI Slang &amp; Bypass Detection Simulator</h3>
+        <p style="color:var(--mod-muted);font-size:0.84rem;margin:0 0 12px 0;">Test any obfuscated word (e.g. <code>f-u-c-k</code>, <code>b i t c h</code>, <code>s/h/i/t</code>, <code>c.h.u.t.i.y.a</code>) to inspect live de-obfuscation.</p>
+        <div style="display:flex;gap:10px;">
+          <input type="text" id="testSlangInput" placeholder="Type test phrase (e.g. 'That teacher is a b-i-t-c-h and f.u.c.k this exam')..." style="flex-grow:1;padding:8px 14px;border:1px solid var(--mod-border);border-radius:8px;font-size:0.88rem;">
+          <button class="mod-btn mod-btn-primary" onclick="runSlangTest()">Run 5-Tick Test</button>
+        </div>
+        <div id="testSlangResult" style="margin-top:12px;display:none;padding:12px;border-radius:8px;font-size:0.85rem;"></div>
+      </div>
+
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">Banned Slang &amp; Abusive Words Dictionary</h2>
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="newSlangWord" placeholder="Add new banned word..." style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+            <select id="newSlangCat" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+              <option value="abusive">Abusive</option>
+              <option value="vulgar">Vulgar</option>
+              <option value="hate">Hate Speech</option>
+              <option value="harassment">Harassment</option>
+            </select>
+            <button class="mod-btn mod-btn-success" onclick="addSlangWord()">+ Add Word</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>Word / Slang</th>
+                <th>Category</th>
+                <th>Severity</th>
+                <th>Language</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="modSlangsTableBody">
+              <tr><td colspan="5" style="text-align:center;padding:20px;color:var(--mod-muted);">Loading banned dictionary...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 3: SUPPORT TICKETS DESK ──────────────────────────────────────── -->
+    <div class="mod-tab-pane" id="tab-tickets">
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">Support Tickets Desk</h2>
+          <div style="display:flex;gap:8px;">
+            <select id="modTicketTypeFilter" onchange="loadModTickets()" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+              <option value="all">All Ticket Types</option>
+              <option value="logged">Logged Users Only</option>
+              <option value="unlogged">Unlogged Visitors Only</option>
+            </select>
+            <select id="modTicketStatusFilter" onchange="loadModTickets()" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+              <option value="all">All Statuses</option>
+              <option value="open">Open Only</option>
+              <option value="closed">Closed Only</option>
+            </select>
+            <button class="mod-btn mod-btn-secondary" onclick="loadModTickets()">Refresh</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Sender</th>
+                <th>Type</th>
+                <th>Subject &amp; Message</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="modTicketsTableBody">
+              <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">Loading support tickets...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 4: BOOKS & REVIEWS HUB ───────────────────────────────────────── -->
+    <div class="mod-tab-pane" id="tab-books">
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">Books Catalog &amp; Reader Reviews Moderation</h2>
+          <button class="mod-btn mod-btn-secondary" onclick="loadModBooks()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title &amp; Author</th>
+                <th>ISBN</th>
+                <th>Category</th>
+                <th>Copies (Total/Avail)</th>
+              </tr>
+            </thead>
+            <tbody id="modBooksTableBody">
+              <tr><td colspan="5" style="text-align:center;padding:20px;color:var(--mod-muted);">Loading books catalog...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 5: E-LIBRARY DIGITAL VAULT ───────────────────────────────────── -->
+    <div class="mod-tab-pane" id="tab-elibrary">
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">E-Library Digital Vault Curation</h2>
+          <button class="mod-btn mod-btn-secondary" onclick="loadModElibrary()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Category</th>
+                <th>Format</th>
+                <th>Downloads</th>
+              </tr>
+            </thead>
+            <tbody id="modElibraryTableBody">
+              <tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">Loading digital vault...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TAB 6: REPORTED POSTS & SAFETY QUEUE ────────────────────────────── -->
+    <div class="mod-tab-pane" id="tab-reports">
+      <div class="mod-card">
+        <div class="mod-card-header">
+          <h2 class="mod-card-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Student Reported Posts &amp; Safety Queue
+          </h2>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="modReportFilter" onchange="loadModReports()" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;">
+              <option value="pending">Pending Review Only</option>
+              <option value="all">All Reports</option>
+              <option value="resolved">Resolved / Dismissed</option>
+            </select>
+            <input type="text" id="modReportSearch" placeholder="Search reports..." oninput="loadModReports()" style="padding:6px 12px;border:1px solid var(--mod-border);border-radius:6px;font-size:0.84rem;width:200px;">
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mod-table">
+            <thead>
+              <tr>
+                <th>Report #</th>
+                <th>Offending Post</th>
+                <th>Author</th>
+                <th>Reporter</th>
+                <th>Reason &amp; Details</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="modReportsTableBody">
+              <tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mod-muted);">Loading reported posts queue...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      loadStats();
+      loadModPosts();
+      initModSocket();
+    });
+
+    let currentModTab = 'community';
+    function switchModTab(tabName, btn) {
+      currentModTab = tabName;
+      document.querySelectorAll('.mod-tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.mod-nav-btn').forEach(b => b.classList.remove('active'));
+      const targetPane = document.getElementById(`tab-${tabName}`);
+      if (targetPane) targetPane.classList.add('active');
+      if (btn) btn.classList.add('active');
+
+      if (tabName === 'community') loadModPosts();
+      if (tabName === 'reports') loadModReports();
+      if (tabName === 'slang') loadModSlangs();
+      if (tabName === 'tickets') loadModTickets();
+      if (tabName === 'books') loadModBooks();
+      if (tabName === 'elibrary') loadModElibrary();
+    }
+
+    async function loadStats() {
+      try {
+        const res = await fetch('/moderator/api/stats');
+        const d = await res.json();
+        if (d.success && d.stats) {
+          document.getElementById('kpiTotalPosts').textContent = d.stats.totalPosts;
+          document.getElementById('kpiFlaggedPosts').textContent = d.stats.flaggedPosts;
+          document.getElementById('kpiSlangWords').textContent = d.stats.slangWords;
+          document.getElementById('kpiOpenTickets').textContent = d.stats.openTickets;
+          if (document.getElementById('kpiPendingReports')) {
+            document.getElementById('kpiPendingReports').textContent = d.stats.pendingReports || 0;
+          }
+          const badge = document.getElementById('modPendingReportsBadge');
+          if (badge) {
+            if (d.stats.pendingReports > 0) {
+              badge.textContent = d.stats.pendingReports;
+              badge.style.display = 'inline-block';
+            } else {
+              badge.style.display = 'none';
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function initModSocket() {
+      try {
+        if (typeof io !== 'undefined') {
+          const socket = io();
+          socket.on('community-report-alert', (data) => {
+            loadStats();
+            if (currentModTab === 'reports') loadModReports();
+            alert(`[SAFETY ALERT] Community Report: Student ${data.reporterName || 'Student'} reported post #${data.postId} ("${data.postTitle || ''}") for "${data.reason}"!`);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // ── Community Posts ──────────────────────────────────────────────────────
+    async function loadModPosts() {
+      const tbody = document.getElementById('modPostsTableBody');
+      const status = document.getElementById('modPostFilter').value;
+      try {
+        const res = await fetch(`/moderator/api/community/posts?status=${status}`);
+        const d = await res.json();
+        if (!d.success || !d.posts || d.posts.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">No posts found matching filter.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = d.posts.map(p => `
+          <tr>
+            <td>#${p.id}</td>
+            <td>
+              <strong>${p.author_name}</strong>
+              <div style="font-size:0.75rem;color:var(--mod-muted);">${p.author_role} • ${p.school_code}</div>
+            </td>
+            <td>
+              <strong>${p.title}</strong>
+              <div style="font-size:0.75rem;color:var(--mod-muted);">${p.category}</div>
+            </td>
+            <td>
+              ${p.attachment_url ? `<a href="${p.attachment_url}" target="_blank" style="color:var(--mod-primary);font-weight:700;text-decoration:none;">View ${p.attachment_type.toUpperCase()}</a>` : '<span style="color:var(--mod-muted);">None</span>'}
+            </td>
+            <td>
+              <span class="mod-badge ${p.moderation_status}">${p.moderation_status.replace('_', ' ').toUpperCase()}</span>
+            </td>
+            <td>
+              <div style="display:flex;gap:6px;">
+                ${p.moderation_status !== 'approved' ? `<button class="mod-btn mod-btn-success" onclick="actOnPost(${p.id}, 'approve')">Approve</button>` : ''}
+                ${p.moderation_status === 'approved' ? `<button class="mod-btn mod-btn-danger" onclick="actOnPost(${p.id}, 'reject')">Reject</button>` : ''}
+                <button class="mod-btn mod-btn-danger" onclick="actOnPost(${p.id}, 'delete')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-danger);">Failed to load posts.</td></tr>';
+      }
+    }
+
+    async function actOnPost(postId, action) {
+      if (!confirm(`Are you sure you want to ${action} post #${postId}?`)) return;
+      try {
+        const res = await fetch(`/moderator/api/community/posts/${postId}/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        const d = await res.json();
+        alert(d.message || (d.success ? 'Success' : d.error));
+        loadModPosts();
+        loadStats();
+      } catch (e) {
+        alert('Action failed.');
+      }
+    }
+
+    // ── Community Reports Queue ──────────────────────────────────────────────
+    async function loadModReports() {
+      const tbody = document.getElementById('modReportsTableBody');
+      const status = document.getElementById('modReportFilter')?.value || 'pending';
+      const search = document.getElementById('modReportSearch')?.value || '';
+      try {
+        const res = await fetch(`/moderator/api/reports?status=${encodeURIComponent(status)}&search=${encodeURIComponent(search)}`);
+        const d = await res.json();
+        if (!d.success || !d.reports || d.reports.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mod-muted);">No reported posts found. Clean community feed!</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = d.reports.map(r => `
+          <tr>
+            <td><strong>#RPT-${r.id}</strong><div style="font-size:0.75rem;color:var(--mod-muted);">${new Date(r.created_at).toLocaleDateString()}</div></td>
+            <td style="max-width:240px;">
+              ${r.post_title ? `<strong>${r.post_title}</strong><div style="font-size:0.76rem;color:var(--mod-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.post_content || ''}</div>` : `<span style="color:var(--mod-muted);font-style:italic;">[Post Deleted]</span>`}
+              ${r.attachment_url ? `<div><a href="${r.attachment_url}" target="_blank" style="font-size:0.75rem;color:var(--mod-primary);font-weight:700;">View Attachment ↗</a></div>` : ''}
+            </td>
+            <td><strong>${r.author_name || 'Anonymous'}</strong><div style="font-size:0.75rem;color:var(--mod-muted);">${r.author_role || 'member'}</div></td>
+            <td><strong>${r.reporter_name || 'Student'}</strong></td>
+            <td>
+              <span class="mod-badge" style="background:#FEE2E2;color:var(--mod-danger);">${r.reason}</span>
+              ${r.details ? `<div style="font-size:0.76rem;color:var(--mod-muted);margin-top:4px;">${r.details}</div>` : ''}
+            </td>
+            <td>
+              <span class="mod-badge ${r.status === 'pending' ? 'pending_mod' : (r.status === 'resolved' ? 'approved' : 'rejected_by_mod')}">${r.status.toUpperCase()}</span>
+            </td>
+            <td>
+              ${r.status === 'pending' ? `
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="mod-btn mod-btn-danger" onclick="resolveReport(${r.id}, 'delete_post')">Delete Post</button>
+                  <button class="mod-btn mod-btn-danger" onclick="resolveReport(${r.id}, 'ban_user')">Ban Author</button>
+                  <button class="mod-btn mod-btn-secondary" onclick="resolveReport(${r.id}, 'dismiss')">Dismiss</button>
+                </div>
+              ` : `
+                <span style="font-size:0.78rem;color:var(--mod-muted);">${r.resolution_action || 'Processed'} by ${r.resolved_by || 'Admin'}</span>
+              `}
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--mod-danger);">Failed to load reported posts.</td></tr>';
+      }
+    }
+
+    async function resolveReport(reportId, action) {
+      const confirmMsg = action === 'delete_post' ? `Delete offending post and resolve report #${reportId}?`
+        : (action === 'ban_user' ? `Ban author and remove post for report #${reportId}?`
+        : `Dismiss report #${reportId}?`);
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        const res = await fetch(`/moderator/api/reports/${reportId}/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action })
+        });
+        const d = await res.json();
+        alert(d.message || (d.success ? 'Success' : d.error));
+        loadModReports();
+        loadStats();
+      } catch (e) {
+        alert('Action execution failed.');
+      }
+    }
+
+    // ── Slang Dictionary ─────────────────────────────────────────────────────
+    async function loadModSlangs() {
+      const tbody = document.getElementById('modSlangsTableBody');
+      try {
+        const res = await fetch('/moderator/api/slangs');
+        const d = await res.json();
+        if (!d.success || !d.slangs || d.slangs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--mod-muted);">Dictionary is currently empty.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = d.slangs.map(s => `
+          <tr>
+            <td><strong>${s.word}</strong></td>
+            <td><span class="mod-badge" style="background:#F1F5F9;color:#334155;">${s.category}</span></td>
+            <td><span class="mod-badge ${s.severity === 'critical' ? 'flagged_rejected' : 'pending_mod'}">${s.severity}</span></td>
+            <td>${s.language}</td>
+            <td>
+              <button class="mod-btn mod-btn-danger" onclick="deleteSlang(${s.id})">Remove</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--mod-danger);">Failed to load dictionary.</td></tr>';
+      }
+    }
+
+    async function addSlangWord() {
+      const word = document.getElementById('newSlangWord').value.trim();
+      const cat = document.getElementById('newSlangCat').value;
+      if (!word) return alert('Enter a word to add');
+
+      try {
+        const res = await fetch('/moderator/api/slangs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ word, category: cat })
+        });
+        const d = await res.json();
+        if (d.success) {
+          document.getElementById('newSlangWord').value = '';
+          loadModSlangs();
+          loadStats();
+        } else {
+          alert(d.error || 'Failed to add word');
+        }
+      } catch (e) {
+        alert('Error adding word');
+      }
+    }
+
+    async function deleteSlang(id) {
+      if (!confirm('Remove this word from the banned slang list?')) return;
+      try {
+        await fetch(`/moderator/api/slangs/${id}`, { method: 'DELETE' });
+        loadModSlangs();
+        loadStats();
+      } catch (e) {
+        alert('Error removing word');
+      }
+    }
+
+    async function runSlangTest() {
+      const phrase = document.getElementById('testSlangInput').value.trim();
+      const resBox = document.getElementById('testSlangResult');
+      if (!phrase) return alert('Enter text to test');
+
+      resBox.style.display = 'block';
+      resBox.style.background = '#EEF2FF';
+      resBox.style.color = '#3730A3';
+      resBox.innerHTML = 'Testing across 5 AI moderation layers...';
+
+      try {
+        const res = await fetch('/moderator/api/slangs/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phrase })
+        });
+        const d = await res.json();
+        const r = d.report;
+
+        if (r.isApproved) {
+          resBox.style.background = '#ECFDF5';
+          resBox.style.color = '#065F46';
+          resBox.innerHTML = `<strong><span class="erp-icon" style="color:#059669;"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span> 100% Cleared (Approved):</strong> Zero direct or bypassed slangs detected. Safety Score: ${r.safetyScore}%`;
+        } else {
+          resBox.style.background = '#FEF2F2';
+          resBox.style.color = '#991B1B';
+          resBox.innerHTML = `<strong><span class="erp-icon" style="color:#DC2626;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></span> VIOLATION DETECTED:</strong> ${r.primaryViolationReason}<br><small>Tick 1 (Direct): ${r.ticks.tick1.pass ? 'PASS' : 'FAIL'} | Tick 2 (Bypass/Spaces/Dashes): ${r.ticks.tick2.pass ? 'PASS' : 'FAIL'}</small>`;
+        }
+      } catch (e) {
+        resBox.innerHTML = 'Test failed to execute.';
+      }
+    }
+
+    // ── Support Tickets ──────────────────────────────────────────────────────
+    async function loadModTickets() {
+      const tbody = document.getElementById('modTicketsTableBody');
+      const ticketType = document.getElementById('modTicketTypeFilter').value;
+      const status = document.getElementById('modTicketStatusFilter').value;
+
+      try {
+        const res = await fetch(`/moderator/api/tickets?ticket_type=${ticketType}&status=${status}`);
+        const d = await res.json();
+        if (!d.success || !d.tickets || d.tickets.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">No tickets matching filter.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = d.tickets.map(t => `
+          <tr>
+            <td>#${t.id}</td>
+            <td>
+              <strong>${t.user_name || 'Visitor'}</strong>
+              <div style="font-size:0.75rem;color:var(--mod-muted);">${t.visitor_email || t.user_role || ''}</div>
+            </td>
+            <td>
+              <span class="mod-badge ${t.ticket_type === 'unlogged' ? 'pending_mod' : 'approved'}">${t.ticket_type.toUpperCase()}</span>
+            </td>
+            <td>
+              <strong>${t.subject}</strong>
+              <div style="font-size:0.78rem;color:var(--mod-muted);max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.message}</div>
+            </td>
+            <td>
+              <span class="mod-badge ${t.status === 'closed' ? 'rejected_by_mod' : 'approved'}">${t.status}</span>
+            </td>
+            <td>
+              <button class="mod-btn mod-btn-primary" onclick="replyTicket(${t.id}, '${t.visitor_email ? 'email' : 'web'}')">Reply</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-danger);">Failed to load tickets.</td></tr>';
+      }
+    }
+
+    async function replyTicket(id, mode) {
+      const reply = prompt(`Enter reply message to ticket #${id} (${mode === 'email' ? 'will send via Email' : 'in-app response'}):`);
+      if (!reply || !reply.trim()) return;
+
+      try {
+        const res = await fetch(`/moderator/api/tickets/${id}/reply`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reply: reply.trim(), status: 'resolved' })
+        });
+        const d = await res.json();
+        alert(d.message || 'Reply recorded');
+        loadModTickets();
+        loadStats();
+      } catch (e) {
+        alert('Error sending reply.');
+      }
+    }
+
+    // ── Books Catalog ────────────────────────────────────────────────────────
+    async function loadModBooks() {
+      const tbody = document.getElementById('modBooksTableBody');
+      try {
+        const res = await fetch('/moderator/api/books');
+        const d = await res.json();
+        if (!d.success || !d.books) return;
+        tbody.innerHTML = d.books.map(b => `
+          <tr>
+            <td>#${b.id}</td>
+            <td><strong>${b.title}</strong><div style="font-size:0.75rem;color:var(--mod-muted);">${b.author}</div></td>
+            <td>${b.isbn || 'N/A'}</td>
+            <td>${b.category}</td>
+            <td>${b.total_copies} / ${b.available_copies}</td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+
+    // ── E-Library Vault ──────────────────────────────────────────────────────
+    async function loadModElibrary() {
+      const tbody = document.getElementById('modElibraryTableBody');
+      try {
+        const res = await fetch('/moderator/api/elibrary');
+        const d = await res.json();
+        if (!d.success || !d.items || d.items.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--mod-muted);">No digital uploads found.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = d.items.map(i => `
+          <tr>
+            <td>#${i.id}</td>
+            <td><strong>${i.title}</strong></td>
+            <td>${i.author || 'N/A'}</td>
+            <td>${i.category}</td>
+            <td>${i.format || 'PDF'}</td>
+            <td>${i.downloads || 0}</td>
+          </tr>
+        `).join('');
+      } catch (e) {}
+    }
+  </script>
+</body>
+</html>

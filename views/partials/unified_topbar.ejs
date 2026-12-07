@@ -1,0 +1,325 @@
+<%
+ const currentUser = (typeof user !== 'undefined' && user) ? user : ((typeof session !== 'undefined' && session) ? session : {});
+ const userRole = (currentUser.role || 'student').toLowerCase();
+ const userName = currentUser.name || currentUser.user_name || 'User';
+ const schoolName = currentUser.school_name || (currentUser.school_code ? `School: ${currentUser.school_code}` : 'Librika Global');
+ const userAvatar = currentUser.profile_picture || currentUser.avatar || `/avatars/avatar_01.svg`;
+ const unreadNotifs = (typeof unreadNotificationCount !== 'undefined') ? unreadNotificationCount : 0;
+ const pageTitle = (typeof title !== 'undefined') ? title : 'Dashboard';
+%>
+
+<header class="lib-topbar">
+  <div class="lib-topbar-left">
+    <button class="lib-btn lib-btn-ghost lib-btn-icon lib-mobile-menu-btn" onclick="toggleSidebarDrawer()" aria-label="Toggle navigation menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <div class="lib-topbar-title-group">
+      <h1 class="lib-topbar-heading"><%= pageTitle %></h1>
+      <span class="lib-badge lib-badge-neutral lib-hide-mobile"><%= schoolName %></span>
+    </div>
+  </div>
+
+  <div class="lib-topbar-center lib-hide-mobile">
+    <div class="lib-topbar-search-box">
+      <svg class="lib-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" class="lib-input lib-search-input" id="globalTopSearch" placeholder="Search books, students, ISBN... (Press ⌘K)" autocomplete="off">
+      <kbd class="lib-search-kbd">⌘K</kbd>
+    </div>
+  </div>
+
+  <div class="lib-topbar-right">
+    <!-- Theme Toggle -->
+    <button class="lib-btn lib-btn-ghost lib-btn-icon" onclick="toggleTheme()" title="Toggle Dark/Light Mode" aria-label="Toggle Theme">
+      <span id="unifiedThemeIcon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg></span>
+    </button>
+
+    <!-- Notifications Bell -->
+    <a href="/notifications" class="lib-btn lib-btn-ghost lib-btn-icon lib-notif-btn" title="Notifications" aria-label="Notifications">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <% if (unreadNotifs > 0) { %>
+        <span class="lib-badge-dot"><%= unreadNotifs > 99 ? '99+' : unreadNotifs %></span>
+      <% } %>
+    </a>
+
+    <!-- Role Badge -->
+    <span class="lib-badge lib-badge-primary lib-hide-mobile">
+      <%= userRole.replace('_', ' ').toUpperCase() %>
+    </span>
+
+    <!-- User Profile Dropdown Pill -->
+    <div class="lib-user-pill-container">
+      <button class="lib-user-pill" onclick="toggleUserDropdown()" aria-haspopup="true" aria-expanded="false" id="userPillBtn">
+        <img src="<%= userAvatar %>" alt="<%= userName %>" class="lib-user-avatar" onerror="this.src='/avatars/avatar_01.svg'">
+        <span class="lib-user-name lib-hide-mobile"><%= userName %></span>
+        <svg class="lib-user-arrow lib-hide-mobile" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div class="lib-dropdown-menu" id="userDropdownMenu">
+        <div class="lib-dropdown-header">
+          <div class="lib-dropdown-user"><%= userName %></div>
+          <div class="lib-dropdown-role"><%= userRole.replace('_', ' ') %></div>
+        </div>
+        <div class="lib-dropdown-divider"></div>
+        <a href="/profile" class="lib-dropdown-item">
+          <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Profile & Settings
+        </a>
+        <a href="/security" class="lib-dropdown-item">
+          <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span> Security & 2FA
+        </a>
+        <div class="lib-dropdown-divider"></div>
+        <a href="/logout" class="lib-dropdown-item lib-dropdown-item-danger">
+          <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Sign Out
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.lib-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+  padding: 0 var(--lib-space-6);
+  background-color: var(--lib-surface);
+  border-bottom: 1px solid var(--lib-border);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: var(--lib-shadow-xs);
+}
+
+.lib-topbar-left, .lib-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+}
+
+.lib-topbar-title-group {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+}
+
+.lib-topbar-heading {
+  font-family: var(--lib-font-sans);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--lib-text-primary);
+  margin: 0;
+  white-space: nowrap;
+}
+
+.lib-topbar-center {
+  flex: 1;
+  max-width: 480px;
+  margin: 0 var(--lib-space-6);
+}
+
+.lib-topbar-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.lib-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--lib-text-muted);
+  pointer-events: none;
+}
+
+.lib-search-input {
+  padding-left: 38px !important;
+  padding-right: 48px !important;
+  background-color: var(--lib-surface-alt) !important;
+  border-radius: var(--lib-radius-pill) !important;
+  height: 40px !important;
+  font-size: 0.875rem !important;
+}
+
+.lib-search-kbd {
+  position: absolute;
+  right: 12px;
+  background-color: var(--lib-surface);
+  border: 1px solid var(--lib-border);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-family: var(--lib-font-mono);
+  color: var(--lib-text-muted);
+  pointer-events: none;
+}
+
+.lib-user-pill-container {
+  position: relative;
+}
+
+.lib-user-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-2);
+  padding: 4px 10px 4px 4px;
+  background-color: var(--lib-surface-alt);
+  border: 1px solid var(--lib-border);
+  border-radius: var(--lib-radius-pill);
+  cursor: pointer;
+  transition: all var(--lib-transition-fast);
+}
+
+.lib-user-pill:hover {
+  border-color: var(--lib-border-strong);
+  background-color: var(--lib-border-subtle);
+}
+
+.lib-user-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background-color: var(--lib-primary-light);
+}
+
+.lib-user-name {
+  font-family: var(--lib-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lib-text-primary);
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  background-color: var(--lib-surface);
+  border: 1px solid var(--lib-border);
+  border-radius: var(--lib-radius-md);
+  box-shadow: var(--lib-shadow-lg);
+  padding: var(--lib-space-2) 0;
+  display: none;
+  z-index: 100;
+}
+
+.lib-dropdown-menu.active {
+  display: block;
+}
+
+.lib-dropdown-header {
+  padding: var(--lib-space-3) var(--lib-space-4);
+}
+
+.lib-dropdown-user {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--lib-text-primary);
+}
+
+.lib-dropdown-role {
+  font-size: 0.75rem;
+  color: var(--lib-text-muted);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.lib-dropdown-divider {
+  height: 1px;
+  background-color: var(--lib-border);
+  margin: var(--lib-space-2) 0;
+}
+
+.lib-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+  padding: 8px var(--lib-space-4);
+  font-size: 0.875rem;
+  color: var(--lib-text-primary);
+  text-decoration: none;
+  transition: background var(--lib-transition-fast);
+}
+
+.lib-dropdown-item:hover {
+  background-color: var(--lib-surface-alt);
+}
+
+.lib-dropdown-item-danger {
+  color: var(--lib-danger);
+}
+
+.lib-dropdown-item-danger:hover {
+  background-color: var(--lib-danger-light);
+}
+
+.lib-badge-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background-color: var(--lib-danger);
+  color: #fff;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  line-height: 1.2;
+}
+
+.lib-notif-btn {
+  position: relative;
+}
+
+@media (max-width: 768px) {
+  .lib-hide-mobile {
+    display: none !important;
+  }
+  .lib-topbar {
+    padding: 0 var(--lib-space-3);
+    height: 56px;
+  }
+}
+</style>
+
+<script>
+function toggleUserDropdown() {
+  const menu = document.getElementById('userDropdownMenu');
+  if (menu) menu.classList.toggle('active');
+}
+
+document.addEventListener('click', function(e) {
+  const container = document.querySelector('.lib-user-pill-container');
+  const menu = document.getElementById('userDropdownMenu');
+  if (menu && container && !container.contains(e.target)) {
+    menu.classList.remove('active');
+  }
+});
+
+// Quick keyboard search shortcut (⌘K or Ctrl+K)
+document.addEventListener('keydown', function(e) {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    const searchInput = document.getElementById('globalTopSearch');
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
+    }
+  }
+});
+</script>

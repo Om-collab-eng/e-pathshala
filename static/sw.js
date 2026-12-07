@@ -1,6 +1,7 @@
 /**
  * Librika Service Worker for Multi-Device Web Push Notifications
- * Supports Phones (Android & iOS 16.4+ PWA) and Laptops/Desktops (macOS, Windows, Linux).
+ * Standards-compliant background delivery for Phones (Android Chrome/Edge, iOS 16.4+ PWA)
+ * and Laptops/Desktops (macOS Safari/Chrome/Edge, Windows, Linux).
  */
 
 self.addEventListener('install', (event) => {
@@ -19,7 +20,8 @@ self.addEventListener('push', (event) => {
     icon: '/logo.png',
     badge: '/favicon-32x32.png',
     url: '/student',
-    tag: 'librika-notif'
+    tag: 'librika-notif',
+    priority: 'NORMAL'
   };
 
   if (event.data) {
@@ -31,20 +33,23 @@ self.addEventListener('push', (event) => {
     }
   }
 
+  const isUrgent = (data.priority === 'URGENT' || data.priority === 'HIGH');
+
   const options = {
     body: data.body,
     icon: data.icon || '/logo.png',
     badge: data.badge || '/favicon-32x32.png',
-    vibrate: [200],
-    tag: data.tag || 'librika-alert',
-    renotify: false,
-    requireInteraction: false,
+    vibrate: isUrgent ? [250, 100, 250, 100, 250] : [200],
+    tag: data.tag || `librika-${Date.now()}`,
+    renotify: isUrgent,
+    requireInteraction: isUrgent,
     data: {
       url: data.url || '/student',
-      timestamp: data.timestamp || Date.now()
+      timestamp: data.timestamp || Date.now(),
+      priority: data.priority || 'NORMAL'
     },
     actions: [
-      { action: 'open', title: 'Open Librika' },
+      { action: 'open', title: 'Open View' },
       { action: 'dismiss', title: 'Dismiss' }
     ]
   };
@@ -62,18 +67,22 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const targetUrl = (event.notification.data && event.notification.data.url) ? event.notification.data.url : '/student';
+  const targetUrl = (event.notification.data && event.notification.data.url) 
+    ? event.notification.data.url 
+    : '/student';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // If a Librika window is already open, focus it and navigate
+      // If a window is already open on this origin, focus it and navigate
       for (const client of clientList) {
         if ('focus' in client) {
-          client.navigate(targetUrl);
+          if ('navigate' in client) {
+            client.navigate(targetUrl);
+          }
           return client.focus();
         }
       }
-      // If not open, open a new window
+      // If no window open, open fresh window
       if (clients.openWindow) {
         return clients.openWindow(targetUrl);
       }

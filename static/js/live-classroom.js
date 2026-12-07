@@ -168,7 +168,7 @@
       gap: 8px;
       animation: bounce 1s infinite alternate;
     `;
-    banner.innerHTML = `<span>🔊 Click anywhere to unmute classroom audio</span>`;
+    banner.innerHTML = `<span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Click anywhere to unmute classroom audio</span>`;
     banner.onclick = () => {
       document.querySelectorAll('audio').forEach(a => a.play().catch(() => {}));
       banner.remove();
@@ -389,7 +389,7 @@
         updateParticipantsListUI();
       }
       if (handRaised) {
-        showToast(`✋ ${userName} raised hand`);
+ showToast(` ${userName} raised hand`);
       }
     });
 
@@ -417,7 +417,7 @@
     socket.on('wb-toggle', ({ isOpen, senderName, senderRole }) => {
       if (isOpen && !isWhiteboardOpen) {
         openWhiteboardOverlay();
-        showToast(`✏️ ${senderName} opened the Whiteboard`);
+ showToast(` ${senderName} opened the Whiteboard`);
       } else if (!isOpen && isWhiteboardOpen && senderRole === 'host') {
         closeWhiteboardOverlay();
       }
@@ -720,7 +720,7 @@
     if (socket) {
       socket.emit('toggle-hand', { handRaised: isHandRaised });
     }
-    showToast(isHandRaised ? '✋ Hand raised' : 'Hand lowered');
+ showToast(isHandRaised ? ' Hand raised' : 'Hand lowered');
   }
 
   function broadcastMediaState() {
@@ -776,7 +776,7 @@
       </div>
 
       <div class="ls-tile-overlay-top">
-        <span id="hand_${socketId}" class="ls-tile-hand" style="display:${userData.handRaised ? 'inline-flex' : 'none'};">✋</span>
+        <span id="hand_${socketId}" class="ls-tile-hand" style="display:${userData.handRaised ? 'inline-flex' : 'none'};"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span>
         <span class="ls-badge ${userData.role === 'host' ? 'live' : 'scheduled'}" style="font-size:0.68rem;padding:2px 6px;">
           ${userData.role === 'host' ? 'HOST' : 'STUDENT'}
         </span>
@@ -1164,7 +1164,7 @@
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:6px;">
-            ${u.handRaised ? '<span style="font-size:14px;">✋</span>' : ''}
+            ${u.handRaised ? '<span style="font-size:14px;"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg></span>' : ''}
             <span class="material-symbols-outlined text-[16px]" style="color:${u.isMuted ? '#EF4444' : '#10B981'};">
               ${u.isMuted ? 'mic_off' : 'mic'}
             </span>

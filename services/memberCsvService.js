@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Member CSV Import & Export Service
  * Single Source of Truth, Safe Upsert, Zero Destructive Overwrite
  * School Admin Scope Enforced
@@ -473,6 +473,7 @@ async function parseAndValidateMemberCsv({ fileBuffer, fileName, schoolCode, adm
     else if (['teacher', 'faculty', 'instructor'].includes(role)) role = 'teacher';
     else if (['librarian', 'lib'].includes(role)) role = 'librarian';
     else if (['staff', 'employee'].includes(role)) role = 'staff';
+    else if (['parent', 'guardian'].includes(role)) role = 'parent';
     else if (['admin', 'school_admin'].includes(role)) role = 'admin';
     else if (['super_admin', 'superadmin', 'owner'].includes(role)) {
       rowErrors.push({
@@ -481,7 +482,7 @@ async function parseAndValidateMemberCsv({ fileBuffer, fileName, schoolCode, adm
         message: 'Security Restriction: School Admin cannot create Super Admin or Owner accounts through CSV.'
       });
     } else {
-      rowErrors.push({ field: 'role', value: normData.role, message: `Invalid role '${normData.role}'. Supported roles: Student, Teacher, Librarian, Staff.` });
+      rowErrors.push({ field: 'role', value: normData.role, message: `Invalid role '${normData.role}'. Supported roles: Student, Teacher, Parent, Librarian, Staff, Admin.` });
     }
     normData.role = role;
 
@@ -816,8 +817,8 @@ async function commitMemberImport({ batchId, schoolCode, adminUser, options = {}
   let failedCount = 0;
   const executionErrors = [];
 
-  // Begin Atomic Database Transaction
-  await db.query('BEGIN TRANSACTION');
+  // Begin Atomic Database Transaction (cross-database MySQL / SQLite / Postgres)
+  await db.query('START TRANSACTION').catch(async () => { await db.query('BEGIN'); });
 
   try {
     for (const item of staged.processedRows) {

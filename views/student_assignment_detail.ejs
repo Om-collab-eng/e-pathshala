@@ -11,8 +11,8 @@
           <p class="sp-page-sub"><%= assignment.subject || assignment.class || 'Class' %></p>
         </div>
 
-        <% if (success) { %><div class="sp-banner sp-banner-green"><span>✅</span><span><%= success %></span></div><% } %>
-        <% if (error) { %><div class="sp-banner sp-banner-red"><span>⚠️</span><span><%= error %></span></div><% } %>
+        <% if (success) { %><div class="sp-banner sp-banner-green"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span><span><%= success %></span></div><% } %>
+        <% if (error) { %><div class="sp-banner sp-banner-red"><span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span><%= error %></span></div><% } %>
 
         <% var status = submission ? submission.status : (new Date(assignment.due_date) < new Date() ? 'overdue' : 'open'); %>
         <% var chip = status === 'submitted' || status === 'resubmitted' ? 'sp-chip-green' : (status === 'graded' ? 'sp-chip-purple' : (status === 'overdue' ? 'sp-chip-red' : 'sp-chip-orange')); %>

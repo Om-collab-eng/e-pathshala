@@ -1,28 +1,202 @@
-<div class="login-container">
-    <div class="auth-card" style="max-width: 480px;">
-        <h1>Complete Profile</h1>
-        <p>Your account is ready! Would you like to add your details now to access all features?</p>
+<%- layout('base') %>
 
-        <form method="POST">
-            <div class="input-group">
-                <label for="name">Full Name</label>
-                <input type="text" id="name" name="name" placeholder="Enter Full Name" pattern="[A-Za-z\s]+">
-            </div>
-            <div class="input-group">
-                <label for="admission_no">Admission Code</label>
-                <input type="number" id="admission_no" name="admission_no" placeholder="e.g. 1022">
-            </div>
-            <div class="input-group">
-                <label for="class">Class</label>
-                <input type="text" id="class" name="class" placeholder="e.g. 12-A">
-            </div>
+<style>
+  .onb-wrapper {
+    min-height: calc(100vh - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1rem 2.5rem;
+  }
+  .onb-card {
+    width: 100%;
+    max-width: 560px;
+    background: var(--lib-surface, #FFFFFF);
+    border: 1px solid var(--lib-border, #E2E8F0);
+    border-radius: 18px;
+    padding: 2rem;
+    box-shadow: var(--lib-shadow-card, 0 10px 30px rgba(15, 23, 42, 0.06));
+  }
+  .onb-plan-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 9999px;
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+  }
+  .interest-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+  .interest-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 9999px;
+    border: 1.5px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    user-select: none;
+  }
+  .interest-chip input { display: none; }
+  .interest-chip.active {
+    background: #EFF6FF;
+    border-color: #4361EE;
+    color: #1D4ED8;
+  }
+  .avatar-pick-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+  .avatar-option {
+    border: 2px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 4px;
+    cursor: pointer;
+    background: #F8FAFC;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .avatar-option img {
+    width: 100%;
+    max-width: 48px;
+    height: auto;
+    border-radius: 10px;
+    display: block;
+    margin: 0 auto;
+  }
+  .avatar-option.selected {
+    border-color: #4361EE;
+    background: #EFF6FF;
+    box-shadow: 0 4px 10px rgba(67, 97, 238, 0.15);
+  }
+  .onb-input {
+    width: 100%;
+    font-size: 16px !important;
+    min-height: 44px;
+    padding: 0.6rem 0.85rem;
+    border: 1.5px solid #CBD5E1;
+    border-radius: 10px;
+    box-sizing: border-box;
+  }
+  @media (max-width: 540px) {
+    .onb-card { padding: 1.35rem 1.125rem; }
+    .avatar-pick-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
 
-            <button type="submit" class="btn-neon">Save Details</button>
-            <a href="/student" class="btn-alt" style="width: 100%; margin-top: 1rem;">Skip for Now</a>
+<%
+ const u = typeof user !== 'undefined' && user ? user : {};
+ const displayName = u.name || (typeof session !== 'undefined' && session && session.name) || 'Reader';
+ const currentPlan = u.plan_name || 'FREE';
+ const currentRole = u.role || (typeof session !== 'undefined' && session && session.role) || 'student';
+ const skipTarget = currentRole === 'personal' ? '/personal?tour=1' : '/student?tour=1';
+ const interestOptions = [
+ 'Science & Technology', 'Computer Science & AI', 'Fiction & Literature',
+ 'History & Biographies', 'Competitive Exams', 'Business & Finance',
+ 'Mathematics', 'Self-Growth' ];
+ const existingInterests = String(u.interests || '').toLowerCase();
+%>
 
-            <p style="margin-top: 1.5rem; text-align: center; color: var(--text-low); font-size: 0.8rem;">
-                You can always update these in "My Profile" later.
-            </p>
-        </form>
+<div class="onb-wrapper">
+  <div class="onb-card">
+    <div style="text-align: center; margin-bottom: 1.5rem;">
+      <div class="onb-plan-pill">
+        <span>✓</span>
+        <span><%= currentPlan %> Plan Active</span>
+      </div>
+      <h1 class="lib-heading-lg" style="margin: 0 0 0.4rem;">Welcome, <%= displayName %>!</h1>
+      <p class="lib-text-body" style="margin: 0; font-size: 0.9rem;">
+        Tell us what you enjoy reading so we can personalize your dashboard and book recommendations.
+      </p>
     </div>
+
+    <form method="POST" action="/complete-profile">
+      <!-- Reading Interests -->
+      <div class="lib-form-group" style="margin-bottom: 1.25rem;">
+        <label class="lib-label">Pick Your Reading Interests</label>
+        <div class="interest-grid">
+          <% interestOptions.forEach(function(item) { 
+ const isChecked = existingInterests.includes(item.toLowerCase());
+ %>
+            <label class="interest-chip <%= isChecked ? 'active' : '' %>" onclick="this.classList.toggle('active', this.querySelector('input').checked)">
+              <input type="checkbox" name="interests" value="<%= item %>" <%= isChecked ? 'checked' : '' %>>
+              <span><%= item %></span>
+            </label>
+          <% }); %>
+        </div>
+      </div>
+
+      <!-- Avatar Picker -->
+      <div class="lib-form-group" style="margin-bottom: 1.25rem;">
+        <label class="lib-label">Choose Your Avatar</label>
+        <input type="hidden" name="avatar_id" id="selectedAvatarId" value="<%= u.avatar_id || 'avatar_01' %>">
+        <div class="avatar-pick-grid">
+          <% ['avatar_01', 'avatar_02', 'avatar_03', 'avatar_04', 'avatar_05', 'avatar_06'].forEach(function(av) { %>
+            <div class="avatar-option <%= (u.avatar_id || 'avatar_01') === av ? 'selected' : '' %>" onclick="pickAvatar('<%= av %>', this)">
+              <img src="/avatars/<%= av %>.svg" alt="<%= av %>">
+            </div>
+          <% }); %>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+        <div class="lib-form-group">
+          <label class="lib-label" for="name">Display Name</label>
+          <input class="onb-input" type="text" id="name" name="name" value="<%= displayName %>" autocomplete="name">
+        </div>
+        <div class="lib-form-group">
+          <label class="lib-label" for="dob">Date of Birth</label>
+          <input class="onb-input" type="date" id="dob" name="dob" value="<%= u.dob || '' %>">
+        </div>
+      </div>
+
+      <div class="lib-form-group">
+        <label class="lib-label" for="address">City / Address (Optional)</label>
+        <input class="onb-input" type="text" id="address" name="address" value="<%= u.address || '' %>" placeholder="e.g. New Delhi">
+      </div>
+
+      <% if (currentRole === 'personal') { %>
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 0.9rem 1rem; margin: 1rem 0; font-size: 0.84rem; color: #475569;">
+          <strong style="color: #0F172A;">Want more storage &amp; advanced features?</strong>
+          You are starting on the <strong>Free Plan</strong>. You can explore or upgrade to <strong>Basic</strong> or <strong>Professional</strong> anytime from your dashboard.
+        </div>
+      <% } %>
+
+      <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-top: 1.25rem;">
+        <button type="submit" class="lib-btn lib-btn-primary" style="width: 100%; min-height: 48px; font-weight: 700; font-size: 0.95rem;">
+          <span>Save &amp; Start Dashboard Tour →</span>
+        </button>
+        <a href="<%= skipTarget %>" class="lib-btn lib-btn-ghost" style="width: 100%; justify-content: center; min-height: 42px; font-size: 0.875rem;">
+          <span>Skip for now</span>
+        </a>
+        <a href="/" style="text-align: center; color: #64748B; font-size: 0.82rem; font-weight: 600; text-decoration: none; margin-top: 0.25rem;">
+          ← Return to Librika Home
+        </a>
+      </div>
+    </form>
+  </div>
 </div>
+
+<script>
+function pickAvatar(avId, el) {
+  document.getElementById('selectedAvatarId').value = avId;
+  document.querySelectorAll('.avatar-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>

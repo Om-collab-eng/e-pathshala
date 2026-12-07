@@ -2,14 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Android APK & Mobile Wrapper Fail-Safe: Zero Landing Page Policy -->
+  <script>
+    (function() {
+      try {
+        var isApk = (typeof window.Capacitor !== 'undefined' && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+                    (typeof window.Capacitor !== 'undefined') ||
+                    navigator.userAgent.indexOf('LibrikaAPK') !== -1 ||
+                    navigator.userAgent.indexOf('in.librika.app') !== -1 ||
+                    document.cookie.indexOf('is_apk=1') !== -1 ||
+                    window.location.search.indexOf('source=apk') !== -1 ||
+                    window.location.search.indexOf('apk=1') !== -1;
+        if (isApk) {
+          window.location.replace('/login');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <title><%= typeof title !== 'undefined' ? title : 'Librika - Online Courses, Free E-Books & Digital Library Platform' %></title>
-  
+
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+
   <!-- Favicon & Brand Icons -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
@@ -17,608 +34,602 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
   <link rel="shortcut icon" href="/favicon.ico">
   <meta name="theme-color" content="#0056D2">
-  
-  <!-- Librika Mobile-First & Coursera Stylesheets -->
+  <meta name="description" content="Librika is the next-generation open SaaS EdTech and Digital Library platform. Connecting learners with world-class courses, accredited knowledge, and intelligent AI tutoring.">
+
+  <!-- SEO, OpenGraph & Schema.org JSON-LD -->
+  <%- include('partials/seo_meta', {
+ ogTitle: 'Librika — Online Courses, Free E-Books & Digital Library Platform',
+ ogDesc: 'The next-generation open SaaS EdTech and Digital Library platform. Connecting learners with world-class courses, accredited knowledge, and intelligent AI tutoring.',
+ canonicalUrl: 'https://librika.in/',
+ ogImage: 'https://librika.in/logo.png',
+ ogType: 'website' }) %>
+
+  <!-- Stylesheets -->
   <link rel="stylesheet" href="/mobile-first.css">
   <link rel="stylesheet" href="/coursera-librika.css">
+  <link rel="stylesheet" href="/home-redesign.css">
   <script src="/js/libra-ai.js" defer></script>
 </head>
-<body class="coursera-theme">
+<body class="coursera-theme home-redesign">
+
+<%
+ const isLoggedIn = typeof session !== 'undefined' && session && session.user_id;
+ const isStudent = isLoggedIn && session.role === 'student';
+ const isPersonal = isLoggedIn && session.role === 'personal';
+ const isAdminRole = isLoggedIn && (session.role === 'admin' || session.role === 'super_admin');
+ const portalUrl = isStudent ? '/student' : (isPersonal ? '/personal' : (isAdminRole ? '/admin' : '/student'));
+ const portalLabel = isStudent ? 'My Student Portal' : (isPersonal ? 'My Digital Library' : (isAdminRole ? 'Admin Console' : 'Dashboard'));
+%>
 
   <!-- =========================================================================
-       1. COURSERA TOP NAVBAR
+       1. TOP NAVBAR
        ========================================================================= -->
   <header class="cr-header">
     <div class="cr-nav-container">
-      <div class="cr-nav-left">
-        <!-- Logo -->
+      <div class="hr-brand-wrap">
+        <button type="button" id="hrMenuToggleBtn" class="hr-mobile-menu-btn" aria-label="Toggle navigation menu" aria-expanded="false" onclick="const d=document.getElementById('hrMobileDrawer'); const b=document.getElementById('hrMobileBackdrop'); const isOpen=d.classList.toggle('open'); if(b) b.classList.toggle('open', isOpen); this.classList.toggle('active', isOpen); this.setAttribute('aria-expanded', isOpen);">
+          <svg class="hr-ico-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          <svg class="hr-ico-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
         <a href="/" class="cr-brand">
-          <img src="/logo.png" alt="Librika Logo" onerror="this.style.display='none'">
-          <span>librika</span>
+          <img src="/images/librika-wordmark.png" alt="Librika - Learn, Read, Grow" class="hr-brand-wordmark">
         </a>
-
-        <!-- Explore Mega-Menu Trigger -->
-        <div class="cr-explore-wrapper" style="position: relative;">
-          <button class="cr-explore-btn" type="button" aria-label="Explore categories">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            <span>Explore</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-
-          <!-- Mega Menu Dropdown -->
-          <div class="cr-mega-menu">
-            <div class="cr-menu-col">
-              <h4>Top Subject Areas</h4>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=courses]').click()">💻 Computer Science & Coding</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=courses]').click()">📊 Data Science & AI</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=degrees]').click()">📈 Business & Finance</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=courses]').click()">🔬 STEM & Modern Physics</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=exams]').click()">🏆 UPSC & Competitive Exams</a>
-            </div>
-            <div class="cr-menu-col">
-              <h4>Digital Library & Formats</h4>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=books]').click()">📚 100% Free Public E-Books</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=books]').click()">📑 Academic Research Papers</a>
-              <a href="#catalog" onclick="document.querySelector('[data-filter=degrees]').click()">🎓 Career Certifications</a>
-              <a href="#libra-ai">🤖 Ask Libra AI Tutor</a>
-              <a href="/login">🏛️ Institution Portal</a>
-            </div>
-          </div>
-        </div>
-
-        <!-- Universal Search Bar -->
-        <div class="cr-search-form">
-          <div class="cr-search-wrapper">
-            <svg class="cr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input type="text" id="crUniversalSearch" class="cr-search-input" placeholder="What do you want to learn or read today?">
-            <span class="cr-search-shortcut">⌘K</span>
-          </div>
-        </div>
       </div>
 
-      <!-- Nav Links & Auth -->
-      <div class="cr-nav-right">
-        <a href="#catalog" class="cr-nav-link cr-nav-links">E-Books &amp; Library</a>
-        <a href="#pricing" class="cr-nav-link cr-nav-links">Plans</a>
-        
-<%
-  const isLoggedIn = typeof session !== 'undefined' && session && session.user_id;
-  const isStudent = isLoggedIn && session.role === 'student';
-  const isPersonal = isLoggedIn && session.role === 'personal';
-  const isAdminRole = isLoggedIn && (session.role === 'admin' || session.role === 'super_admin');
-  
-  const courseEnrollUrl = isLoggedIn ? (isStudent ? '/student/courses' : (isPersonal ? '/personal' : '/admin')) : '/login?returnTo=' + encodeURIComponent('/student/courses');
-  const bookReadUrl = isLoggedIn ? (isStudent ? '/student#catalog' : (isPersonal ? '/personal' : '/admin')) : '/login?returnTo=' + encodeURIComponent('/student');
-  const mockTestUrl = isLoggedIn ? (isStudent ? '/student#quizzes' : (isPersonal ? '/personal' : '/admin')) : '/login?returnTo=' + encodeURIComponent('/student#quizzes');
-%>
-        <!-- Libra AI Button in Nav -->
-        <a href="#libra-ai" class="cr-btn-ai-nav" onclick="if(window.openLibraChat){window.openLibraChat('How can Libra AI assist my learning?');}else{document.getElementById('libraFloatBtn')?.click();} return false;">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span>Ask Libra AI</span>
-        </a>
+      <!-- Desktop Dropdown Navigation -->
+      <nav class="hr-nav-menu" aria-label="Primary Navigation">
+        <div class="hr-nav-item">
+          <a href="/explore/courses" class="hr-nav-trigger">Courses <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg></a>
+          <div class="hr-nav-dropdown">
+            <a href="/explore/courses">Computer Science &amp; AI</a>
+            <a href="/explore/courses">STEM &amp; Modern Physics</a>
+            <a href="/explore/degrees">Career Certifications</a>
+          </div>
+        </div>
+        <div class="hr-nav-item">
+          <a href="/explore/books" class="hr-nav-trigger">E-Books <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg></a>
+          <div class="hr-nav-dropdown">
+            <a href="/explore/books">100% Free Public E-Books</a>
+            <a href="/explore/books">Academic Research Papers</a>
+            <a href="/explore/all">Browse All Books</a>
+          </div>
+        </div>
+        <div class="hr-nav-item">
+          <a href="/explore/exams" class="hr-nav-trigger">Exam Prep <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg></a>
+          <div class="hr-nav-dropdown">
+            <a href="/explore/exams">UPSC &amp; State PSC Vaults</a>
+            <a href="/explore/exams">GATE, JEE &amp; NEET Prep</a>
+          </div>
+        </div>
+        <div class="hr-nav-item">
+          <a href="/explore/all" class="hr-nav-trigger">Library <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg></a>
+          <div class="hr-nav-dropdown">
+            <a href="/explore/all">All Resources</a>
+            <a href="/demo">Live Demo Mode</a>
+            <a href="/support">24/7 Help &amp; Support</a>
+          </div>
+        </div>
+        <div class="hr-nav-item">
+          <a href="/login" class="hr-nav-trigger">For Institutions <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 9l6 6 6-6"/></svg></a>
+          <div class="hr-nav-dropdown">
+            <a href="/login">School &amp; Campus Admin</a>
+            <a href="#pricing">Institution ERP Plans</a>
+          </div>
+        </div>
+      </nav>
 
-        <% if (typeof session !== 'undefined' && session && session.user_id) { %>
-          <% if (session.role === 'student') { %>
-            <a href="/student" class="cr-btn-primary">My Student Portal</a>
-          <% } else if (session.role === 'personal') { %>
-            <a href="/personal" class="cr-btn-primary">My Personal Library</a>
-          <% } else if (session.role === 'admin' || session.role === 'super_admin') { %>
-            <a href="/admin" class="cr-btn-primary">Admin Console</a>
-          <% } else { %>
-            <a href="/student" class="cr-btn-primary">Dashboard</a>
-          <% } %>
+      <!-- Right Auth & Search Actions -->
+      <div class="hr-nav-actions">
+        <button type="button" class="hr-search-icon-btn" aria-label="Search catalog" title="Search (Ctrl+K)" onclick="const d=document.getElementById('hrSearchDrawer'); d.classList.toggle('open'); if(d.classList.contains('open')) document.getElementById('crUniversalSearch').focus();">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        </button>
+
+        <% if (isLoggedIn) { %>
+          <a href="<%= portalUrl %>" class="hr-btn-join-pill"><%= portalLabel %></a>
         <% } else { %>
-          <a href="/login" class="cr-btn-login">Log In</a>
-          <a href="/register" class="cr-btn-primary">Join for Free</a>
+          <a href="/login" class="hr-btn-login-pill">Log In</a>
+          <a href="/register" class="hr-btn-join-pill">Join for Free</a>
         <% } %>
       </div>
     </div>
+
+    <!-- Toggleable Universal Search Drawer -->
+    <div id="hrSearchDrawer" class="hr-search-drawer">
+      <div class="hr-search-drawer-inner">
+        <div class="cr-search-wrapper" style="flex:1;">
+          <svg class="cr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="crUniversalSearch" class="cr-search-input" placeholder="Search courses, free e-books, or exam vaults..." onkeydown="if(event.key==='Enter' && this.value.trim()){ window.location.href='/explore/all?q='+encodeURIComponent(this.value.trim()); }">
+          <span class="cr-search-shortcut">⌘K</span>
+        </div>
+        <button type="button" class="hr-btn-login-pill" onclick="const q=document.getElementById('crUniversalSearch').value.trim(); window.location.href=q?('/explore/all?q='+encodeURIComponent(q)):'/explore/all';">Search</button>
+      </div>
+    </div>
+
   </header>
-  
-  <!-- Mobile Search Strip for Phones & Small Tablets -->
-  <div class="cr-mobile-search-strip">
-    <div class="cr-search-wrapper" style="width:100%;box-shadow:none;border:1px solid var(--cr-gray-200);background:#F8FAFC;">
-      <svg class="cr-search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-      <input type="text" id="crUniversalSearchMobile" class="cr-search-input" placeholder="Search 10,000+ courses, books, topics..." style="font-size:16px;">
+
+  <!-- Mobile Navigation Drawer (Half-Width, Full-Height Side Drawer) -->
+  <div id="hrMobileBackdrop" class="hr-mobile-backdrop" onclick="document.getElementById('hrMobileDrawer').classList.remove('open'); this.classList.remove('open'); document.getElementById('hrMenuToggleBtn')?.classList.remove('active');"></div>
+  <div id="hrMobileDrawer" class="hr-mobile-drawer">
+    <div class="hr-drawer-scroll">
+      <div class="hr-drawer-quick-row">
+        <button type="button" class="hr-drawer-quick-ai" onclick="document.getElementById('hrMobileDrawer').classList.remove('open'); document.getElementById('hrMobileBackdrop')?.classList.remove('open'); document.getElementById('hrMenuToggleBtn')?.classList.remove('active'); if(window.openLibraChat){window.openLibraChat('Hello Libra! Help me study.');}">
+          <span class="hr-drawer-qicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <strong>Ask AI</strong>
+        </button>
+        <a href="/demo" class="hr-drawer-quick-demo">
+          <span class="hr-drawer-qicon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <strong>Demo</strong>
+        </a>
+      </div>
+
+      <div class="hr-drawer-section-label">Explore Catalog</div>
+      <div class="hr-drawer-list">
+        <a href="/explore/all" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(0,86,210,0.1);color:#0056D2;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+          <span class="hr-drawer-text"><strong>All Resources</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/explore/courses" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(124,58,237,0.1);color:#7C3AED;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+          <span class="hr-drawer-text"><strong>Courses</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/explore/books" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(16,185,129,0.12);color:#059669;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+          <span class="hr-drawer-text"><strong>Free E-Books</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/explore/exams" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(239,68,68,0.1);color:#DC2626;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+          <span class="hr-drawer-text"><strong>Exam Prep</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/explore/degrees" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(245,158,11,0.14);color:#D97706;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>
+          <span class="hr-drawer-text"><strong>Degrees</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+      </div>
+
+      <div class="hr-drawer-section-label">Platform &amp; Support</div>
+      <div class="hr-drawer-list">
+        <a href="#pricing" class="hr-drawer-link" onclick="document.getElementById('hrMobileDrawer').classList.remove('open'); document.getElementById('hrMobileBackdrop')?.classList.remove('open'); document.getElementById('hrMenuToggleBtn')?.classList.remove('active');">
+          <span class="hr-drawer-ico" style="background:rgba(37,99,235,0.1);color:#2563EB;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+          <span class="hr-drawer-text"><strong>Pricing Plans</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/login" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(124,58,237,0.1);color:#7C3AED;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg></span>
+          <span class="hr-drawer-text"><strong>Institutions</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/support" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(16,185,129,0.12);color:#059669;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span class="hr-drawer-text"><strong>Support &amp; FAQ</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+        <a href="/security" class="hr-drawer-link">
+          <span class="hr-drawer-ico" style="background:rgba(100,116,139,0.12);color:#475569;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+          <span class="hr-drawer-text"><strong>Trust &amp; Privacy</strong></span>
+          <svg class="hr-drawer-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="hr-drawer-footer-pin">
+      <div class="hr-drawer-auth-row">
+        <% if (isLoggedIn) { %>
+          <a href="<%= portalUrl %>" class="hr-btn-join-pill" style="flex:1;"><%= portalLabel %> →</a>
+        <% } else { %>
+          <a href="/login" class="hr-btn-login-pill" style="flex:1;">Log In</a>
+          <a href="/register" class="hr-btn-join-pill" style="flex:1;">Join Free</a>
+        <% } %>
+      </div>
+      <div class="hr-drawer-foot-note">100% Free Public Digital Library</div>
     </div>
   </div>
 
   <!-- =========================================================================
-       2. COURSERA HERO SECTION
+       2. HERO SECTION
        ========================================================================= -->
-  <section class="cr-hero">
-    <div class="cr-hero-grid">
-      <!-- Left Column: Copy & CTAs -->
-      <div>
-        <div class="cr-badge-pill">
+  <section class="hr-hero">
+    <div class="hr-container hr-hero-grid">
+      <div class="hr-hero-copy">
+        <div class="hr-hero-pill">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
           <span>100% Free Public Access Available</span>
         </div>
 
-        <h1 class="cr-hero-title">
-          Learn Without <br><span class="highlight">Limits & Boundaries.</span>
-        </h1>
+        <div class="hr-hero-text-block">
+          <h1 class="hr-hero-title">
+            Learn Without <br><span class="highlight">Limits &amp; Boundaries.</span>
+          </h1>
 
-        <p class="cr-hero-subtitle">
-          Advance your knowledge with <strong>10,000+ free online courses</strong>, accredited curriculum modules, public e-books, and research papers from top global educators and open digital libraries.
-        </p>
+          <p class="hr-hero-subtitle">
+            Advance your knowledge with <strong>10,000+ free online courses</strong>, accredited curriculum modules, public e-books, and research papers from top global libraries.
+          </p>
+        </div>
 
-        <div class="cr-hero-actions">
-          <a href="/register" class="cr-btn-primary" style="padding: 0.85rem 2rem; font-size: 1.05rem;">
-            Join for Free
+        <div class="hr-hero-actions">
+          <a href="<%= isLoggedIn ? portalUrl : '/register' %>" class="hr-hero-cta-primary">
+            <span><%= isLoggedIn ? 'Open Portal' : 'Join for Free' %></span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </a>
-          <a href="#catalog" class="cr-btn-secondary" style="padding: 0.85rem 1.8rem; font-size: 1.05rem;">
-            Explore Catalog
+          <a href="/demo" class="hr-hero-cta-demo" title="Try Librika Live Demo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>Demo Mode</span>
           </a>
-          <button type="button" onclick="if(window.openLibraChat){window.openLibraChat('What are the best free courses and books available on Librika?');}else{document.getElementById('libraFloatBtn')?.click();}" class="cr-btn-ai-nav" style="border:none;cursor:pointer;padding:0.85rem 1.4rem;font-size:1rem;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            <span>Ask Libra AI</span>
-          </button>
         </div>
 
-        <!-- Trust Stats -->
-        <div class="cr-hero-stats">
-          <div class="cr-stat-item">
-            <strong><%= (typeof stats !== 'undefined' && stats.books) ? (stats.books > 1000 ? (stats.books/1000).toFixed(1) + 'K+' : stats.books) : '12.5K+' %></strong>
-            <span>Curated Books</span>
-          </div>
-          <div class="cr-stat-item">
-            <strong><%= (typeof stats !== 'undefined' && stats.digital) ? (stats.digital > 1000 ? (stats.digital/1000).toFixed(1) + 'K+' : stats.digital) : '3.8K+' %></strong>
-            <span>Digital E-Books</span>
-          </div>
-          <div class="cr-stat-item">
-            <strong><%= (typeof stats !== 'undefined' && stats.learners) ? (stats.learners > 1000 ? (stats.learners/1000).toFixed(0) + 'K+' : stats.learners) : '45K+' %></strong>
-            <span>Active Learners</span>
-          </div>
-          <div class="cr-stat-item">
-            <strong><%= (typeof stats !== 'undefined' && stats.institutions) ? stats.institutions + '+' : '500+' %></strong>
-            <span>Partner Libraries</span>
-          </div>
+        <!-- Inline Trust Stats Strip -->
+        <div class="hr-hero-stats">
+          <a href="/explore/books" class="hr-stat-chip">
+            <span class="hr-stat-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            </span>
+            <span class="hr-stat-text">
+              <strong><%= (typeof stats !== 'undefined' && stats.books) ? (stats.books > 1000 ? (stats.books/1000).toFixed(1) + 'K+' : stats.books) : '12.5K+' %></strong>
+              <span>Curated Books</span>
+            </span>
+          </a>
+          <a href="/explore/all" class="hr-stat-chip">
+            <span class="hr-stat-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </span>
+            <span class="hr-stat-text">
+              <strong><%= (typeof stats !== 'undefined' && stats.digital) ? (stats.digital > 1000 ? (stats.digital/1000).toFixed(1) + 'K+' : stats.digital) : '3.8K+' %></strong>
+              <span>Digital E-Books</span>
+            </span>
+          </a>
+          <button type="button" onclick="openSmartDetail('learners')" class="hr-stat-chip">
+            <span class="hr-stat-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="hr-stat-text">
+              <strong><%= (typeof stats !== 'undefined' && stats.learners) ? (stats.learners > 1000 ? (stats.learners/1000).toFixed(0) + 'K+' : stats.learners) : '45K+' %></strong>
+              <span>Active Learners</span>
+            </span>
+          </button>
+          <button type="button" onclick="openSmartDetail('partners')" class="hr-stat-chip">
+            <span class="hr-stat-icon">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            </span>
+            <span class="hr-stat-text">
+              <strong><%= (typeof stats !== 'undefined' && stats.institutions) ? stats.institutions + '+' : '500+' %></strong>
+              <span>Partner Libraries</span>
+            </span>
+          </button>
         </div>
       </div>
 
-      <!-- Right Column: Interactive Hero Card -->
-      <div>
-        <div class="cr-hero-card">
-          <div class="cr-hero-card-header">
-            <span style="font-weight: 700; font-size: 0.95rem; color: #00255D;">Featured Today</span>
-            <div class="cr-live-pill">
-              <span class="cr-live-dot"></span>
-              <span>Live Interactive</span>
+      <!-- Right Hero Illustration + Floating Badges -->
+      <div class="hr-hero-visual">
+        <div class="hr-hero-img-frame">
+          <img src="/images/hero-student.jpg" alt="Student learning on Librika platform">
+        </div>
+
+        <a href="/explore/books" class="hr-float-badge hr-float-courses">
+          <span class="hr-float-badge-icon" style="background:#EFF6FF;color:#0056D2;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          </span>
+          <div>
+            <strong>Curated Books</strong>
+            <span><%= (typeof stats !== 'undefined' && stats.books) ? (stats.books > 1000 ? (stats.books/1000).toFixed(1) + 'K+' : stats.books) : '12.5K+' %></span>
+          </div>
+        </a>
+
+        <a href="/explore/all" class="hr-float-badge hr-float-ebooks">
+          <span class="hr-float-badge-icon" style="background:#FEF3C7;color:#D97706;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <div>
+            <strong>Digital E-Books</strong>
+            <span><%= (typeof stats !== 'undefined' && stats.digital) ? (stats.digital > 1000 ? (stats.digital/1000).toFixed(1) + 'K+' : stats.digital) : '3.8K+' %></span>
+          </div>
+        </a>
+
+        <button type="button" class="hr-float-badge hr-float-ai" onclick="if(window.openLibraChat){window.openLibraChat('Hello Libra! Help me study.');}">
+          <span class="hr-float-badge-icon" style="background:#F3E8FF;color:#7C3AED;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <div>
+            <strong>Libra AI</strong>
+            <span>Your AI Tutor</span>
+          </div>
+        </button>
+
+        <a href="/explore/exams" class="hr-float-badge hr-float-exams">
+          <span class="hr-float-badge-icon" style="background:#DCFCE7;color:#15803D;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          </span>
+          <div>
+            <strong>Exam Prep</strong>
+            <span>UPSC · GATE · JEE</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       3. LIBRA AI ENGINE CONSOLE CARD
+       ========================================================================= -->
+  <section id="libra-ai" class="hr-libra-section">
+    <div class="hr-container">
+      <div class="hr-libra-card">
+        <div class="hr-libra-grid">
+          <div class="hr-libra-copy">
+            <div class="hr-libra-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <span>Librika AI Engine</span>
             </div>
+            <h2 class="hr-libra-title">Meet "Libra" — Your Intelligent AI Tutor &amp; Library Concierge</h2>
+            <p class="hr-libra-desc">
+              Ask questions, get explanations, discover relevant courses, and find the right learning resources instantly.
+            </p>
+            <button type="button" class="hr-libra-cta" onclick="if(window.openLibraChat){window.openLibraChat('Hello Libra! Help me explore Librika courses and books.');}else{document.getElementById('libraFloatBtn')?.click();}">
+              <span>Ask Libra AI</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
           </div>
 
-          <!-- Preview Course 1 -->
-          <div class="cr-preview-course">
-            <div class="cr-preview-tag">MIT OpenCourseWare · Computer Science</div>
-            <h3 class="cr-preview-title">Foundations of Modern AI & Deep Learning</h3>
-            <div class="cr-preview-meta">
-              <span>⭐ 4.9 (18.4k reviews)</span>
-              <span>•</span>
-              <span>Beginner · Free</span>
-            </div>
+          <div class="hr-libra-boxes">
+            <button type="button" class="hr-libra-box" onclick="if(window.openLibraChat){window.openLibraChat('Hello Libra! Help me explore Librika courses and books.');}else{document.getElementById('libraFloatBtn')?.click();}">
+              <span class="hr-libra-box-icon" style="color:#FBBF24;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+              <span>
+                <strong>Ask Libra AI</strong>
+                <small>Open AI chat</small>
+              </span>
+            </button>
+            <button type="button" class="hr-libra-box" onclick="if(window.openLibraChat){window.openLibraChat('What free Computer Science and Programming courses can I start right now?');}">
+              <span class="hr-libra-box-icon" style="color:#93C5FD;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              </span>
+              <span>
+                <strong>Course Finder</strong>
+                <small>Free CS &amp; STEM</small>
+              </span>
+            </button>
+            <button type="button" class="hr-libra-box" onclick="if(window.openLibraChat){window.openLibraChat('Recommend top-rated self-development, productivity and science e-books on Librika');}">
+              <span class="hr-libra-box-icon" style="color:#6EE7B7;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <span>
+                <strong>Book Picks</strong>
+                <small>Free e-books</small>
+              </span>
+            </button>
+            <button type="button" class="hr-libra-box" onclick="if(window.openLibraChat){window.openLibraChat('What study materials and test series are available for UPSC, GATE and competitive exams?');}">
+              <span class="hr-libra-box-icon" style="color:#FCA5A5;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+              <span>
+                <strong>Exam &amp; Quiz</strong>
+                <small>UPSC &amp; GATE prep</small>
+              </span>
+            </button>
           </div>
 
-          <!-- Preview Course 2 -->
-          <div class="cr-preview-course" style="margin-bottom: 1.25rem;">
-            <div class="cr-preview-tag" style="color: #6B46C1;">Digital Classic E-Book · Open Access</div>
-            <h3 class="cr-preview-title">Atomic Habits & Behavioral Mastery</h3>
-            <div class="cr-preview-meta">
-              <span>⭐ 4.95 (32.1k reads)</span>
-              <span>•</span>
-              <span>In-Browser Reader</span>
-            </div>
+          <div class="hr-libra-mascot">
+            <img src="/images/libra-mascot.png" alt="Libra AI Mascot">
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
-          <!-- AI Assistant Banner inside Hero Card -->
-          <div class="cr-preview-ai-box">
-            <div class="cr-preview-ai-icon">✨</div>
+  <!-- =========================================================================
+       4. EXPLORE COURSES, E-BOOKS & LEARNING PATHS
+       ========================================================================= -->
+  <section id="catalog" class="hr-catalog-section">
+    <div class="hr-container">
+      <div class="hr-section-head">
+        <div>
+          <h2>Explore Courses, E-Books &amp; Learning Paths</h2>
+          <p>Tap any category box to browse full titles, ratings and details.</p>
+        </div>
+        <a href="/explore/all" class="hr-view-all-link">
+          <span>View All Categories</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </a>
+      </div>
+
+      <div class="hr-cat-grid">
+        <a href="/explore/all" class="hr-cat-card">
+          <span class="hr-cat-icon" style="background:rgba(0,86,210,0.1);color:#0056D2;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <div>
+            <strong>All Resources</strong>
+            <small>Courses &amp; Books</small>
+          </div>
+        </a>
+        <a href="/explore/courses" class="hr-cat-card">
+          <span class="hr-cat-icon" style="background:rgba(124,58,237,0.1);color:#7C3AED;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </span>
+          <div>
+            <strong>Popular Courses</strong>
+            <small>Coding, AI &amp; STEM</small>
+          </div>
+        </a>
+        <a href="/explore/books" class="hr-cat-card">
+          <span class="hr-cat-icon" style="background:rgba(16,185,129,0.12);color:#059669;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </span>
+          <div>
+            <strong>Free E-Books</strong>
+            <small>Open Textbooks</small>
+          </div>
+        </a>
+        <a href="/explore/degrees" class="hr-cat-card">
+          <span class="hr-cat-icon" style="background:rgba(245,158,11,0.14);color:#D97706;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          </span>
+          <div>
+            <strong>Degrees &amp; Paths</strong>
+            <small>Career Tracks</small>
+          </div>
+        </a>
+        <a href="/explore/exams" class="hr-cat-card">
+          <span class="hr-cat-icon" style="background:rgba(239,68,68,0.1);color:#DC2626;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+          </span>
+          <div>
+            <strong>Exam Vaults</strong>
+            <small>UPSC, JEE &amp; NEET</small>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       5. WHY MILLIONS OF LEARNERS CHOOSE LIBRIKA
+       ========================================================================= -->
+  <section class="hr-why-section">
+    <div class="hr-container">
+      <div class="hr-why-banner">
+        <div class="hr-why-lead">
+          <img src="/images/books-sprout.jpg" alt="Books with green sprout">
+          <h2>Why Millions of Learners<br>Choose Librika</h2>
+        </div>
+
+        <div class="hr-why-items">
+          <button type="button" class="hr-why-item" onclick="openSmartDetail('free_library')">
+            <span class="hr-cat-icon" style="background:rgba(16,185,129,0.12);color:#059669;">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </span>
+            <span>
+              <strong>100% Free Library</strong>
+              <small>Zero paywalls</small>
+            </span>
+          </button>
+          <button type="button" class="hr-why-item" onclick="openSmartDetail('libra_tutor')">
+            <span class="hr-cat-icon" style="background:rgba(0,86,210,0.1);color:#0056D2;">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+            <span>
+              <strong>Libra AI Tutoring</strong>
+              <small>24/7 summaries &amp; quiz</small>
+            </span>
+          </button>
+          <button type="button" class="hr-why-item" onclick="openSmartDetail('any_device')">
+            <span class="hr-cat-icon" style="background:rgba(124,58,237,0.1);color:#7C3AED;">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </span>
+            <span>
+              <strong>Learn on Any Device</strong>
+              <small>Web, Android &amp; offline sync</small>
+            </span>
+          </button>
+        </div>
+
+        <button type="button" class="hr-why-mobile-arrow" aria-label="View why learners choose Librika" onclick="openSmartDetail('free_library')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       6. TRANSPARENT & ACCESSIBLE PRICING
+       ========================================================================= -->
+  <section id="pricing" class="hr-pricing-section">
+    <div class="hr-container">
+      <div class="hr-section-head">
+        <div>
+          <h2>Transparent &amp; Accessible Pricing</h2>
+          <p>Choose the plan tailored for your individual learning or institutional library management.</p>
+        </div>
+        <div class="hr-pricing-toggle" role="tablist" aria-label="Plan audience">
+          <button type="button" class="hr-toggle-btn active" onclick="setPricingAudience('individual', this)">Individual</button>
+          <button type="button" class="hr-toggle-btn" onclick="setPricingAudience('institution', this)">Institution</button>
+        </div>
+      </div>
+
+      <div class="hr-pricing-grid">
+        <!-- Free Starter -->
+        <div class="hr-plan-card" data-audience="individual" onclick="if(window.innerWidth<=768) openSmartDetail('plan_free')">
+          <div class="hr-plan-head">
+            <span class="hr-cat-icon" style="background:rgba(16,185,129,0.12);color:#059669;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </span>
             <div>
-              <strong style="display:block;font-size:1rem;margin-bottom:2px;">Meet Libra AI</strong>
-              <span style="font-size:0.85rem;opacity:0.9;">Your 24/7 AI tutor for quizzes, book summaries & study plans.</span>
+              <h3 class="hr-plan-title">Free Starter</h3>
+              <div class="hr-plan-price">₹0 <span>/ forever</span></div>
             </div>
           </div>
+          <ul class="hr-plan-features">
+            <li><span>✓</span> Access free courses &amp; e-books</li>
+            <li><span>✓</span> Basic quiz &amp; learning tools</li>
+            <li><span>✓</span> Community support</li>
+          </ul>
+          <a href="/register" class="hr-plan-btn">Get Started Free</a>
+        </div>
+
+        <!-- Student Pro -->
+        <div class="hr-plan-card popular" data-audience="individual" onclick="if(window.innerWidth<=768) openSmartDetail('plan_pro')">
+          <div class="hr-plan-badge">★ Most Popular</div>
+          <div class="hr-plan-head">
+            <span class="hr-cat-icon" style="background:rgba(0,86,210,0.12);color:#0056D2;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </span>
+            <div>
+              <h3 class="hr-plan-title" style="color:#0056D2;">Student Pro</h3>
+              <div class="hr-plan-price">₹199 <span>/ month</span></div>
+            </div>
+          </div>
+          <ul class="hr-plan-features">
+            <li><span>✓</span> Everything in Free Starter</li>
+            <li><span>✓</span> Advanced courses &amp; certifications</li>
+            <li><span>✓</span> Personal study workspace</li>
+            <li><span>✓</span> Priority AI tutoring</li>
+          </ul>
+          <a href="/register" class="hr-plan-btn primary">
+            <span>Choose Student Pro</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+        <!-- Institution ERP -->
+        <div class="hr-plan-card" data-audience="institution" onclick="if(window.innerWidth<=768) openSmartDetail('plan_institution')">
+          <div class="hr-plan-head">
+            <span class="hr-cat-icon" style="background:rgba(245,158,11,0.14);color:#D97706;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+            </span>
+            <div>
+              <h3 class="hr-plan-title">Institution ERP</h3>
+              <div class="hr-plan-price">₹9,999 <span>/ campus / year</span></div>
+            </div>
+          </div>
+          <ul class="hr-plan-features">
+            <li><span>✓</span> Full LMS &amp; library management</li>
+            <li><span>✓</span> Multi-user &amp; role-based access</li>
+            <li><span>✓</span> Usage analytics &amp; reports</li>
+            <li><span>✓</span> Dedicated support</li>
+          </ul>
+          <a href="/login" class="hr-plan-btn">Request a Demo</a>
         </div>
       </div>
     </div>
   </section>
 
   <!-- =========================================================================
-       3. "LIBRA" AI ENGINE CONSOLE (Accessible to all visitors)
-       ========================================================================= -->
-  <section id="libra-ai" class="cr-libra-hero-section">
-    <div class="cr-libra-container">
-      <div class="cr-libra-badge">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-        <span>Librika AI Engine</span>
-      </div>
-
-      <h2 class="cr-libra-title">Meet "Libra" — Your Intelligent AI Tutor & Library Concierge</h2>
-      <p class="cr-libra-subtitle">
-        Ask anything about our free online courses, public e-books, study materials, exam vaults, or platform membership plans. Instant, intelligent answers powered by advanced AI.
-      </p>
-
-      <!-- Search / Query Form -->
-      <form id="libraInlineForm">
-        <div class="cr-libra-input-box">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0056D2" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-          <input 
-            type="text" 
-            id="libraInlineInput" 
-            class="cr-libra-input" 
-            placeholder="e.g. Find me top free Python courses, or summarize the pricing plans..."
-            autocomplete="off"
-            required
-          >
-          <button type="submit" id="libraSubmitBtn" class="cr-libra-submit-btn">
-            <span>Ask Libra</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          </button>
-        </div>
-      </form>
-
-      <!-- Suggested Prompt Chips -->
-      <div class="cr-libra-chips">
-        <button type="button" class="cr-chip-btn" data-query="What free Computer Science and Programming courses can I start right now?">
-          💻 Free CS & Coding Courses
-        </button>
-        <button type="button" class="cr-chip-btn" data-query="Recommend top-rated self-development, productivity and science e-books on Librika">
-          📚 Best Free E-Books
-        </button>
-        <button type="button" class="cr-chip-btn" data-query="Explain Librika membership pricing plans (Free vs. Student Pro vs. School Enterprise)">
-          💳 Membership & Pricing Plans
-        </button>
-        <button type="button" class="cr-chip-btn" data-query="How can I earn verified certificates and test my knowledge with chapter quizzes?">
-          🎓 Certificates & Quizzes
-        </button>
-        <button type="button" class="cr-chip-btn" data-query="What study materials and test series are available for UPSC, GATE and competitive exams?">
-          🏆 Competitive Exam Prep
-        </button>
-        <button type="button" class="cr-chip-btn" data-query="How can educators and authors publish their own digital e-books and study notes on Librika?">
-          ✍️ Author Publishing
-        </button>
-      </div>
-
-      <!-- Real-time Live Result Container -->
-      <div id="libraLiveResponse" class="cr-libra-live-response">
-        <div class="cr-libra-live-header">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span>✨ Libra AI Response</span>
-          </div>
-          <button type="button" onclick="document.getElementById('libraLiveResponse').classList.remove('visible')" style="background:transparent;border:none;color:white;cursor:pointer;font-size:1.1rem;">✕</button>
-        </div>
-        <div id="libraLiveBody" class="cr-libra-live-body"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       5. COURSERA TABBED CATALOG SHOWCASE
-       ========================================================================= -->
-  <section id="catalog" class="cr-catalog-section">
-    <div class="cr-section-header">
-      <h2 class="cr-section-title">Explore Courses, E-Books & Learning Paths</h2>
-      <p class="cr-section-subtitle">Start streaming courses or reading curated e-books for free today.</p>
-    </div>
-
-    <!-- Filter Tabs -->
-    <div class="cr-tabs">
-      <button class="cr-tab active" data-filter="all">🌟 All Public Resources</button>
-      <button class="cr-tab" data-filter="courses">💻 Most Popular Courses</button>
-      <button class="cr-tab" data-filter="books">📚 Free Public E-Books</button>
-      <button class="cr-tab" data-filter="degrees">🎓 Specializations & Degrees</button>
-      <button class="cr-tab" data-filter="exams">🏆 Competitive Exam Hub</button>
-    </div>
-
-    <!-- Catalog Grid -->
-    <div class="cr-grid">
-
-      <!-- Course 1 -->
-      <div class="cr-card" data-category="courses">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #00255D, #0056D2);">
-          <div class="cr-card-badge">Course</div>
-          <div class="cr-card-free-badge">100% Free</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">🏛️ MIT OpenCourseWare</div>
-          <h3 class="cr-card-title">Full-Stack Modern Web & Cloud Architecture</h3>
-          <div class="cr-card-skills"><strong>Skills:</strong> Node.js, React, Docker, Cloud APIs, SQL</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.9</span>
-            <span class="cr-review-count">(14.2k reviews)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>Beginner · 6 Weeks</span>
-            <span style="color:#12824C;font-weight:700;">Certificate Included</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= courseEnrollUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Go to Course' : 'Enroll for Free' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Course 2 -->
-      <div class="cr-card" data-category="courses">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #1e3c72, #2a5298);">
-          <div class="cr-card-badge">Specialization</div>
-          <div class="cr-card-free-badge">Free Audit</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">🎓 Stanford Digital Lab</div>
-          <h3 class="cr-card-title">Artificial Intelligence & Prompt Engineering Masterclass</h3>
-          <div class="cr-card-skills"><strong>Skills:</strong> LLMs, Llama-3, RAG Systems, Python, NLP</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.95</span>
-            <span class="cr-review-count">(28.4k reviews)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>Intermediate · 4 Weeks</span>
-            <span style="color:#12824C;font-weight:700;">Hands-on Labs</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= courseEnrollUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Go to Course' : 'Start Learning' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- E-Book 1 -->
-      <div class="cr-card" data-category="books">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #373B44, #4286f4);">
-          <div class="cr-card-badge" style="background:#6B46C1;">Digital E-Book</div>
-          <div class="cr-card-free-badge">Open Access</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">📖 Librika Open Library</div>
-          <h3 class="cr-card-title">Atomic Habits: An Easy & Proven Way to Build Good Habits</h3>
-          <div class="cr-card-skills"><strong>Topics:</strong> Personal Mastery, Psychology, Daily Systems</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.98</span>
-            <span class="cr-review-count">(45.1k reads)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>Full EPUB/PDF</span>
-            <span style="color:#0056D2;font-weight:700;">AI Summarizer Active</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= bookReadUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Read in Portal' : 'Read Online Free' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- E-Book 2 -->
-      <div class="cr-card" data-category="books">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #11998e, #38ef7d);">
-          <div class="cr-card-badge" style="background:#6B46C1;">E-Book & Notes</div>
-          <div class="cr-card-free-badge">Free PDF</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">📚 Oxford Academic</div>
-          <h3 class="cr-card-title">Data Structures & Algorithms: Visual Handbook</h3>
-          <div class="cr-card-skills"><strong>Topics:</strong> Trees, Graphs, Dynamic Programming, Big-O</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.88</span>
-            <span class="cr-review-count">(19.8k reads)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>Chapter Quizzes</span>
-            <span style="color:#12824C;font-weight:700;">Includes Code Snippets</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= bookReadUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Read in Portal' : 'Open Reader' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Degree / Specialization 1 -->
-      <div class="cr-card" data-category="degrees">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #4b1248, #f0c27b);">
-          <div class="cr-card-badge" style="background:#B88E00;">Professional Certificate</div>
-          <div class="cr-card-free-badge">Accredited</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">🏛️ National Knowledge Council</div>
-          <h3 class="cr-card-title">Certified Digital Librarian & Knowledge Architect</h3>
-          <div class="cr-card-skills"><strong>Skills:</strong> DDC, MARC21, OCR Indexing, SaaS ERP, Metadata</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.92</span>
-            <span class="cr-review-count">(8.5k enrolled)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>3 Months · Capstone</span>
-            <span style="color:#0056D2;font-weight:700;">Career Certificate</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= courseEnrollUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'View Curriculum' : 'Explore Curriculum' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Competitive Exam 1 -->
-      <div class="cr-card" data-category="exams">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);">
-          <div class="cr-card-badge" style="background:#d9381e;">Exam Vault</div>
-          <div class="cr-card-free-badge">Practice Series</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">🏆 Librika Exam Prep Hub</div>
-          <h3 class="cr-card-title">UPSC & State PSC General Studies Comprehensive Vault</h3>
-          <div class="cr-card-skills"><strong>Topics:</strong> Polity, Modern History, Economy, Current Affairs</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.96</span>
-            <span class="cr-review-count">(54.2k aspirants)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>1,200+ Solved MCQs</span>
-            <span style="color:#12824C;font-weight:700;">Daily Tests</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= mockTestUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Start Mock Test' : 'Start Free Mock Test' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- Course 3 -->
-      <div class="cr-card" data-category="courses">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #134E5E, #71B280);">
-          <div class="cr-card-badge">Course</div>
-          <div class="cr-card-free-badge">Free Access</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">🔬 Global Science Initiative</div>
-          <h3 class="cr-card-title">Quantum Mechanics & Information Theory for Everyone</h3>
-          <div class="cr-card-skills"><strong>Skills:</strong> Quantum Computing, Qubits, Linear Algebra, Physics</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.89</span>
-            <span class="cr-review-count">(11.7k reviews)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>All Levels · 5 Weeks</span>
-            <span style="color:#0056D2;font-weight:700;">Interactive Visuals</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= courseEnrollUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Go to Course' : 'Enroll Now' %></a>
-          </div>
-        </div>
-      </div>
-
-      <!-- E-Book 3 -->
-      <div class="cr-card" data-category="books">
-        <div class="cr-card-img-wrapper" style="background: linear-gradient(135deg, #2C3E50, #FD746C);">
-          <div class="cr-card-badge" style="background:#6B46C1;">Literature Classic</div>
-          <div class="cr-card-free-badge">Open Book</div>
-        </div>
-        <div class="cr-card-content">
-          <div class="cr-card-org">📖 Global Literary Vault</div>
-          <h3 class="cr-card-title">Meditations by Marcus Aurelius (Modern Annotated Translation)</h3>
-          <div class="cr-card-skills"><strong>Topics:</strong> Stoic Philosophy, Resilience, Leadership, Ethics</div>
-          <div class="cr-card-rating">
-            <span class="cr-stars">★★★★★</span>
-            <span>4.97</span>
-            <span class="cr-review-count">(62.3k reads)</span>
-          </div>
-          <div class="cr-card-footer-meta">
-            <span>Audiobook & Text</span>
-            <span style="color:#12824C;font-weight:700;">Free Forever</span>
-          </div>
-          <div class="cr-card-actions">
-            <a href="<%= bookReadUrl %>" class="cr-btn-card"><%= isLoggedIn ? 'Read in Portal' : 'Read Free' %></a>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       6. VALUE PROPOSITION & LEARNER OUTCOMES (Coursera Style)
-       ========================================================================= -->
-  <section class="cr-outcomes-section">
-    <div style="max-width: 1280px; margin: 0 auto 2.5rem; text-align: center;">
-      <h2 class="cr-section-title">Why Millions of Learners Choose Librika</h2>
-      <p class="cr-section-subtitle">World-class education and open library resources engineered for tangible career and academic success.</p>
-    </div>
-
-    <div class="cr-outcomes-grid">
-      <div class="cr-outcome-box">
-        <div class="cr-outcome-icon">📖</div>
-        <h3 class="cr-outcome-title">100% Free Public Library</h3>
-        <p class="cr-outcome-text">Enjoy unrestricted public access to thousands of classics, research papers, and educational modules with zero paywalls.</p>
-      </div>
-
-      <div class="cr-outcome-box">
-        <div class="cr-outcome-icon">🤖</div>
-        <h3 class="cr-outcome-title">Libra AI Tutoring</h3>
-        <p class="cr-outcome-text">Instant 1-click chapter summaries, custom quiz generation, vocabulary explainers, and 24/7 academic query assistance.</p>
-      </div>
-
-      <div class="cr-outcome-box">
-        <div class="cr-outcome-icon">📱</div>
-        <h3 class="cr-outcome-title">Learn on Any Device</h3>
-        <p class="cr-outcome-text">Seamless synchronized reading across Web, Android mobile apps, and tablets with offline reading capability.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       7. PRICING & MEMBERSHIP PLANS
-       ========================================================================= -->
-  <section id="pricing" class="cr-pricing-section">
-    <h2 class="cr-section-title">Transparent & Accessible Pricing</h2>
-    <p class="cr-section-subtitle">Choose the plan tailored for your individual learning or institutional library management.</p>
-
-    <div class="cr-pricing-grid">
-      <!-- Free Plan -->
-      <div class="cr-price-card">
-        <h3 class="cr-price-title">Free Starter</h3>
-        <p class="cr-price-desc">Perfect for independent readers and self-paced students.</p>
-        <div class="cr-price-val">₹0 <span>/ forever</span></div>
-        <ul class="cr-feature-list">
-          <li><span class="check">✓</span> Access to 10,000+ public e-books</li>
-          <li><span class="check">✓</span> Free course auditing & video lectures</li>
-          <li><span class="check">✓</span> In-browser reader with bookmarks</li>
-          <li><span class="check">✓</span> Basic Libra AI assistant queries</li>
-          <li><span class="check">✓</span> Community discussions & reviews</li>
-        </ul>
-        <a href="/register" class="cr-btn-secondary" style="text-align:center;justify-content:center;">Join Free</a>
-      </div>
-
-      <!-- Student Pro Plan -->
-      <div class="cr-price-card popular">
-        <div class="cr-popular-badge">Most Popular</div>
-        <h3 class="cr-price-title" style="color:#0056D2;">Student Pro</h3>
-        <p class="cr-price-desc">For ambitious learners seeking certifications & AI depth.</p>
-        <div class="cr-price-val">₹199 <span>/ month</span></div>
-        <ul class="cr-feature-list">
-          <li><span class="check">✓</span> Everything in Free Starter</li>
-          <li><span class="check">✓</span> Unlimited offline book & PDF downloads</li>
-          <li><span class="check">✓</span> Verifiable course completion certificates</li>
-          <li><span class="check">✓</span> Unlimited Libra AI tutoring & summaries</li>
-          <li><span class="check">✓</span> Chapter-by-chapter quizzes & flashcards</li>
-          <li><span class="check">✓</span> Advanced reading speed & progress metrics</li>
-        </ul>
-        <a href="/register" class="cr-btn-primary" style="text-align:center;justify-content:center;">Get Started Pro</a>
-      </div>
-
-      <!-- Institution Plan -->
-      <div class="cr-price-card">
-        <h3 class="cr-price-title">Institution Enterprise</h3>
-        <p class="cr-price-desc">Complete library ERP & LMS for schools, colleges and campuses.</p>
-        <div class="cr-price-val">₹9,999 <span>/ campus / yr</span></div>
-        <ul class="cr-feature-list">
-          <li><span class="check">✓</span> Full multi-seat campus library ERP</li>
-          <li><span class="check">✓</span> AI camera OCR & barcode scanner system</li>
-          <li><span class="check">✓</span> Student homework & assignment portal</li>
-          <li><span class="check">✓</span> Custom syllabus & author publishing hub</li>
-          <li><span class="check">✓</span> Detailed attendance, issue & return logs</li>
-          <li><span class="check">✓</span> Dedicated institution support & onboarding</li>
-        </ul>
-        <a href="/login" class="cr-btn-secondary" style="text-align:center;justify-content:center;">Contact Sales</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       8. FLOATING "ASK LIBRA AI" TRIGGER & CONVERSATIONAL DRAWER
+       7. FLOATING "ASK LIBRA AI" TRIGGER & CONVERSATIONAL DRAWER
        ========================================================================= -->
   <button id="libraFloatBtn" class="cr-libra-float-btn" type="button" aria-label="Open Libra AI Chat">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
     <span class="label">Ask Libra AI</span>
   </button>
 
-  <!-- Modal Drawer -->
   <div id="libraModal" class="cr-libra-modal-backdrop">
     <div class="cr-libra-drawer">
       <div class="cr-drawer-header">
         <div class="cr-drawer-header-left">
-          <div class="cr-drawer-avatar">✨</div>
+          <div class="cr-drawer-avatar"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"/></svg></div>
           <div>
             <strong style="display:block;font-size:1rem;line-height:1.2;">Libra AI Assistant</strong>
             <span style="font-size:0.75rem;opacity:0.85;">Librika Intelligent Tutor</span>
@@ -629,13 +640,13 @@
 
       <div id="libraChatBody" class="cr-drawer-body">
         <div class="cr-msg cr-msg-libra">
-          Hello! 👋 I am <strong>Libra</strong>, your AI study mentor and library assistant. 
+          Hello! <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"/><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg> I am <strong>Libra</strong>, your AI study mentor and library assistant.
           <br><br>
           You can ask me about:
           <ul style="margin:6px 0 6px 16px;padding:0;">
             <li>Finding free courses and books</li>
             <li>Creating personalized study plans</li>
-            <li>Explaining pricing & subscription plans</li>
+            <li>Explaining pricing &amp; subscription plans</li>
             <li>Publishing your own e-books</li>
           </ul>
           What would you like to explore?
@@ -644,14 +655,7 @@
 
       <div class="cr-drawer-footer">
         <form id="libraChatForm" class="cr-drawer-form">
-          <input 
-            type="text" 
-            id="libraChatInput" 
-            class="cr-drawer-input" 
-            placeholder="Type your question for Libra..." 
-            autocomplete="off"
-            required
-          >
+          <input type="text" id="libraChatInput" class="cr-drawer-input" placeholder="Type your question for Libra..." autocomplete="off" required>
           <button type="submit" class="cr-drawer-send-btn" aria-label="Send message">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
           </button>
@@ -661,183 +665,227 @@
   </div>
 
   <!-- =========================================================================
-       9. RICH COURSERA FOOTER
+       8. TRUST BAR & CLEAN FOOTER
        ========================================================================= -->
   <footer class="cr-footer">
-    <div class="cr-footer-grid">
-      <div class="cr-footer-col">
-        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;">
-          <img src="/logo.png" alt="Librika Logo" style="height: 34px; border-radius: 6px;" onerror="this.style.display='none'">
-          <span style="font-weight: 800; font-size: 1.35rem; color: #0056D2;">librika</span>
+    <div class="hr-container">
+      <div class="hr-trust-strip">
+        <div class="hr-trust-card">
+          <span class="cr-trust-icon" style="color:#0056D2;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <div><strong>256-Bit TLS</strong><span>Transit Encryption</span></div>
         </div>
-        <p style="font-size: 0.9rem; color: #555; line-height: 1.6; margin-bottom: 1.5rem;">
-          The next-generation open SaaS EdTech and Digital Library platform. Connecting learners with world-class courses, accredited knowledge, and intelligent AI tutoring.
-        </p>
-        <div style="display:flex;gap:10px;">
-          <a href="/login" class="cr-btn-secondary" style="padding:0.45rem 1rem;font-size:0.85rem;">Android App (APK)</a>
-          <a href="/login" class="cr-btn-secondary" style="padding:0.45rem 1rem;font-size:0.85rem;">iOS App</a>
+        <div class="hr-trust-card">
+          <span class="cr-trust-icon" style="color:#059669;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          </span>
+          <div><strong>DPDP Act 2023 &amp;</strong><span>GDPR Compliant</span></div>
+        </div>
+        <div class="hr-trust-card">
+          <span class="cr-trust-icon" style="color:#0056D2;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></svg>
+          </span>
+          <div><strong>FERPA &amp; COPPA</strong><span>Student Safe</span></div>
+        </div>
+        <div class="hr-trust-card">
+          <span class="cr-trust-icon" style="color:#059669;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </span>
+          <div><strong>99.98% High</strong><span>Availability SLA</span></div>
+        </div>
+        <div class="hr-trust-card">
+          <span class="cr-trust-icon" style="color:#7C3AED;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>
+          </span>
+          <div><strong>Multi-Tenant</strong><span>Logical Isolation</span></div>
         </div>
       </div>
 
-      <div class="cr-footer-col">
-        <h4>Popular Categories</h4>
-        <ul>
-          <li><a href="#catalog" onclick="document.querySelector('[data-filter=courses]').click()">Computer Science & Coding</a></li>
-          <li><a href="#catalog" onclick="document.querySelector('[data-filter=courses]').click()">Data Science & Machine Learning</a></li>
-          <li><a href="#catalog" onclick="document.querySelector('[data-filter=books]').click()">100% Free Public E-Books</a></li>
-          <li><a href="#catalog" onclick="document.querySelector('[data-filter=degrees]').click()">Business & Management</a></li>
-          <li><a href="#catalog" onclick="document.querySelector('[data-filter=exams]').click()">Competitive Exam Vaults</a></li>
-        </ul>
-      </div>
+      <div class="hr-footer-bottom">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+          <a href="/" class="cr-brand">
+            <img src="/images/librika-wordmark.png" alt="Librika - Learn, Read, Grow" class="hr-brand-wordmark hr-brand-wordmark-footer">
+          </a>
+          <span>© 2026 Librika Inc. All rights reserved. Designed for modern schools, universities, and scholars.</span>
+        </div>
 
-      <div class="cr-footer-col">
-        <h4>Platform & Portals</h4>
-        <ul>
-          <li><a href="/login?returnTo=/student">Student Learning Portal</a></li>
-          <li><a href="/login?returnTo=/personal">Personal Digital Library</a></li>
-          <li><a href="/login?returnTo=/admin">School &amp; Campus Admin</a></li>
-          <li><a href="#libra-ai" onclick="if(window.openLibraChat){window.openLibraChat('Hello! What features are in Librika?');}else{document.getElementById('libraFloatBtn')?.click();} return false;">Libra AI Assistant</a></li>
-          <li><a href="/register">Join Free Community</a></li>
-        </ul>
-      </div>
-
-      <div class="cr-footer-col">
-        <h4>Legal & Support</h4>
-        <ul>
-          <li><a href="javascript:void(0)" onclick="openLegalModal('help')">Help Center &amp; FAQ</a></li>
-          <li><a href="javascript:void(0)" onclick="openLegalModal('terms')">Terms of Service</a></li>
-          <li><a href="javascript:void(0)" onclick="openLegalModal('privacy')">Privacy Policy</a></li>
-          <li><a href="javascript:void(0)" onclick="openLegalModal('guidelines')">Publisher Guidelines</a></li>
-          <li><a href="javascript:void(0)" onclick="openLegalModal('support')">Contact Support</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="cr-footer-bottom">
-      <div>© 2026 Librika Inc. All rights reserved. Designed for global open education.</div>
-      <div style="display:flex;gap:1.5rem;align-items:center;">
-        <span style="color:#888;">English (US)</span>
-        <a href="javascript:void(0)" onclick="openLegalModal('security')" style="color:#888;text-decoration:none;">Security</a>
-        <a href="javascript:void(0)" onclick="openLegalModal('status')" style="color:#888;text-decoration:none;">System Status: <strong style="color:#10B981;">● Operational</strong></a>
+        <div class="hr-footer-links">
+          <span>English (US)</span>
+          <a href="/security">Security</a>
+          <a href="/accessibility">Accessibility</a>
+          <a href="/terms">Legal &amp; Trust</a>
+          <a href="/support">Support</a>
+        </div>
       </div>
     </div>
   </footer>
 
-  <!-- Legal & Support Modal Dialog -->
-  <div id="legalInfoModal" class="cr-libra-modal-backdrop" style="display:none;z-index:99999;">
-    <div class="cr-libra-drawer" style="max-width:620px;height:auto;max-height:85vh;margin:auto;border-radius:16px;">
-      <div class="cr-drawer-header">
-        <div class="cr-drawer-header-left">
-          <div class="cr-drawer-avatar" id="legalModalIcon">📜</div>
-          <div>
-            <strong id="legalModalTitle" style="display:block;font-size:1.1rem;line-height:1.2;">Legal &amp; Support</strong>
-            <span style="font-size:0.75rem;opacity:0.85;">Librika Platform Policy &amp; Knowledge Base</span>
-          </div>
-        </div>
-        <button onclick="closeLegalModal()" class="cr-drawer-close" type="button" aria-label="Close modal">✕</button>
+  <!-- Smart Detail Modal Window (for Feature Boxes, Pricing Plans & Stat Boxes) -->
+  <div id="crDetailModal" class="cr-detail-backdrop" onclick="if(event.target===this) closeSmartDetail();">
+    <div class="cr-detail-window" role="dialog" aria-modal="true" aria-labelledby="crDetailTitle">
+      <div class="cr-detail-header">
+        <span id="crDetailBadge" class="cr-detail-badge">Details</span>
+        <button type="button" class="cr-detail-close" onclick="closeSmartDetail()" aria-label="Close details">✕</button>
       </div>
-      <div id="legalModalBody" class="cr-drawer-body" style="padding:1.5rem;font-size:0.95rem;line-height:1.7;color:#334155;overflow-y:auto;max-height:60vh;">
-      </div>
-      <div style="padding:1rem 1.5rem;background:#F8FAFC;border-top:1px solid #E2E8F0;display:flex;justify-content:flex-end;">
-        <button onclick="closeLegalModal()" class="cr-btn-primary" style="padding:0.5rem 1.25rem;font-size:0.9rem;">Close</button>
+      <h3 id="crDetailTitle" class="cr-detail-title"></h3>
+      <div id="crDetailPrice" class="cr-detail-price"></div>
+      <p id="crDetailDesc" class="cr-detail-desc"></p>
+      <ul id="crDetailList" class="cr-detail-list"></ul>
+      <div class="cr-detail-actions">
+        <a id="crDetailCta" href="/register" class="cr-btn-primary" style="flex:1;justify-content:center;">Get Started →</a>
+        <button type="button" onclick="closeSmartDetail()" class="cr-btn-secondary" style="justify-content:center;">← Back to Home</button>
       </div>
     </div>
   </div>
 
   <script>
-    const legalContents = {
-      help: {
-        icon: '💡',
-        title: 'Help Center & Frequently Asked Questions',
-        body: '<h4 style="margin:0 0 8px;color:#0F172A;">How do I access free books and courses?</h4><p>Librika offers open access to our public catalog. Students enrolled under participating schools or universities can log in with their student admission number or registered phone to immediately read full texts, take chapter quizzes, and attend live classroom sessions.</p><h4 style="margin:16px 0 8px;color:#0F172A;">Can I access books offline?</h4><p>Yes, all verified students can cache book chapters for offline studying through the progressive mobile web experience.</p><h4 style="margin:16px 0 8px;color:#0F172A;">How does Libra AI assist me?</h4><p>Libra AI generates chapter summaries, interactive practice questions, and helps clarify difficult academic topics 24/7 without extra fees.</p>'
+    const smartDetailData = {
+      learners: {
+        badge: 'Community Impact',
+        title: 'Active Learners on Librika',
+        price: '',
+        desc: 'Students, self-paced readers, and competitive exam aspirants learning daily across web and mobile.',
+        items: ['Personalized progress tracking & reading streaks', 'Interactive chapter quizzes & mock test series', 'Demo portal available anytime without signup'],
+        ctaText: 'Try Demo Portal →',
+        ctaHref: '/demo'
       },
-      terms: {
-        icon: '⚖️',
-        title: 'Terms of Service',
-        body: '<p>Welcome to Librika. By accessing or using our platform, you agree to abide by these terms. Librika provides educational material, catalog management, and AI tutoring for academic, non-commercial, and institutional learning purposes.</p><h4 style="margin:12px 0 6px;color:#0F172A;">Fair Use &amp; Academic Integrity</h4><p>Users must not reproduce, distribute, or reverse-engineer copyrighted textbooks or course materials outside the fair-use educational licenses granted by their institution.</p><h4 style="margin:12px 0 6px;color:#0F172A;">Account Responsibilities</h4><p>You are responsible for keeping your login credentials confidential and for all activities occurring under your account.</p>'
+      partners: {
+        badge: 'Institutional Network',
+        title: 'Partner Libraries & Campuses',
+        price: '',
+        desc: 'Schools, colleges, and community libraries powered by Librika digital catalogs and ERP workflows.',
+        items: ['Multi-seat campus library management & barcode OCR', 'Student homework, assignments & reading logs', 'Custom institutional syllabus publishing'],
+        ctaText: 'School / Campus Login →',
+        ctaHref: '/login'
       },
-      privacy: {
-        icon: '🔒',
-        title: 'Privacy Policy',
-        body: '<p>At Librika, your privacy is our core priority. We only collect the information necessary to provide educational access, track course progress, and ensure library inventory synchronization.</p><h4 style="margin:12px 0 6px;color:#0F172A;">Information We Collect</h4><p>Name, admission/student ID, enrolled classes, reading progress, and attendance records submitted by your school administration.</p><h4 style="margin:12px 0 6px;color:#0F172A;">Data Protection</h4><p>We do not sell personal student data to third parties. All communications are encrypted over SSL/TLS.</p>'
+      free_library: {
+        badge: 'Open Access',
+        title: '100% Free Public Library',
+        price: '₹0 · Zero Paywalls',
+        desc: 'Enjoy unrestricted public access to thousands of classics, research papers, and educational modules.',
+        items: ['In-browser EPUB & PDF reader with bookmarks', 'Curated STEM, literature, and philosophy vaults', 'Instant search across categories and topics'],
+        ctaText: 'Browse Free Books →',
+        ctaHref: '/explore/books'
       },
-      guidelines: {
-        icon: '📖',
-        title: 'Publisher & Content Guidelines',
-        body: '<p>Educators and librarians publishing materials onto Librika must adhere to standard academic attribution, copyright licensing (e.g. Creative Commons, Open Access), and appropriate content standards for K-12 and university learners.</p>'
+      libra_tutor: {
+        badge: 'AI Copilot',
+        title: 'Libra AI Tutoring',
+        price: '24/7 Instant Help',
+        desc: 'Your intelligent study mentor for chapter summaries, custom quiz generation, and exam prep.',
+        items: ['1-click book and topic summaries', 'Practice quizzes & vocabulary explainers', 'Guided course and career path recommendations'],
+        ctaText: 'Open Libra AI Chat →',
+        ctaHref: '#ask-libra'
       },
-      support: {
-        icon: '🎧',
-        title: 'Contact Customer Support',
-        body: '<p>Our support team is available Monday through Saturday to assist students, teachers, and school administrators.</p><div style="background:#F1F5F9;padding:12px 16px;border-radius:10px;margin-top:12px;"><p style="margin:0 0 6px;">📧 <strong>Email Support:</strong> <a href="mailto:support@librika.in" style="color:#0056D2;">support@librika.in</a></p><p style="margin:0 0 6px;">📞 <strong>Toll-Free Helpline:</strong> +91 800-LIBRIKA (Mon-Sat 9AM-6PM IST)</p><p style="margin:0;">💬 <strong>Instant Chat:</strong> Click the "Ask Libra AI" button anytime to get instant troubleshooting answers.</p></div>'
+      any_device: {
+        badge: 'Cross-Platform',
+        title: 'Learn on Any Device',
+        price: 'Web · Android · Tablet',
+        desc: 'Seamless synchronized reading across desktop, mobile browsers, and tablets with offline support.',
+        items: ['Automatic bookmark & reading progress sync', 'Mobile-optimized Kindle/Google Books style catalog', 'Downloadable PDFs & offline study mode'],
+        ctaText: 'Explore All Resources →',
+        ctaHref: '/explore/all'
       },
-      security: {
-        icon: '🛡️',
-        title: 'Platform Security & Compliance',
-        body: '<p>Librika incorporates end-to-end data encryption, session isolation between school tenants, rate-limiting, and strict role-based access control (RBAC) to ensure student and institutional data remain completely confidential.</p>'
+      plan_free: {
+        badge: 'Starter Plan',
+        title: 'Free Starter',
+        price: '₹0 <span>/ forever</span>',
+        desc: 'Perfect for independent readers and self-paced students getting started.',
+        items: ['Access free courses & e-books', 'Basic quiz & learning tools', 'In-browser reader with bookmarks', 'Community support'],
+        ctaText: 'Get Started Free →',
+        ctaHref: '/register'
       },
-      status: {
-        icon: '🟢',
-        title: 'Live System Status',
-        body: '<div style="display:flex;align-items:center;gap:10px;padding:12px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;margin-bottom:14px;"><span style="color:#10B981;font-size:1.4rem;">●</span><div><strong style="color:#065F46;">All Systems Operational</strong><div style="font-size:0.85rem;color:#047857;">Cloud Reader, Live Studio WebRTC, and Database APIs running normally.</div></div></div><p style="font-size:0.88rem;color:#64748B;">Uptime over past 90 days: 99.98%.</p>'
+      plan_pro: {
+ badge: '★ Most Popular',
+        title: 'Student Pro',
+        price: '₹199 <span>/ month</span>',
+        desc: 'For ambitious learners seeking verified certifications, offline access & deep AI tutoring.',
+        items: ['Everything in Free Starter', 'Advanced courses & certifications', 'Personal study workspace', 'Priority AI tutoring'],
+        ctaText: 'Choose Student Pro →',
+        ctaHref: '/register'
+      },
+      plan_institution: {
+        badge: 'Campus & School',
+        title: 'Institution ERP',
+        price: '₹9,999 <span>/ campus / year</span>',
+        desc: 'Complete library ERP & LMS built for schools, colleges, and institutional campuses.',
+        items: ['Full LMS & library management', 'Multi-user & role-based access', 'Usage analytics & reports', 'Dedicated support'],
+        ctaText: 'Request a Demo →',
+        ctaHref: '/login'
       }
     };
 
-    function openLegalModal(key) {
-      const data = legalContents[key] || legalContents.help;
-      document.getElementById('legalModalIcon').innerText = data.icon;
-      document.getElementById('legalModalTitle').innerText = data.title;
-      document.getElementById('legalModalBody').innerHTML = data.body;
-      const modal = document.getElementById('legalInfoModal');
-      modal.style.display = 'flex';
-      modal.classList.add('open');
+    function openSmartDetail(key) {
+      const d = smartDetailData[key];
+      if (!d) return;
+      document.getElementById('crDetailBadge').textContent = d.badge;
+      document.getElementById('crDetailTitle').textContent = d.title;
+      const priceEl = document.getElementById('crDetailPrice');
+      priceEl.innerHTML = d.price || '';
+      priceEl.style.display = d.price ? 'block' : 'none';
+      document.getElementById('crDetailDesc').textContent = d.desc;
+      document.getElementById('crDetailList').innerHTML = (d.items || []).map(item => `<li><span>✓</span> ${item}</li>`).join('');
+      const cta = document.getElementById('crDetailCta');
+      cta.textContent = d.ctaText;
+      cta.href = d.ctaHref;
+      cta.onclick = (d.ctaHref === '#ask-libra') ? function(e) {
+        e.preventDefault();
+        closeSmartDetail();
+        if (window.openLibraChat) window.openLibraChat('Hello Libra! Show me what you can help me study.');
+        else document.getElementById('libraFloatBtn')?.click();
+      } : null;
+      document.getElementById('crDetailModal').classList.add('open');
     }
 
-    function closeLegalModal() {
-      const modal = document.getElementById('legalInfoModal');
-      modal.classList.remove('open');
-      modal.style.display = 'none';
+    function closeSmartDetail() {
+      document.getElementById('crDetailModal').classList.remove('open');
     }
+
+    function setPricingAudience(audience, btn) {
+      document.querySelectorAll('.hr-toggle-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.hr-plan-card').forEach(card => {
+        card.classList.toggle('is-highlighted', card.getAttribute('data-audience') === audience);
+      });
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        const d = document.getElementById('hrSearchDrawer');
+        if (d) {
+          d.classList.add('open');
+          document.getElementById('crUniversalSearch')?.focus();
+        }
+      }
+    });
   </script>
-  
-  <!-- Mobile Bottom Navigation Dock for Librika Coursera Experience -->
+
+  <!-- Mobile Bottom Navigation Dock -->
   <nav class="cr-mobile-bottom-dock" aria-label="Mobile Bottom Navigation">
     <a href="/" class="cr-dock-item active">
-      <span class="cr-dock-icon">🏠</span>
+      <span class="cr-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
       <span>Home</span>
     </a>
-    <a href="#catalog" class="cr-dock-item" onclick="const t = document.querySelector('[data-filter=all]'); if(t) t.click();">
-      <span class="cr-dock-icon">📚</span>
+    <a href="/explore/all" class="cr-dock-item">
+      <span class="cr-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
       <span>Catalog</span>
     </a>
-    <button class="cr-dock-item" type="button" onclick="const f = document.querySelector('.cr-libra-float-btn'); if(f) f.click();">
-      <span class="cr-dock-icon">✨</span>
+    <button class="cr-dock-item" type="button" onclick="if(window.openLibraChat){window.openLibraChat('Hello Libra! Help me study.');}else{document.getElementById('libraFloatBtn')?.click();}">
+      <span class="cr-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
       <span>Libra AI</span>
     </button>
-    <% if (typeof session !== 'undefined' && session && session.user_id) { %>
-      <% if (session.role === 'student') { %>
-        <a href="/student" class="cr-dock-item">
-          <span class="cr-dock-icon">🎓</span>
-          <span>Portal</span>
-        </a>
-      <% } else if (session.role === 'personal') { %>
-        <a href="/personal" class="cr-dock-item">
-          <span class="cr-dock-icon">📖</span>
-          <span>Library</span>
-        </a>
-      <% } else { %>
-        <a href="/admin" class="cr-dock-item">
-          <span class="cr-dock-icon">⚡</span>
-          <span>Admin</span>
-        </a>
-      <% } %>
+    <% if (isLoggedIn) { %>
+      <a href="<%= portalUrl %>" class="cr-dock-item">
+        <span class="cr-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+        <span>Portal</span>
+      </a>
     <% } else { %>
       <a href="/login" class="cr-dock-item">
-        <span class="cr-dock-icon">👤</span>
+        <span class="cr-dock-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
         <span>Log In</span>
       </a>
     <% } %>
   </nav>
-
 </body>
 </html>

@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'Librika Community — Academic Papers & Discussion' %></title>
+  <link rel="stylesheet" href="/static/librika-design-system.css">
+  <link rel="stylesheet" href="/static/coursera-librika.css">
+  <style>
+    :root {
+      --comm-primary: #2563EB;
+      --comm-primary-hover: #1D4ED8;
+      --comm-success: #10B981;
+      --comm-danger: #EF4444;
+      --comm-warning: #F59E0B;
+      --comm-bg: #F8FAFC;
+      --comm-card-bg: #FFFFFF;
+      --comm-border: #E2E8F0;
+      --comm-text-dark: #0F172A;
+      --comm-text-muted: #64748B;
+    }
+
+    body {
+      background-color: var(--comm-bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--comm-text-dark);
+      margin: 0;
+      padding: 0;
+    }
+
+    .comm-navbar {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--comm-border);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .comm-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--comm-text-dark);
+    }
+    .comm-brand img { height: 32px; width: auto; }
+    .comm-brand-title {
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+    }
+    .comm-brand-badge {
+      background: #EFF6FF;
+      color: var(--comm-primary);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid #DBEAFE;
+    }
+
+    .comm-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 80px;
+    }
+
+    /* Hero Banner */
+    .comm-hero {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      border-radius: 16px;
+      padding: 32px;
+      color: #FFFFFF;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .comm-hero-content h1 {
+      margin: 0 0 8px 0;
+      font-size: 1.75rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .comm-hero-content p {
+      margin: 0;
+      opacity: 0.9;
+      font-size: 0.95rem;
+      max-width: 600px;
+      line-height: 1.5;
+    }
+    .comm-hero-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .comm-hero-badge {
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .comm-btn-primary {
+      background: #FFFFFF;
+      color: var(--comm-primary);
+      font-weight: 700;
+      padding: 12px 22px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    .comm-btn-primary:hover {
+      background: #F8FAFC;
+      transform: translateY(-1px);
+    }
+
+    /* Filter Bar */
+    .comm-filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .comm-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .comm-pill {
+      background: #FFFFFF;
+      border: 1px solid var(--comm-border);
+      color: var(--comm-text-muted);
+      padding: 7px 15px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .comm-pill:hover {
+      border-color: var(--comm-primary);
+      color: var(--comm-primary);
+    }
+    .comm-pill.active {
+      background: var(--comm-primary);
+      border-color: var(--comm-primary);
+      color: #FFFFFF;
+    }
+
+    .comm-search-wrap {
+      display: flex;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid var(--comm-border);
+      border-radius: 10px;
+      padding: 6px 14px;
+      width: 280px;
+    }
+    .comm-search-input {
+      border: none;
+      outline: none;
+      font-size: 0.86rem;
+      width: 100%;
+      color: var(--comm-text-dark);
+    }
+
+    /* Post Card */
+    .comm-post-card {
+      background: var(--comm-card-bg);
+      border: 1px solid var(--comm-border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 18px;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .comm-post-card:hover {
+      box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.06);
+      border-color: #CBD5E1;
+    }
+    .comm-post-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .comm-author-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .comm-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--comm-primary);
+    }
+    .comm-author-name {
+      font-weight: 700;
+      font-size: 0.92rem;
+      color: var(--comm-text-dark);
+    }
+    .comm-author-meta {
+      font-size: 0.74rem;
+      color: var(--comm-text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .comm-role-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: #F1F5F9;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      line-height: 1.2;
+    }
+    .comm-role-badge.librarian { background: #F3E8FF; color: #7E22CE; border: 1px solid #E9D5FF; }
+    .comm-role-badge.teacher, .comm-role-badge.faculty { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
+    .comm-role-badge.parent { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+    .comm-role-badge.student { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+    .comm-role-badge.super_admin, .comm-role-badge.admin, .comm-role-badge.owner { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+    .comm-role-badge.moderator { background: #EEF2FF; color: #4338CA; border: 1px solid #C7D2FE; }
+
+    .comm-ai-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .comm-post-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      color: var(--comm-text-dark);
+      line-height: 1.4;
+    }
+    .comm-post-content {
+      font-size: 0.92rem;
+      color: #334155;
+      line-height: 1.6;
+      margin: 0 0 16px 0;
+      white-space: pre-line;
+    }
+
+    .comm-tags {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .comm-tag {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: #475569;
+      font-weight: 600;
+    }
+
+    /* Attachment Banner */
+    .comm-attachment-box {
+      background: #F8FAFC;
+      border: 1px dashed #CBD5E1;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .comm-attach-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .comm-attach-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: #EFF6FF;
+      color: var(--comm-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .comm-attach-name {
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--comm-text-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .comm-attach-size {
+      font-size: 0.74rem;
+      color: var(--comm-text-muted);
+    }
+    .comm-btn-download {
+      background: #FFFFFF;
+      border: 1px solid var(--comm-border);
+      color: var(--comm-text-dark);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .comm-btn-download:hover {
+      background: #F1F5F9;
+      border-color: #94A3B8;
+    }
+
+    .comm-img-preview {
+      max-width: 100%;
+      max-height: 380px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      display: block;
+      border: 1px solid var(--comm-border);
+    }
+
+    /* Post Footer & Actions */
+    .comm-post-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid #F1F5F9;
+      padding-top: 12px;
+    }
+    .comm-actions-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .comm-act-btn {
+      background: transparent;
+      border: none;
+      color: var(--comm-text-muted);
+      font-weight: 600;
+      font-size: 0.84rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+    }
+    .comm-act-btn:hover {
+      background: #F1F5F9;
+      color: var(--comm-text-dark);
+    }
+    .comm-act-btn.liked {
+      color: var(--comm-danger);
+    }
+
+    /* Comments Section */
+    .comm-comments-panel {
+      margin-top: 14px;
+      border-top: 1px solid #F1F5F9;
+      padding-top: 14px;
+      display: none;
+    }
+    .comm-comment-item {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .comm-comment-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      flex-shrink: 0;
+    }
+    .comm-comment-bubble {
+      background: #F8FAFC;
+      border-radius: 10px;
+      padding: 8px 12px;
+      flex-grow: 1;
+      font-size: 0.85rem;
+    }
+    .comm-comment-user {
+      font-weight: 700;
+      color: var(--comm-text-dark);
+      margin-right: 6px;
+    }
+    .comm-comment-text {
+      color: #334155;
+      margin-top: 3px;
+    }
+
+    .comm-comment-input-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .comm-comment-input {
+      flex-grow: 1;
+      border: 1px solid var(--comm-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .comm-comment-input:focus { border-color: var(--comm-primary); }
+    .comm-comment-send {
+      background: var(--comm-primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* Modal Styling */
+    .comm-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .comm-modal {
+      background: #FFFFFF;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 620px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+      animation: modalFadeIn 0.2s ease-out;
+    }
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .comm-modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--comm-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .comm-modal-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .comm-modal-close {
+      background: transparent;
+      border: none;
+      font-size: 1.4rem;
+      cursor: pointer;
+      color: var(--comm-text-muted);
+    }
+    .comm-modal-body {
+      padding: 24px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .comm-form-group {
+      margin-bottom: 16px;
+    }
+    .comm-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--comm-text-dark);
+    }
+    .comm-input, .comm-textarea, .comm-select {
+      width: 100%;
+      border: 1px solid var(--comm-border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      box-sizing: border-box;
+      outline: none;
+      font-family: inherit;
+    }
+    .comm-input:focus, .comm-textarea:focus, .comm-select:focus {
+      border-color: var(--comm-primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+    /* 5-Tick Verification Progress Modal */
+    .comm-ticks-card {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .comm-tick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #F1F5F9;
+      font-size: 0.86rem;
+    }
+    .comm-tick-row:last-child { border-bottom: none; }
+    .comm-tick-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .comm-tick-status {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .comm-tick-status.pending { background: #E2E8F0; color: #64748B; }
+    .comm-tick-status.running { background: #FEF3C7; color: #D97706; animation: spin 1s infinite linear; }
+    .comm-tick-status.passed { background: #ECFDF5; color: #059669; }
+    .comm-tick-status.failed { background: #FEE2E2; color: #DC2626; }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .comm-file-drop {
+      border: 2px dashed #CBD5E1;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      background: #FAFAFA;
+      transition: all 0.15s ease;
+    }
+    .comm-file-drop:hover {
+      border-color: var(--comm-primary);
+      background: #EFF6FF;
+    }
+
+    /* ── Community Mobile Responsive Polish (Zero Sideways Scroll) ── */
+    @media (max-width: 768px) {
+      .comm-container {
+        padding: 14px 12px 80px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+      }
+      .comm-filter-bar {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 12px !important;
+      }
+      .comm-pills {
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
+        gap: 6px !important;
+      }
+      .comm-pill {
+        padding: 6px 12px !important;
+        font-size: 0.78rem !important;
+      }
+      .comm-search-wrap {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      .comm-attachment-box {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+      .comm-attach-info {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      .comm-attach-name {
+        max-width: 220px !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+      }
+      .comm-post-card {
+        padding: 16px 14px !important;
+        border-radius: 12px !important;
+      }
+      .comm-header-inner {
+        padding: 0 12px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+<%- include('partials/demo_banner') %>
+
+  <!-- Top Navigation Bar -->
+  <header class="comm-navbar">
+    <% 
+ let homeLink = '/student';
+ let homeLabel = 'Student Portal';
+ if (typeof user !== 'undefined' && user) {
+ const uRole = String(user.role || '').toLowerCase();
+ if (uRole === 'librarian' || uRole === 'admin') {
+ homeLink = '/admin';
+ homeLabel = 'Librarian Pro';
+ } else if (uRole === 'parent') {
+ homeLink = '/parent';
+ homeLabel = 'Parent Portal';
+ } else if (uRole.includes('super')) {
+ homeLink = '/super-admin';
+ homeLabel = 'Super Admin';
+ } else if (uRole === 'teacher' || uRole === 'faculty') {
+ homeLink = '/student';
+ homeLabel = 'Faculty Portal';
+ }
+ }
+ %>
+    <a href="<%= homeLink %>" class="comm-brand">
+      <img src="/images/librika-wordmark.png" alt="Librika" style="height:34px;width:auto;object-fit:contain;" onerror="this.src='/logo.png'">
+      <div>
+        <span class="comm-brand-title">Community</span>
+        <span class="comm-brand-badge">Fun &amp; Sharing</span>
+      </div>
+    </a>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="<%= homeLink %>" style="color:var(--comm-text-muted);text-decoration:none;font-weight:600;font-size:0.86rem;display:inline-flex;align-items:center;gap:5px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span><%= homeLabel %></span>
+      </a>
+      <% if (typeof user !== 'undefined' && user && user.isLoggedIn) { %>
+        <span class="comm-role-badge <%= user.role || 'student' %>"><%= user.name || 'Patron' %> (<%= user.role || 'student' %>)</span>
+      <% } else { %>
+        <a href="/login?redirect=/community" class="comm-pill active" style="text-decoration:none;">Sign In to Post</a>
+      <% } %>
+    </div>
+  </header>
+
+  <main class="comm-container">
+    <!-- Hero Banner -->
+    <section class="comm-hero">
+      <div class="comm-hero-content">
+        <h1>Academic Community &amp; Exam Papers Hub</h1>
+        <p>Share, explore, and discuss past exam papers, board question sets, and revision guides. Protected by 24/7 Multi-Layer AI Moderation for a safe and constructive study environment.</p>
+        <div class="comm-hero-badges">
+          <span class="comm-hero-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            5-Tick AI Moderation Enforced
+          </span>
+          <span class="comm-hero-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            PDF &amp; Image OCR Verified
+          </span>
+          <span class="comm-hero-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+            Zero Slang &amp; Anti-Bypass Guard
+          </span>
+        </div>
+      </div>
+      <div>
+        <button class="comm-btn-primary" onclick="openNewPostModal()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Share Exam Paper / Post
+        </button>
+      </div>
+    </section>
+
+    <!-- Filter & Search Bar -->
+    <div class="comm-filter-bar">
+      <div class="comm-pills">
+        <button class="comm-pill active" onclick="filterCategory('all', this)">All Submissions</button>
+        <button class="comm-pill" onclick="filterCategory('exam_papers', this)">Exam Papers</button>
+        <button class="comm-pill" onclick="filterCategory('question_bank', this)">Question Bank</button>
+        <button class="comm-pill" onclick="filterCategory('study_notes', this)">Study Notes</button>
+        <button class="comm-pill" onclick="filterCategory('doubt_discussion', this)">Doubts &amp; Queries</button>
+      </div>
+      <div class="comm-search-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" style="margin-right:8px;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="commSearchInput" class="comm-search-input" placeholder="Search papers, subjects, classes..." oninput="handleSearch(this.value)">
+      </div>
+    </div>
+
+    <!-- Posts Feed Container -->
+    <div id="commPostsFeed">
+      <div style="text-align:center;padding:40px;color:var(--comm-text-muted);">
+        <p>Loading community posts &amp; verified exam papers...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- ── New Post Modal ──────────────────────────────────────────────────────── -->
+  <div class="comm-modal-overlay" id="newPostModal">
+    <div class="comm-modal">
+      <div class="comm-modal-header">
+        <h3 class="comm-modal-title">Share with Librika Community</h3>
+        <button class="comm-modal-close" onclick="closeNewPostModal()">&times;</button>
+      </div>
+      <div class="comm-modal-body">
+        <form id="newPostForm" onsubmit="handlePostSubmit(event)">
+          <div class="comm-form-group">
+            <label class="comm-label">Category</label>
+            <select id="postCategory" name="category" class="comm-select" required>
+              <option value="exam_papers">Exam Paper (CBSE / ICSE / School / Board)</option>
+              <option value="question_bank">Question Bank &amp; Practice Questions</option>
+              <option value="study_notes">Study Notes &amp; Formula Sheets</option>
+              <option value="doubt_discussion">Academic Doubt / Problem Discussion</option>
+            </select>
+          </div>
+
+          <div class="comm-form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label class="comm-label" style="margin:0;">Post Title <span style="font-weight:500;color:#64748B;">(5–100 chars)</span></label>
+              <span id="titleCharCount" style="font-size:0.75rem;font-weight:600;color:#64748B;">0 / 100</span>
+            </div>
+            <input type="text" id="postTitle" name="title" class="comm-input" placeholder="e.g. Fun math riddle, study tips, or CBSE Class 10 notes!" required minlength="5" maxlength="100" oninput="updateCommunityCharCounts()">
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+            <div>
+              <label class="comm-label">Target Class / Grade</label>
+              <input type="text" name="target_class" class="comm-input" placeholder="e.g. Class 10 or All" maxlength="40">
+            </div>
+            <div>
+              <label class="comm-label">Subject / Topic</label>
+              <input type="text" name="target_subject" class="comm-input" placeholder="e.g. Physics, Fun, Books" maxlength="60">
+            </div>
+          </div>
+
+          <div class="comm-form-group">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <label class="comm-label" style="margin:0;">Description &amp; Details <span style="font-weight:500;color:#64748B;">(15–2000 chars)</span></label>
+              <span id="contentCharCount" style="font-size:0.75rem;font-weight:600;color:#64748B;">0 / 2000</span>
+            </div>
+            <textarea id="postContent" name="content" class="comm-textarea" rows="4" placeholder="Share a fun fact, book recommendation, study notes, or question with your community..." required minlength="15" maxlength="2000" oninput="updateCommunityCharCounts()"></textarea>
+          </div>
+
+          <div class="comm-form-group">
+            <label class="comm-label">Attachment (PDF Exam Paper or Study Image)</label>
+            <div class="comm-file-drop" onclick="document.getElementById('postFileInput').click()">
+              <input type="file" id="postFileInput" name="attachment" style="display:none;" accept=".pdf,.png,.jpg,.jpeg,.webp" onchange="handleFileSelect(this)">
+              <div id="fileDropLabel">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <div style="font-weight:700;font-size:0.86rem;margin-top:4px;">Click to upload PDF or Image</div>
+                <div style="font-size:0.75rem;color:var(--comm-text-muted);">Max file size: 25MB (PDF, PNG, JPG, WEBP)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Moderation Notice -->
+          <div style="background:#EFF6FF;border:1px solid #BFDBFE;padding:12px;border-radius:10px;font-size:0.78rem;color:#1E40AF;line-height:1.4;margin-bottom:16px;">
+            <strong>5-Tick AI Verification Active:</strong> Your post and document will be verified across 5 security layers (direct slang, bypassed slang with spaces/dashes/slashes, document OCR text, academic relevance, and safety compliance) prior to publication.
+          </div>
+
+          <button type="submit" id="btnSubmitPost" class="comm-btn-primary" style="width:100%;justify-content:center;background:var(--comm-primary);color:#FFFFFF;">
+            Run 5-Tick AI Moderation &amp; Publish
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 5-Tick Verification Progress Modal ──────────────────────────────────── -->
+  <div class="comm-modal-overlay" id="ticksModal">
+    <div class="comm-modal" style="max-width:520px;">
+      <div class="comm-modal-header">
+        <h3 class="comm-modal-title" style="display:flex;align-items:center;gap:8px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--comm-primary)" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          AI 5-Tick Content Verification
+        </h3>
+      </div>
+      <div class="comm-modal-body">
+        <p style="font-size:0.85rem;color:var(--comm-text-muted);margin-top:0;">Analyzing text, document OCR, character patterns, and academic safety standards...</p>
+
+        <div class="comm-ticks-card">
+          <div class="comm-tick-row" id="rowTick1">
+            <div class="comm-tick-left">
+              <span class="comm-tick-status pending" id="statusTick1">1</span>
+              <div>
+                <strong>Tick 1: Direct Slang &amp; Profanity Scan</strong>
+                <div style="font-size:0.74rem;color:var(--comm-text-muted);" id="descTick1">Checking vocabulary blacklist...</div>
+              </div>
+            </div>
+            <span id="badgeTick1" style="font-size:0.75rem;font-weight:700;">Scanning</span>
+          </div>
+
+          <div class="comm-tick-row" id="rowTick2">
+            <div class="comm-tick-left">
+              <span class="comm-tick-status pending" id="statusTick2">2</span>
+              <div>
+                <strong>Tick 2: Bypassed &amp; Obfuscated Slang</strong>
+                <div style="font-size:0.74rem;color:var(--comm-text-muted);" id="descTick2">Analyzing spaces, dashes, slashes, leetspeak...</div>
+              </div>
+            </div>
+            <span id="badgeTick2" style="font-size:0.75rem;font-weight:700;">Waiting</span>
+          </div>
+
+          <div class="comm-tick-row" id="rowTick3">
+            <div class="comm-tick-left">
+              <span class="comm-tick-status pending" id="statusTick3">3</span>
+              <div>
+                <strong>Tick 3: Multimodal Document / Image OCR</strong>
+                <div style="font-size:0.74rem;color:var(--comm-text-muted);" id="descTick3">Inspecting PDF pages and image text...</div>
+              </div>
+            </div>
+            <span id="badgeTick3" style="font-size:0.75rem;font-weight:700;">Waiting</span>
+          </div>
+
+          <div class="comm-tick-row" id="rowTick4">
+            <div class="comm-tick-left">
+              <span class="comm-tick-status pending" id="statusTick4">4</span>
+              <div>
+                <strong>Tick 4: Academic Relevance &amp; Privacy</strong>
+                <div style="font-size:0.74rem;color:var(--comm-text-muted);" id="descTick4">Checking educational context and anti-doxxing...</div>
+              </div>
+            </div>
+            <span id="badgeTick4" style="font-size:0.75rem;font-weight:700;">Waiting</span>
+          </div>
+
+          <div class="comm-tick-row" id="rowTick5">
+            <div class="comm-tick-left">
+              <span class="comm-tick-status pending" id="statusTick5">5</span>
+              <div>
+                <strong>Tick 5: Final AI Safety Clearance</strong>
+                <div style="font-size:0.74rem;color:var(--comm-text-muted);" id="descTick5">Compiling integrity score...</div>
+              </div>
+            </div>
+            <span id="badgeTick5" style="font-size:0.75rem;font-weight:700;">Waiting</span>
+          </div>
+        </div>
+
+        <div id="ticksResultBanner" style="display:none;margin-top:16px;padding:12px;border-radius:10px;font-size:0.86rem;font-weight:700;"></div>
+
+        <div style="margin-top:18px;display:flex;justify-content:flex-end;">
+          <button id="btnCloseTicksModal" class="comm-btn-download" onclick="closeTicksModal()" style="display:none;">Close &amp; Edit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentCategory = 'all';
+    let searchQuery = '';
+    let selectedFile = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadCommunityPosts();
+    });
+
+    function openNewPostModal() {
+      document.getElementById('newPostModal').style.display = 'flex';
+    }
+    function closeNewPostModal() {
+      document.getElementById('newPostModal').style.display = 'none';
+    }
+
+    function handleFileSelect(input) {
+      if (input.files && input.files[0]) {
+        selectedFile = input.files[0];
+        document.getElementById('fileDropLabel').innerHTML = `
+          <div style="color:var(--comm-primary);font-weight:700;font-size:0.9rem;">✓ Selected: ${selectedFile.name}</div>
+          <div style="font-size:0.75rem;color:var(--comm-text-muted);">${(selectedFile.size / 1024 / 1024).toFixed(2)} MB</div>
+        `;
+      }
+    }
+
+    function filterCategory(cat, btn) {
+      currentCategory = cat;
+      document.querySelectorAll('.comm-pill').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      loadCommunityPosts();
+    }
+
+    let searchTimer = null;
+    function handleSearch(val) {
+      clearTimeout(searchTimer);
+      searchQuery = val.trim();
+      searchTimer = setTimeout(() => loadCommunityPosts(), 300);
+    }
+
+    async function loadCommunityPosts() {
+      const feed = document.getElementById('commPostsFeed');
+      try {
+        const url = `/community/api/posts?category=${encodeURIComponent(currentCategory)}&search=${encodeURIComponent(searchQuery)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (!data.success || !data.posts || data.posts.length === 0) {
+          feed.innerHTML = `
+            <div style="text-align:center;padding:50px 20px;background:#FFF;border-radius:14px;border:1px solid var(--comm-border);">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" style="margin-bottom:12px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <h3 style="margin:0 0 6px 0;font-size:1.1rem;color:var(--comm-text-dark);">No submissions found in this category</h3>
+              <p style="margin:0;color:var(--comm-text-muted);font-size:0.88rem;">Be the first student or educator to share a question paper or study note!</p>
+            </div>
+          `;
+          return;
+        }
+
+        feed.innerHTML = data.posts.map(post => renderPostCard(post)).join('');
+      } catch (err) {
+        feed.innerHTML = `<div style="text-align:center;padding:40px;color:var(--comm-danger);">Failed to load posts. Please reload.</div>`;
+      }
+    }
+
+    function renderPostCard(p) {
+      const initial = (p.author_name || 'U')[0].toUpperCase();
+      const timeStr = p.created_at ? new Date(p.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recently';
+      const likedClass = p.has_liked > 0 ? 'liked' : '';
+
+      let attachmentHtml = '';
+      if (p.attachment_url) {
+        if (p.attachment_type === 'image') {
+          attachmentHtml = `<img src="${p.attachment_url}" class="comm-img-preview" alt="Attachment" loading="lazy">`;
+        } else {
+          attachmentHtml = `
+            <div class="comm-attachment-box">
+              <div class="comm-attach-info">
+                <div class="comm-attach-icon" style="background:#FEE2E2;color:#DC2626;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div style="min-width:0;flex:1;overflow:hidden;">
+                  <div class="comm-attach-name" style="display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;">
+                    <span style="background:#DC2626;color:#fff;font-size:0.65rem;font-weight:800;padding:2px 6px;border-radius:4px;flex-shrink:0;">PDF</span>
+                    <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;min-width:0;max-width:180px;">${p.attachment_name || 'Academic_Document.pdf'}</span>
+                  </div>
+                  <div class="comm-attach-size" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.attachment_size ? (p.attachment_size / 1024 / 1024).toFixed(2) + ' MB' : 'PDF Document'} • 5/5 AI Moderation Passed</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+                <a href="${p.attachment_url}" target="_blank" class="comm-btn-download" title="Open and read document in viewer">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  Preview
+                </a>
+                <a href="${p.attachment_url}" download="${p.attachment_name || 'document.pdf'}" class="comm-btn-download" style="background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8;" title="Download file to device">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download
+                </a>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <article class="comm-post-card" id="post-${p.id}">
+          <div class="comm-post-header">
+            <div class="comm-author-box">
+              <div class="comm-avatar">${initial}</div>
+              <div>
+                <div class="comm-author-name">${p.author_name}</div>
+                <div class="comm-author-meta">
+                  <span class="comm-role-badge ${p.author_role}">${p.author_role}</span>
+                  <span>•</span>
+                  <span>${timeStr}</span>
+                </div>
+              </div>
+            </div>
+            <div class="comm-ai-badge" title="Protected and approved across all 5 AI checks">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              5/5 AI Ticks Verified
+            </div>
+          </div>
+
+          <h2 class="comm-post-title">${p.title}</h2>
+          <p class="comm-post-content">${p.content}</p>
+
+          <div class="comm-tags">
+            <span class="comm-tag">${p.category.replace('_', ' ').toUpperCase()}</span>
+            ${p.target_class ? `<span class="comm-tag">${p.target_class}</span>` : ''}
+            ${p.target_subject ? `<span class="comm-tag">${p.target_subject}</span>` : ''}
+          </div>
+
+          ${attachmentHtml}
+
+          <div class="comm-post-footer">
+            <div class="comm-actions-left">
+              <button class="comm-act-btn ${likedClass}" onclick="toggleLike(${p.id}, this)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="${p.has_liked > 0 ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                <span class="like-count">${p.likes_count || 0}</span>
+              </button>
+              <button class="comm-act-btn" onclick="toggleComments(${p.id})">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+                <span>${p.comments_count || 0} Comments</span>
+              </button>
+            </div>
+            <div>
+              <button class="comm-act-btn" onclick="reportPost(${p.id})" title="Report to Moderator">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                Report
+              </button>
+            </div>
+          </div>
+
+          <!-- Comments Panel -->
+          <div class="comm-comments-panel" id="comments-${p.id}">
+            <div id="comments-list-${p.id}"></div>
+            <div class="comm-comment-input-box">
+              <input type="text" class="comm-comment-input" id="input-comment-${p.id}" minlength="3" maxlength="1000" placeholder="Write a friendly reply (3–1000 chars, moderated with 5 ticks)...">
+              <button class="comm-comment-send" onclick="submitComment(${p.id})">Reply</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // ── Handle Post Submission with 5-Tick Interactive Progress ───────────────
+    async function handlePostSubmit(e) {
+      e.preventDefault();
+      const form = document.getElementById('newPostForm');
+      const formData = new FormData(form);
+
+      // Open 5-Ticks Progress Modal
+      closeNewPostModal();
+      openTicksModal();
+
+      // Reset all ticks to pending
+      for (let i = 1; i <= 5; i++) {
+        setTickStatus(i, 'pending', 'Waiting...');
+      }
+
+      // Animated Tick 1 Scan
+      setTickStatus(1, 'running', 'Scanning for direct slang & vulgar terms...');
+      await sleep(400);
+
+      try {
+        const response = await fetch('/community/api/posts', {
+          method: 'POST',
+          body: formData
+        });
+        const result = await response.json();
+        const ticks = result.report ? result.report.ticks : null;
+
+        if (ticks) {
+          // Update Tick 1
+          if (ticks.tick1.pass) setTickStatus(1, 'passed', ticks.tick1.details);
+          else setTickStatus(1, 'failed', ticks.tick1.details);
+
+          await sleep(350);
+
+          // Update Tick 2
+          if (ticks.tick2.pass) setTickStatus(2, 'passed', ticks.tick2.details);
+          else setTickStatus(2, 'failed', ticks.tick2.details);
+
+          await sleep(350);
+
+          // Update Tick 3
+          if (ticks.tick3.pass) setTickStatus(3, 'passed', ticks.tick3.details);
+          else setTickStatus(3, 'failed', ticks.tick3.details);
+
+          await sleep(350);
+
+          // Update Tick 4
+          if (ticks.tick4.pass) setTickStatus(4, 'passed', ticks.tick4.details);
+          else setTickStatus(4, 'failed', ticks.tick4.details);
+
+          await sleep(350);
+
+          // Update Tick 5
+          if (ticks.tick5.pass) setTickStatus(5, 'passed', ticks.tick5.details);
+          else setTickStatus(5, 'failed', ticks.tick5.details);
+        }
+
+        const banner = document.getElementById('ticksResultBanner');
+        const closeBtn = document.getElementById('btnCloseTicksModal');
+        closeBtn.style.display = 'inline-block';
+        banner.style.display = 'block';
+
+        if (result.success) {
+          banner.style.background = '#ECFDF5';
+          banner.style.color = '#065F46';
+          banner.style.border = '1px solid #A7F3D0';
+          banner.innerHTML = '<span class="erp-icon" style="color:#059669;"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span> 100% Safe &amp; Verified! Your post has been published to the community feed.';
+          form.reset();
+          selectedFile = null;
+          setTimeout(() => {
+            closeTicksModal();
+            loadCommunityPosts();
+          }, 1800);
+        } else {
+          banner.style.background = '#FEF2F2';
+          banner.style.color = '#991B1B';
+          banner.style.border = '1px solid #FECACA';
+          banner.innerHTML = `<span class="erp-icon" style="color:#DC2626;"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></span> Blocked by AI Moderation: ${result.error || 'Content failed safety requirements.'}`;
+        }
+      } catch (err) {
+        setTickStatus(1, 'failed', 'Network error during moderation.');
+        const banner = document.getElementById('ticksResultBanner');
+        banner.style.display = 'block';
+        banner.style.background = '#FEF2F2';
+        banner.style.color = '#991B1B';
+        banner.innerHTML = 'Error communicating with AI moderation service.';
+        document.getElementById('btnCloseTicksModal').style.display = 'inline-block';
+      }
+    }
+
+    function openTicksModal() {
+      document.getElementById('ticksModal').style.display = 'flex';
+      document.getElementById('ticksResultBanner').style.display = 'none';
+      document.getElementById('btnCloseTicksModal').style.display = 'none';
+    }
+    function closeTicksModal() {
+      document.getElementById('ticksModal').style.display = 'none';
+    }
+
+    function setTickStatus(num, status, desc) {
+      const row = document.getElementById(`rowTick${num}`);
+      const circle = document.getElementById(`statusTick${num}`);
+      const badge = document.getElementById(`badgeTick${num}`);
+      const descEl = document.getElementById(`descTick${num}`);
+
+      circle.className = `comm-tick-status ${status}`;
+      if (status === 'passed') {
+ circle.innerHTML = '✓';
+        badge.innerHTML = '<span style="color:#059669;">Passed ✓</span>';
+      } else if (status === 'failed') {
+ circle.innerHTML = '✗';
+        badge.innerHTML = '<span style="color:#DC2626;">Failed ✗</span>';
+      } else if (status === 'running') {
+        circle.innerHTML = '⟳';
+        badge.innerHTML = '<span style="color:#D97706;">Testing...</span>';
+      } else {
+        circle.innerHTML = num;
+        badge.innerHTML = '<span style="color:#64748B;">Waiting</span>';
+      }
+      if (desc && descEl) descEl.textContent = desc;
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // ── Toggle Likes ─────────────────────────────────────────────────────────
+    async function toggleLike(postId, btn) {
+      try {
+        const res = await fetch(`/community/api/posts/${postId}/like`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          const countSpan = btn.querySelector('.like-count');
+          let count = parseInt(countSpan.textContent, 10) || 0;
+          if (data.liked) {
+            btn.classList.add('liked');
+            countSpan.textContent = count + 1;
+          } else {
+            btn.classList.remove('liked');
+            countSpan.textContent = Math.max(0, count - 1);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // ── Toggle Comments ──────────────────────────────────────────────────────
+    async function toggleComments(postId) {
+      const panel = document.getElementById(`comments-${postId}`);
+      if (panel.style.display === 'block') {
+        panel.style.display = 'none';
+        return;
+      }
+      panel.style.display = 'block';
+
+      const list = document.getElementById(`comments-list-${postId}`);
+      list.innerHTML = '<div style="font-size:0.8rem;color:var(--comm-text-muted);">Loading discussion...</div>';
+      try {
+        const res = await fetch(`/community/api/posts/${postId}`);
+        const data = await res.json();
+        if (data.success && data.comments) {
+          if (data.comments.length === 0) {
+            list.innerHTML = '<div style="font-size:0.8rem;color:var(--comm-text-muted);padding:4px 0;">No comments yet. Start the academic discussion!</div>';
+          } else {
+            list.innerHTML = data.comments.map(c => `
+              <div class="comm-comment-item">
+                <div class="comm-comment-avatar">${(c.user_name || 'U')[0].toUpperCase()}</div>
+                <div class="comm-comment-bubble">
+                  <span class="comm-comment-user">${c.user_name}</span>
+                  <span style="font-size:0.72rem;color:var(--comm-text-muted);">${c.user_role}</span>
+                  <div class="comm-comment-text">${c.comment_text}</div>
+                </div>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (e) {
+        list.innerHTML = '<div style="font-size:0.8rem;color:var(--comm-danger);">Failed to load comments.</div>';
+      }
+    }
+
+    function updateCommunityCharCounts() {
+      const t = document.getElementById('postTitle');
+      const c = document.getElementById('postContent');
+      const tc = document.getElementById('titleCharCount');
+      const cc = document.getElementById('contentCharCount');
+      if (t && tc) {
+        const len = t.value.length;
+        tc.textContent = `${len} / 100`;
+        tc.style.color = (len > 0 && len < 5) ? '#DC2626' : (len >= 90 ? '#D97706' : '#64748B');
+      }
+      if (c && cc) {
+        const len = c.value.length;
+        cc.textContent = `${len} / 2000`;
+        cc.style.color = (len > 0 && len < 15) ? '#DC2626' : (len >= 1850 ? '#D97706' : '#64748B');
+      }
+    }
+
+    // ── Submit Comment (Protected with 5 Ticks) ──────────────────────────────
+    async function submitComment(postId) {
+      const input = document.getElementById(`input-comment-${postId}`);
+      const text = input.value.trim();
+      if (!text || text.length < 3 || text.length > 1000) {
+        alert('Comment must be between 3 and 1000 characters.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/community/api/posts/${postId}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ comment_text: text })
+        });
+        const data = await res.json();
+        if (data.success) {
+          input.value = '';
+          toggleComments(postId); // reload
+        } else {
+          alert('Comment blocked by AI Moderation: ' + (data.error || 'Prohibited slang detected'));
+        }
+      } catch (e) {
+        alert('Error publishing comment.');
+      }
+    }
+
+    // ── Report Post ──────────────────────────────────────────────────────────
+    async function reportPost(postId) {
+      const reason = prompt('Please specify why this post violates community guidelines (e.g. Harassment / Bullying, Inappropriate Image, Vulgar Slang, Irrelevant Content):', 'Harassment / Inappropriate Content');
+      if (!reason || !reason.trim()) return;
+
+      try {
+        const res = await fetch(`/community/api/posts/${postId}/report`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason: reason.trim(), details: 'Reported directly from community feed' })
+        });
+        const data = await res.json();
+        alert(data.message || 'Report submitted. Super Admin and community safety moderators have been notified.');
+      } catch (e) {
+        alert('Failed to submit report. Please try again.');
+      }
+    }
+  </script>
+</body>
+</html>

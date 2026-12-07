@@ -17,19 +17,25 @@ try {
 // 2. Check views/admin.ejs embedded scripts for syntax errors & duplicate declarations
 try {
   const content = fs.readFileSync('views/admin.ejs', 'utf8');
-  const match = content.match(/<script[^>]*>([\s\S]*?)<\/script>/i);
-  if (!match) throw new Error('No script tag found in views/admin.ejs');
-  let scriptContent = match[1];
-  scriptContent = scriptContent.replace(/<%-[^%]*%>/g, '{}\n');
-  scriptContent = scriptContent.replace(/<%=[^%]*%>/g, '""\n');
-  scriptContent = scriptContent.replace(/<%[^%]*%>/g, '\n');
-
+  const matches = [...content.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+  if (!matches.length) throw new Error('No script tag found in views/admin.ejs');
+  
   if (!fs.existsSync('scratch')) fs.mkdirSync('scratch', { recursive: true });
-  fs.writeFileSync('scratch/admin_script_test.js', scriptContent);
-  execSync('node --check scratch/admin_script_test.js', { stdio: 'inherit' });
+
+  for (let i = 0; i < matches.length; i++) {
+    let scriptContent = matches[i][1];
+    scriptContent = scriptContent.replace(/['"]<%=[^%]*%>['"]/g, '""');
+    scriptContent = scriptContent.replace(/['"]<%-?[^%]*%>['"]/g, '""');
+    scriptContent = scriptContent.replace(/<%=[^%]*%>/g, '""');
+    scriptContent = scriptContent.replace(/<%-?[^%]*%>/g, '{}');
+    scriptContent = scriptContent.replace(/<%[^%]*%>/g, '\n');
+
+    fs.writeFileSync(`scratch/admin_script_test_${i}.js`, scriptContent);
+    execSync(`node --check scratch/admin_script_test_${i}.js`, { stdio: 'inherit' });
+  }
   console.log('  ✓ [Check 2/3] views/admin.ejs client-side scripts syntax is 100% valid (no duplicate variables or parse errors).');
 } catch (err) {
-  console.error('❌ FATAL: Client script syntax error in views/admin.ejs! Push aborted.');
+  console.error('❌ FATAL: Client script syntax error in views/admin.ejs! Push aborted.', err.message);
   process.exit(1);
 }
 

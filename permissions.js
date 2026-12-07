@@ -47,4 +47,14 @@ const PLANS = {
   }
 };
 
+// Aliases for canonical subscription plans
+PLANS.freemium = PLANS.FREE;
+PLANS.goldium = PLANS.BASIC;
+PLANS.plantinium = PLANS.PROFESSIONAL;
+
+// Lowercase aliases for resilience
+PLANS.free = PLANS.FREE;
+PLANS.basic = PLANS.BASIC;
+PLANS.professional = PLANS.PROFESSIONAL;
+
 module.exports = PLANS;

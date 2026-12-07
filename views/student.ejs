@@ -2417,13 +2417,6 @@
           </button>
         </li>
         <li>
-          <button class="sp-nav-btn <%= currentModule === 'battlegrounds' ? 'active' : '' %>" id="spnav-battlegrounds" onclick="switchStudentModule('battlegrounds', this)">
-            <span class="sp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-            <span>Battlegrounds</span>
-            <span class="sp-nav-badge" style="background:#F3E8FF;color:#7C3AED;font-weight:800;">1v1</span>
-          </button>
-        </li>
-        <li>
           <button class="sp-nav-btn <%= currentModule === 'ai' ? 'active' : '' %>" id="spnav-ai" onclick="switchStudentModule('ai', this)">
             <span class="sp-nav-icon"><svg class="erp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
             <span>AI Assistant</span>
@@ -4255,131 +4248,6 @@
         </section>
 
         <!-- ─────────────────────────────────────────────────────────────
-             MODULE 08A2 — KNOWLEDGE BATTLEGROUNDS (DEDICATED SOLO 1v1)
-             ───────────────────────────────────────────────────────────── -->
-        <section id="module-battlegrounds" class="sp-module-view <%= currentModule === 'battlegrounds' ? 'active' : '' %>">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:20px;">
-            <div>
-              <h1 style="font-family:'Outfit',sans-serif;font-size:1.85rem;font-weight:900;color:#0F172A;letter-spacing:-0.03em;margin:0 0 6px 0;">Knowledge Battlegrounds</h1>
-              <p style="margin:0;font-size:0.88rem;color:#64748B;">Solo 1v1 quiz duels against Libra Bot &mdash; no second player required. Win bonus XP anytime!</p>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <select id="battleDifficultySelect" style="height:38px;padding:0 12px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;font-weight:700;font-size:0.82rem;color:#0F172A;">
-                <option value="easy">Easy Bot (Rookie)</option>
-                <option value="medium" selected>Medium Bot (Scholar)</option>
-                <option value="hard">Hard Bot (Grandmaster)</option>
-              </select>
-              <button type="button" id="startBattleBtn" onclick="startKnowledgeBattle()" class="btn-primary" style="padding:9px 18px;font-size:0.85rem;border-radius:10px;">Start Solo 1v1 Battle</button>
-            </div>
-          </div>
-
-          <div id="battleArenaBox" class="sp-card" style="border:1.5px solid #C7D2FE;background:linear-gradient(135deg,#FFFFFF 0%,#F5F3FF 100%);padding:22px;border-radius:16px;">
-            <div style="text-align:center;padding:24px 12px;">
-              <div style="width:56px;height:56px;border-radius:16px;background:#EEF2FF;color:#4F46E5;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              </div>
-              <h3 style="margin:0 0 6px 0;font-size:1.15rem;font-weight:800;color:#0F172A;">Ready for a Solo 1v1 Duel?</h3>
-              <p style="margin:0 0 16px 0;font-size:0.86rem;color:#475569;">Pick a difficulty above and click <strong>Start Solo 1v1 Battle</strong> to face Libra Bot across 5 rapid-fire questions.</p>
-              <button type="button" onclick="startKnowledgeBattle()" class="btn-primary" style="padding:9px 20px;font-size:0.85rem;">Launch 5-Question Duel</button>
-            </div>
-          </div>
-
-          <script>
-            let _battleQuestions = [];
-            let _battleLoading = false;
-            let _battleSubmitting = false;
-
-            async function startKnowledgeBattle() {
-              if (_battleLoading) return;
-              const box = document.getElementById('battleArenaBox');
-              const btn = document.getElementById('startBattleBtn');
-              const diff = document.getElementById('battleDifficultySelect')?.value || 'medium';
-              if (!box) return;
-
-              _battleLoading = true;
-              if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
-              box.innerHTML = '<div style="text-align:center;padding:24px;font-size:0.88rem;color:#64748B;">Preparing your Solo 1v1 Arena...</div>';
-
-              try {
-                const res = await fetch('/student/api/battlegrounds?difficulty=' + encodeURIComponent(diff));
-                const data = await res.json().catch(() => ({}));
-                if (data.status !== 'success') {
-                  box.innerHTML = '<div style="color:#BE123C;font-weight:700;padding:12px;">Could not load Knowledge Battlegrounds. Please try again.</div>';
-                  return;
-                }
-                _battleQuestions = data.questions || [];
-                let html = '<div style="display:flex;align-items:center;justify-content:space-between;background:#EEF2FF;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:0.88rem;font-weight:800;color:#0F172A;flex-wrap:wrap;gap:8px;">' +
-                  '<span>' + (data.me.name || 'You') + ' (' + (data.me.overall_reader_score || 0) + ' XP)</span>' +
-                  '<span style="background:#7C3AED;color:#fff;padding:2px 10px;border-radius:999px;font-size:0.75rem;">VS</span>' +
-                  '<span>' + data.rival.name + ' (' + (data.rival.overall_reader_score || 0) + ' XP)</span></div>';
-
-                _battleQuestions.forEach((q, idx) => {
-                  html += '<div style="background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:14px 16px;margin-bottom:12px;">' +
-                    '<div style="font-weight:800;font-size:0.9rem;color:#0F172A;margin-bottom:10px;">' + (idx + 1) + '. ' + q.q + '</div>' +
-                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">';
-                  q.options.forEach((opt, oi) => {
-                    html += '<label onclick="selectBattleOption(' + idx + ', ' + oi + ', this)" class="bg-opt-' + idx + '" style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:600;color:#1E293B;background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:10px;padding:9px 12px;cursor:pointer;transition:all 0.15s ease;">' +
-                      '<input type="radio" name="bg_q_' + idx + '" value="' + oi + '" style="accent-color:#4F46E5;"> <span>' + opt + '</span></label>';
-                  });
-                  html += '</div></div>';
-                });
-
-                html += '<button type="button" id="submitBattleBtn" onclick="submitKnowledgeBattle()" class="btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:0.92rem;border-radius:10px;margin-top:6px;">Submit Battle Answers</button>';
-                box.innerHTML = html;
-              } finally {
-                _battleLoading = false;
-                if (btn) { btn.disabled = false; btn.textContent = 'Start Solo 1v1 Battle'; }
-              }
-            }
-
-            function selectBattleOption(qIdx, optIdx, el) {
-              document.querySelectorAll('.bg-opt-' + qIdx).forEach(lbl => {
-                lbl.style.borderColor = '#E2E8F0';
-                lbl.style.background = '#F8FAFC';
-              });
-              if (el) {
-                el.style.borderColor = '#4F46E5';
-                el.style.background = '#EEF2FF';
-              }
-            }
-
-            async function submitKnowledgeBattle() {
-              if (_battleSubmitting) return;
-              const subBtn = document.getElementById('submitBattleBtn');
-              const answers = _battleQuestions.map((_, idx) => {
-                const checked = document.querySelector('input[name="bg_q_' + idx + '"]:checked');
-                return checked ? Number(checked.value) : -1;
-              });
-              const questionIds = _battleQuestions.map(q => q.id);
-              const difficulty = document.getElementById('battleDifficultySelect')?.value || 'medium';
-
-              _battleSubmitting = true;
-              if (subBtn) { subBtn.disabled = true; subBtn.textContent = 'Calculating Score...'; }
-
-              try {
-                const res = await fetch('/student/api/battlegrounds/play', {
-                  method: 'POST', headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ answers, questionIds, difficulty })
-                });
-                const data = await res.json().catch(() => ({}));
-                const box = document.getElementById('battleArenaBox');
-                if (data.status === 'success' && box) {
-                  box.innerHTML = '<div style="text-align:center;padding:20px 12px;">' +
-                    '<div style="font-size:1.35rem;font-weight:900;color:' + (data.won ? '#059669' : '#4361EE') + ';margin-bottom:6px;">' + (data.won ? 'VICTORY! You defeated Libra Bot!' : 'Duel Complete! Good Effort!') + '</div>' +
-                    '<div style="font-size:0.9rem;color:#475569;margin-bottom:10px;">Your Score: <strong>' + data.correctCount + '/' + data.total + '</strong> &middot; Bot Score: <strong>' + data.rivalScore + '/5</strong></div>' +
-                    '<div style="display:inline-block;background:#EEF2FF;border:1px solid #C7D2FE;border-radius:999px;padding:6px 18px;font-size:1.05rem;font-weight:900;color:#4F46E5;margin-bottom:16px;">+' + data.xpEarned + ' XP Earned (Total: ' + data.newXp + ' XP)</div><br>' +
-                    '<button type="button" onclick="startKnowledgeBattle()" class="btn-primary" style="font-size:0.86rem;padding:9px 20px;">Play Another Solo 1v1</button></div>';
-                  const pill = document.getElementById('rewardsXpPill');
-                  if (pill) pill.textContent = data.newXp + ' XP';
-                }
-              } finally {
-                _battleSubmitting = false;
-              }
-            }
-          </script>
-        </section>
-
-        <!-- ─────────────────────────────────────────────────────────────
              MODULE 08B — NOTICE BOARD (REAL-TIME NOTICES & ANNOUNCEMENTS)
              ───────────────────────────────────────────────────────────── -->
         <section id="module-notices" class="sp-module-view <%= currentModule === 'notices' ? 'active' : '' %>">
@@ -4556,7 +4424,7 @@
               <div class="sp-card" style="display:flex;flex-direction:column;gap:14px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                   <h3 class="sp-card-title" style="margin:0;">Quiz Results &amp; Reader Stats</h3>
-                  <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:5px 10px;" onclick="switchStudentModule('battlegrounds', document.getElementById('spnav-battlegrounds'))">Open Battlegrounds &rarr;</button>
+                  <button type="button" class="btn-secondary" style="font-size:0.75rem;padding:5px 10px;" onclick="switchStudentModule('learn', document.getElementById('spnav-learn'))">Open Learning Hub &rarr;</button>
                 </div>
                 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
                   <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:12px;padding:12px;">
@@ -4587,7 +4455,7 @@
                       </div>
                     <% }) %>
                   <% } else { %>
-                    <div style="font-size:0.78rem;color:#64748B;">Complete a book quiz or play Knowledge Battlegrounds to see your scores here!</div>
+                    <div style="font-size:0.78rem;color:#64748B;">Complete a book quiz or Daily Quiz to see your scores here!</div>
                   <% } %>
                 </div>
               </div>

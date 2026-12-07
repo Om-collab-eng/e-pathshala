@@ -1,0 +1,437 @@
+<%
+ const currentUser = (typeof user !== 'undefined' && user) ? user : ((typeof session !== 'undefined' && session) ? session : {});
+ const userRole = (currentUser.role || 'student').toLowerCase();
+ const currentPath = (typeof path !== 'undefined') ? path : '';
+ const currentTab = (typeof activeTab !== 'undefined') ? activeTab : '';
+%>
+
+<div class="lib-sidebar-backdrop" id="libSidebarBackdrop" onclick="toggleSidebarDrawer()"></div>
+
+<aside class="lib-sidebar" id="libSidebar">
+  <!-- Brand Header -->
+  <div class="lib-sidebar-brand">
+    <a href="/" class="lib-brand-link">
+      <div class="lib-brand-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+      <div class="lib-brand-text">
+        <span class="lib-brand-title">Librika</span>
+        <span class="lib-brand-subtitle"><%= userRole === 'super_admin' ? 'Super Admin Console' : (userRole === 'admin' || userRole === 'librarian' ? 'Library OS' : 'Education Hub') %></span>
+      </div>
+    </a>
+    <button class="lib-sidebar-close lib-show-mobile" onclick="toggleSidebarDrawer()" aria-label="Close menu">✕</button>
+  </div>
+
+  <!-- Role-Specific Navigation Menu -->
+  <nav class="lib-sidebar-nav">
+    <% if (userRole === 'super_admin') { %>
+      <!-- SUPER ADMIN NAVIGATION -->
+      <div class="lib-nav-section-title">PLATFORM CONTROL</div>
+      <a href="/super-admin#dashboard" class="lib-nav-item <%= currentTab === 'dashboard' || currentTab === '' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="lib-nav-label">Global Overview</span>
+      </a>
+      <a href="/super-admin#users" class="lib-nav-item <%= currentTab === 'users' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="lib-nav-label">User Accounts</span>
+      </a>
+      <a href="/super-admin#schools" class="lib-nav-item <%= currentTab === 'schools' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01"/><path d="M9 12v.01"/><path d="M9 15v.01"/></svg></span>
+        <span class="lib-nav-label">Institutions</span>
+      </a>
+      <a href="/super-admin#books" class="lib-nav-item <%= currentTab === 'books' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="lib-nav-label">Master Catalog</span>
+      </a>
+      <a href="/super-admin#plans" class="lib-nav-item <%= currentTab === 'plans' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+        <span class="lib-nav-label">Subscriptions & Tiers</span>
+      </a>
+
+      <div class="lib-nav-section-title">INFRASTRUCTURE</div>
+      <a href="/super-admin#system" class="lib-nav-item <%= currentTab === 'system' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+        <span class="lib-nav-label">System Health</span>
+      </a>
+      <a href="/super-admin#logs" class="lib-nav-item <%= currentTab === 'logs' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <span class="lib-nav-label">Global Audit Logs</span>
+      </a>
+      <a href="/super-admin#security" class="lib-nav-item <%= currentTab === 'security' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+        <span class="lib-nav-label">Security & RBAC</span>
+      </a>
+      <a href="/super-admin#backups" class="lib-nav-item <%= currentTab === 'backups' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+        <span class="lib-nav-label">Database Backups</span>
+      </a>
+
+      <div class="lib-nav-section-title">SUPPORT & DESK</div>
+      <a href="/super-admin#support" class="lib-nav-item <%= currentTab === 'support' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+        <span class="lib-nav-label">Support Helpdesk</span>
+      </a>
+
+    <% } else if (userRole === 'admin' || userRole === 'librarian' || userRole === 'school_admin') { %>
+      <!-- SCHOOL ADMIN & LIBRARIAN NAVIGATION -->
+      <div class="lib-nav-section-title">CIRCULATION & DESK</div>
+      <a href="/admin" class="lib-nav-item <%= currentTab === 'dashboard' || currentTab === '' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+        <span class="lib-nav-label">Operations Center</span>
+      </a>
+      <a href="/admin?module=circulation&tab=issue" class="lib-nav-item <%= currentTab === 'circulation-issue' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+        <span class="lib-nav-label">Checkout / Issue</span>
+      </a>
+      <a href="/admin?module=circulation&tab=return" class="lib-nav-item <%= currentTab === 'circulation-return' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+        <span class="lib-nav-label">Check-in / Return</span>
+      </a>
+      <a href="/admin?module=requests" class="lib-nav-item <%= currentTab === 'requests' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="lib-nav-label">Holds & Reservations</span>
+      </a>
+
+      <div class="lib-nav-section-title">CATALOG & INVENTORY</div>
+      <a href="/admin?module=catalog&tab=books" class="lib-nav-item <%= currentTab === 'catalog-books' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="lib-nav-label">Book Catalogue</span>
+      </a>
+      <a href="/admin?module=catalog&tab=inventory" class="lib-nav-item <%= currentTab === 'catalog-inventory' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span>
+        <span class="lib-nav-label">Physical Inventory</span>
+      </a>
+      <a href="/admin?module=members" class="lib-nav-item <%= currentTab === 'members' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+        <span class="lib-nav-label">Members Roster</span>
+      </a>
+      <a href="/admin?module=acquisitions" class="lib-nav-item <%= currentTab === 'acquisitions' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></span>
+        <span class="lib-nav-label">Acquisitions & POs</span>
+      </a>
+
+      <div class="lib-nav-section-title">DIGITAL LEARNING & LIVE</div>
+      <a href="/admin?module=e-library&tab=books" class="lib-nav-item <%= currentTab === 'e-library' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+        <span class="lib-nav-label">E-Library & Documents</span>
+      </a>
+      <a href="/admin?module=student-progress" class="lib-nav-item <%= currentTab === 'student-progress' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+        <span class="lib-nav-label">Quizzes & Progress</span>
+      </a>
+      <a href="/admin?module=studio" class="lib-nav-item <%= currentTab === 'studio' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+        <span class="lib-nav-label">Live Video Studio</span>
+      </a>
+      <a href="/admin?module=analytics" class="lib-nav-item <%= currentTab === 'analytics' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+        <span class="lib-nav-label">Reports & Analytics</span>
+      </a>
+      <a href="/admin?module=settings" class="lib-nav-item <%= currentTab === 'settings' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span class="lib-nav-label">Library Settings</span>
+      </a>
+
+    <% } else if (userRole === 'student') { %>
+      <!-- STUDENT NAVIGATION -->
+      <div class="lib-nav-section-title">STUDY & DISCOVERY</div>
+      <a href="/student" class="lib-nav-item <%= currentPath === '/student' || currentTab === 'dashboard' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+        <span class="lib-nav-label">Student Home</span>
+      </a>
+      <a href="/student/browse" class="lib-nav-item <%= currentPath === '/student/browse' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+        <span class="lib-nav-label">Explore Catalog</span>
+      </a>
+      <a href="/student/mylibrary" class="lib-nav-item <%= currentPath === '/student/mylibrary' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="lib-nav-label">My Bookshelf</span>
+      </a>
+      <a href="/digital_library" class="lib-nav-item <%= currentPath === '/digital_library' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="lib-nav-label">Digital E-Library</span>
+      </a>
+
+      <div class="lib-nav-section-title">CLASSES & ASSESSMENTS</div>
+      <a href="/student/live-classes" class="lib-nav-item <%= currentPath === '/student/live-classes' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+        <span class="lib-nav-label">Live Classroom</span>
+      </a>
+      <a href="/student/assignments" class="lib-nav-item <%= currentPath === '/student/assignments' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+        <span class="lib-nav-label">Chapter Quizzes</span>
+      </a>
+      <a href="/student/goals" class="lib-nav-item <%= currentPath === '/student/goals' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span>
+        <span class="lib-nav-label">Reading Goals</span>
+      </a>
+      <a href="/student/achievements" class="lib-nav-item <%= currentPath === '/student/achievements' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+        <span class="lib-nav-label">Badges & Streaks</span>
+      </a>
+      <a href="/student/calendar" class="lib-nav-item <%= currentPath === '/student/calendar' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+        <span class="lib-nav-label">Schedule & Calendar</span>
+      </a>
+      <a href="/student/settings" class="lib-nav-item <%= currentPath === '/student/settings' ? 'active' : '' %>">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <span class="lib-nav-label">Preferences</span>
+      </a>
+
+    <% } else if (userRole === 'parent') { %>
+      <!-- PARENT PORTAL NAVIGATION -->
+      <div class="lib-nav-section-title">FAMILY MONITORING</div>
+      <a href="/parent" class="lib-nav-item active">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>‍<svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>‍<svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="lib-nav-label">Children Overview</span>
+      </a>
+      <a href="/parent#reading" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="lib-nav-label">Reading Activity</span>
+      </a>
+      <a href="/parent#attendance" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span>
+        <span class="lib-nav-label">Live Class Attendance</span>
+      </a>
+      <a href="/parent#loans" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="lib-nav-label">Active Loans & Dues</span>
+      </a>
+
+    <% } else { %>
+      <!-- PERSONAL USER NAVIGATION -->
+      <div class="lib-nav-section-title">MY PERSONAL SHELF</div>
+      <a href="/personal" class="lib-nav-item active">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span class="lib-nav-label">Personal Bookshelf</span>
+      </a>
+      <a href="/personal/progress" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+        <span class="lib-nav-label">Reading Tracker</span>
+      </a>
+      <a href="/digital_library" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+        <span class="lib-nav-label">Digital Content</span>
+      </a>
+      <a href="/profile" class="lib-nav-item">
+        <span class="lib-nav-icon"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+        <span class="lib-nav-label">Account Profile</span>
+      </a>
+    <% } %>
+  </nav>
+
+  <!-- Sidebar Footer User Card -->
+  <div class="lib-sidebar-footer">
+    <div class="lib-footer-user">
+      <div class="lib-footer-user-avatar">
+        <%= (currentUser.name || 'U').charAt(0).toUpperCase() %>
+      </div>
+      <div class="lib-footer-user-meta">
+        <div class="lib-footer-user-name"><%= currentUser.name || 'User' %></div>
+        <div class="lib-footer-user-role"><%= userRole.replace('_', ' ') %></div>
+      </div>
+    </div>
+    <a href="/logout" class="lib-btn lib-btn-ghost lib-btn-icon" title="Log Out" aria-label="Log Out">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+        <polyline points="16 17 21 12 16 7"></polyline>
+        <line x1="21" y1="12" x2="9" y2="12"></line>
+      </svg>
+    </a>
+  </div>
+</aside>
+
+<style>
+.lib-sidebar {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  background-color: var(--lib-surface);
+  border-right: 1px solid var(--lib-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 60;
+  transition: transform var(--lib-transition-normal);
+}
+
+.lib-sidebar-brand {
+  height: 64px;
+  padding: 0 var(--lib-space-5);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--lib-border);
+  flex-shrink: 0;
+}
+
+.lib-brand-link {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+  text-decoration: none;
+}
+
+.lib-brand-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, var(--lib-primary), var(--lib-accent));
+  color: #fff;
+  border-radius: var(--lib-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.lib-brand-title {
+  display: block;
+  font-family: var(--lib-font-sans);
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--lib-text-primary);
+  line-height: 1.2;
+}
+
+.lib-brand-subtitle {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--lib-text-muted);
+  font-weight: 500;
+}
+
+.lib-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--lib-space-4) var(--lib-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lib-nav-section-title {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: var(--lib-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: var(--lib-space-3) var(--lib-space-3) var(--lib-space-1);
+}
+
+.lib-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+  padding: 0.5625rem var(--lib-space-3);
+  border-radius: var(--lib-radius-md);
+  color: var(--lib-text-secondary);
+  text-decoration: none;
+  font-family: var(--lib-font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: all var(--lib-transition-fast);
+  min-height: 40px;
+}
+
+.lib-nav-item:hover {
+  background-color: var(--lib-surface-alt);
+  color: var(--lib-text-primary);
+}
+
+.lib-nav-item.active {
+  background-color: var(--lib-primary-light);
+  color: var(--lib-primary);
+  font-weight: 700;
+}
+
+.lib-nav-icon {
+  font-size: 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+}
+
+.lib-sidebar-footer {
+  padding: var(--lib-space-3) var(--lib-space-4);
+  border-top: 1px solid var(--lib-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--lib-surface-alt);
+}
+
+.lib-footer-user {
+  display: flex;
+  align-items: center;
+  gap: var(--lib-space-3);
+  min-width: 0;
+}
+
+.lib-footer-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--lib-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lib-footer-user-meta {
+  min-width: 0;
+}
+
+.lib-footer-user-name {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--lib-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+
+.lib-footer-user-role {
+  font-size: 0.6875rem;
+  color: var(--lib-text-muted);
+  text-transform: uppercase;
+}
+
+.lib-sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(4px);
+  z-index: 55;
+}
+
+@media (max-width: 768px) {
+  .lib-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    transform: translateX(-105%);
+    box-shadow: var(--lib-shadow-lg);
+  }
+  .lib-sidebar.open {
+    transform: translateX(0);
+  }
+  .lib-sidebar-backdrop.active {
+    display: block;
+  }
+}
+</style>
+
+<script>
+function toggleSidebarDrawer() {
+  const sidebar = document.getElementById('libSidebar');
+  const backdrop = document.getElementById('libSidebarBackdrop');
+  if (sidebar) sidebar.classList.toggle('open');
+  if (backdrop) backdrop.classList.toggle('active');
+}
+</script>

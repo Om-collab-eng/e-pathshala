@@ -1,31 +1,31 @@
 /* ═══════════════════════════════════════════════
-   LIBRIKA STUDENT PORTAL — SIMPLE DESIGN SYSTEM
-   Mirrors the Super Admin look & feel. Mobile-first.
-   Variable-based theming: dark (default) + light.
-   All classes use the `sp-` prefix for isolation.
+   LIBRIKA STUDENT PORTAL — MINIMAL SAAS DESIGN SYSTEM
+   Mirrors the Linear/Notion/Stripe clean modern look & feel.
+   Primary palette: #4361EE, #F8FAFC, #FFFFFF, #0F172A, #E2E8F0.
+   Typography: Inter. All classes use the `sp-` prefix.
 ═══════════════════════════════════════════════ */
 .sp-page {
-  --sp-bg: #060d1f;
-  --sp-bg-sidebar: #080f22;
-  --sp-bg-card: #0d1526;
-  --sp-bg-elevated: #0a1120;
-  --sp-bg-inset: rgba(148, 163, 184, 0.05);
-  --sp-border: rgba(99, 102, 241, 0.14);
-  --sp-border-strong: rgba(99, 102, 241, 0.3);
-  --sp-text: #f1f5f9;
-  --sp-text-muted: #94a3b8;
-  --sp-text-faint: #64748b;
-  --sp-accent: #6366f1;
-  --sp-accent-soft: rgba(99, 102, 241, 0.14);
-  --sp-accent-text: #a5b4fc;
-  --sp-green: #34d399;
-  --sp-green-soft: rgba(16, 185, 129, 0.14);
-  --sp-orange: #fbbf24;
-  --sp-orange-soft: rgba(245, 158, 11, 0.14);
-  --sp-red: #f87171;
-  --sp-red-soft: rgba(239, 68, 68, 0.14);
-  --sp-topbar-bg: rgba(8, 15, 34, 0.92);
-  --sp-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  --sp-bg: #f8fafc;
+  --sp-bg-sidebar: #ffffff;
+  --sp-bg-card: #ffffff;
+  --sp-bg-elevated: #f8fafc;
+  --sp-bg-inset: rgba(15, 23, 42, 0.03);
+  --sp-border: #e2e8f0;
+  --sp-border-strong: #cbd5e1;
+  --sp-text: #0f172a;
+  --sp-text-muted: #64748b;
+  --sp-text-faint: #94a3b8;
+  --sp-accent: #4361ee;
+  --sp-accent-soft: #eef2ff;
+  --sp-accent-text: #4361ee;
+  --sp-green: #16a34a;
+  --sp-green-soft: #dcfce7;
+  --sp-orange: #d97706;
+  --sp-orange-soft: #fef3c7;
+  --sp-red: #dc2626;
+  --sp-red-soft: #fee2e2;
+  --sp-topbar-bg: #ffffff;
+  --sp-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 
   background: var(--sp-bg);
   min-height: 100vh;
@@ -33,32 +33,57 @@
   max-width: 100vw;
   overflow-x: hidden;
   position: relative;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   color: var(--sp-text);
+}
+
+[data-theme="dark"] .sp-page,
+html[data-theme="dark"] .sp-page {
+  --sp-bg: #0b0f17;
+  --sp-bg-sidebar: #0f172a;
+  --sp-bg-card: #0f172a;
+  --sp-bg-elevated: #1e293b;
+  --sp-bg-inset: rgba(248, 250, 252, 0.04);
+  --sp-border: #1e293b;
+  --sp-border-strong: #334155;
+  --sp-text: #f8fafc;
+  --sp-text-muted: #94a3b8;
+  --sp-text-faint: #64748b;
+  --sp-accent: #4361ee;
+  --sp-accent-soft: rgba(67, 97, 238, 0.15);
+  --sp-accent-text: #4361ee;
+  --sp-green: #16a34a;
+  --sp-green-soft: rgba(22, 163, 74, 0.15);
+  --sp-orange: #d97706;
+  --sp-orange-soft: rgba(217, 119, 6, 0.15);
+  --sp-red: #dc2626;
+  --sp-red-soft: rgba(220, 38, 38, 0.15);
+  --sp-topbar-bg: #0f172a;
+  --sp-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 html[data-theme="light"] .sp-page {
   --sp-bg: #f8fafc;
   --sp-bg-sidebar: #ffffff;
   --sp-bg-card: #ffffff;
-  --sp-bg-elevated: #f1f5f9;
-  --sp-bg-inset: rgba(15, 23, 42, 0.04);
-  --sp-border: #e5e7eb;
-  --sp-border-strong: rgba(37, 99, 235, 0.35);
-  --sp-text: #111827;
-  --sp-text-muted: #475569;
+  --sp-bg-elevated: #f8fafc;
+  --sp-bg-inset: rgba(15, 23, 42, 0.03);
+  --sp-border: #e2e8f0;
+  --sp-border-strong: #cbd5e1;
+  --sp-text: #0f172a;
+  --sp-text-muted: #64748b;
   --sp-text-faint: #94a3b8;
-  --sp-accent: #2563eb;
-  --sp-accent-soft: rgba(37, 99, 235, 0.1);
-  --sp-accent-text: #2563eb;
-  --sp-green: #22c55e;
-  --sp-green-soft: rgba(34, 197, 94, 0.12);
-  --sp-orange: #f59e0b;
-  --sp-orange-soft: rgba(245, 158, 11, 0.12);
-  --sp-red: #ef4444;
-  --sp-red-soft: rgba(239, 68, 68, 0.1);
-  --sp-topbar-bg: rgba(255, 255, 255, 0.92);
-  --sp-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 8px 24px rgba(17, 24, 39, 0.06);
+  --sp-accent: #4361ee;
+  --sp-accent-soft: #eef2ff;
+  --sp-accent-text: #4361ee;
+  --sp-green: #16a34a;
+  --sp-green-soft: #dcfce7;
+  --sp-orange: #d97706;
+  --sp-orange-soft: #fef3c7;
+  --sp-red: #dc2626;
+  --sp-red-soft: #fee2e2;
+  --sp-topbar-bg: #ffffff;
+  --sp-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .sp-page,

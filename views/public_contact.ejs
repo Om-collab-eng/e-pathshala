@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact &amp; Institutional Inquiries — Librika</title>
+  <meta name="description" content="Get in touch with the Librika team for school onboarding, custom licensing quotations, technical support, or statutory grievance redressal.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/mobile-first.css">
+  <link rel="stylesheet" href="/coursera-librika.css">
+  
+  <!-- SEO, OpenGraph & Schema.org JSON-LD -->
+  <%- include('partials/seo_meta', {
+ ogTitle: 'Contact & Institutional Inquiries — Librika',
+ ogDesc: 'Get in touch with the Librika team for school onboarding, custom licensing quotations, technical support, or statutory grievance redressal.',
+ canonicalUrl: 'https://librika.in/contact',
+ breadcrumbName: 'Contact & Support' }) %>
+  <style>
+    :root {
+      --primary: #4361EE;
+      --primary-hover: #3751D4;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --bg-page: #F8FAFC;
+      --border-color: #E2E8F0;
+      --card-bg: #FFFFFF;
+      --success: #10B981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body.coursera-theme {
+      background-color: var(--bg-page) !important;
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .pub-hero {
+      background: linear-gradient(180deg, #FFFFFF 0%, #EEF2FF 100%);
+      padding: 4.5rem 1.5rem 3.5rem 1.5rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .pub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      color: var(--primary);
+      border: 1px solid #C7D2FE;
+      margin-bottom: 1.25rem;
+    }
+    .pub-hero h1 {
+      font-size: 2.75rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.75rem;
+      color: #0F172A;
+    }
+    .pub-hero p {
+      font-size: 1.15rem;
+      color: var(--text-muted);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+    .pub-container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 3.5rem 1.5rem 5rem 1.5rem;
+    }
+    .contact-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 3rem;
+    }
+    .contact-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+    .contact-card h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .contact-card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      margin-bottom: 1.75rem;
+    }
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #1E293B;
+      margin-bottom: 0.4rem;
+    }
+    .form-control {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      color: #0F172A;
+      background: #FFFFFF;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.15);
+    }
+    .submit-btn {
+      width: 100%;
+      background: var(--primary);
+      color: #FFFFFF;
+      border: none;
+      padding: 0.85rem 1.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25);
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+    .submit-btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .info-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .info-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.75rem;
+      display: flex;
+      gap: 1.25rem;
+      align-items: flex-start;
+    }
+    .info-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #EEF2FF;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .info-content h3 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0F172A;
+      margin-bottom: 0.25rem;
+    }
+    .info-content p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 0.4rem;
+    }
+    .info-content a {
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .info-content a:hover {
+      text-decoration: underline;
+    }
+    .alert-success {
+      background: #ECFDF5;
+      border: 1px solid #A7F3D0;
+      color: #065F46;
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 900px) {
+      .contact-layout {
+        grid-template-columns: 1fr;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body class="coursera-theme">
+
+  <!-- Include Public Header -->
+  <%- include('partials/public_header', { activeNav: 'contact' }) %>
+
+  <!-- Hero Section -->
+  <header class="pub-hero">
+    <div class="pub-badge">
+      <span>INSTITUTIONAL ENGAGEMENT &amp; SUPPORT</span>
+    </div>
+    <h1>Let’s Modernize Your Institution</h1>
+    <p>Whether you need a tailored institutional quote, assistance migrating from legacy software, or dedicated support, we're here to help.</p>
+  </header>
+
+  <!-- Main Contact Container -->
+  <div class="pub-container">
+    <div class="contact-layout">
+      
+      <!-- Left Column: Form -->
+      <div class="contact-card">
+        <h2>Send an Inquiry</h2>
+        <p>Our educational partnerships team responds within one business day.</p>
+
+        <% if (typeof inquirySuccess !== 'undefined' && inquirySuccess) { %>
+          <div class="alert-success">
+            <strong>Inquiry Received!</strong> Thank you for reaching out. A Librika educational specialist has been notified and will contact you shortly.
+          </div>
+        <% } %>
+
+        <% if (typeof inquiryError !== 'undefined' && inquiryError === 'rate_limited') { %>
+          <div style="background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1.5rem;font-size:0.9rem;">
+            <strong>Rate Limit Reached:</strong> Too many inquiries have been submitted from your network. Please wait a few minutes before trying again or email us directly at contact@librika.in.
+          </div>
+        <% } else if (typeof inquiryError !== 'undefined' && inquiryError) { %>
+          <div style="background:#FEE2E2;border:1px solid #FCA5A5;color:#991B1B;padding:0.75rem 1rem;border-radius:8px;margin-bottom:1.5rem;font-size:0.9rem;">
+            <strong>Submission Notice:</strong> Please fill in all required fields and try again.
+          </div>
+        <% } %>
+
+        <form action="/contact" method="POST">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="contact_name">Full Name *</label>
+              <input type="text" id="contact_name" name="name" class="form-control" placeholder="Dr. Sarah Sharma" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact_email">Work / Academic Email *</label>
+              <input type="email" id="contact_email" name="email" class="form-control" placeholder="sarah@school.edu" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="institution_name">Institution / School Name *</label>
+              <input type="text" id="institution_name" name="institution" class="form-control" placeholder="Delhi Public School" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="phone">Phone / WhatsApp</label>
+              <input type="tel" id="phone" name="phone" class="form-control" placeholder="+91 98765 43210">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="role_select">Your Role</label>
+              <select id="role_select" name="role" class="form-control">
+                <option value="Librarian">Librarian / Head of Library</option>
+                <option value="Principal">School Principal / Director</option>
+                <option value="Teacher">Teacher / Faculty</option>
+                <option value="IT_Admin">IT / Systems Administrator</option>
+                <option value="Parent_Student">Student or Parent</option>
+                <option value="Scholar">Independent Scholar / Personal</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="topic_select">Inquiry Nature</label>
+              <select id="topic_select" name="topic" class="form-control">
+                <option value="Onboarding" <%= (typeof defaultTopic === 'undefined' || defaultTopic !== 'Support') ? 'selected' : '' %>>Campus Onboarding &amp; Migration</option>
+                <option value="Pricing">Custom Quotation &amp; Pricing</option>
+                <option value="Support" <%= (typeof defaultTopic !== 'undefined' && defaultTopic === 'Support') ? 'selected' : '' %>>Technical Support &amp; Ticket</option>
+                <option value="Live_Demo">Schedule a Live Interactive Demo</option>
+                <option value="Partnership">Publisher / Content Partnership</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="message">How can we assist your institution? *</label>
+            <textarea id="message" name="message" class="form-control" rows="4" placeholder="Tell us about your campus size, current catalog system, or specific needs..." required></textarea>
+          </div>
+
+          <button type="submit" class="submit-btn">
+            Submit Institutional Inquiry &rarr;
+          </button>
+        </form>
+      </div>
+
+      <!-- Right Column: Direct Info -->
+      <div class="info-column">
+        
+        <div class="info-card">
+          <div class="info-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+          </div>
+          <div class="info-content">
+            <h3>Institutional Telephone Helpline</h3>
+            <p>Direct assistance for school principals, librarians, and IT directors (Mon–Sat, 9:00 AM – 7:00 PM IST).</p>
+            <a href="tel:+918005427452">+91 800-LIBRIKA (+91 800 542 7452)</a>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          </div>
+          <div class="info-content">
+            <h3>Direct Email Inquiries</h3>
+            <p><strong>Campus Sales:</strong> <a href="mailto:sales@librika.in">sales@librika.in</a></p>
+            <p><strong>Technical Support:</strong> <a href="mailto:support@librika.in">support@librika.in</a></p>
+            <p><strong>Security &amp; Compliance:</strong> <a href="mailto:security@librika.in">security@librika.in</a></p>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+          </div>
+          <div class="info-content">
+            <h3>Registered Technology Office</h3>
+            <p>
+              Librika Educational Technologies Private Limited<br>
+              Plot No. 12, Tech Boulevard, Sector 62, Noida, Uttar Pradesh 201309, India
+            </p>
+          </div>
+        </div>
+
+        <!-- Statutory Grievance Redressal Card (DPDP Act 2023 & IT Rules 2021) -->
+        <div class="info-card" style="border-left: 4px solid var(--primary); background: #F8FAFC;">
+          <div class="info-icon" style="background: #EFF6FF; color: var(--primary);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+          </div>
+          <div class="info-content">
+            <div style="font-size: 0.72rem; font-weight: 800; color: #1D4ED8; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 4px;">STATUTORY COMPLIANCE</div>
+            <h3>Grievance &amp; Data Protection Officer</h3>
+            <p style="margin-bottom: 6px;">
+              <strong>Ashish Kumar Gupta</strong><br>
+              Designated Grievance Officer (DPDP Act 2023 &amp; IT Rules 2021)
+            </p>
+            <p style="font-size: 0.85rem; margin-bottom: 4px;">
+              <svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Email: <a href="mailto:grievance@librika.in" style="font-weight: 700; color: var(--primary);">grievance@librika.in</a>
+            </p>
+            <p style="font-size: 0.78rem; color: #64748B; margin: 0;">
+              SLA: Acknowledgment within 24–48 hours &bull; Formal Resolution within 15 days.
+            </p>
+          </div>
+        </div>
+
+        <div class="info-card" style="background: #F0FDF4; border-color: #BBF7D0;">
+          <div class="info-icon" style="background: #DCFCE7; color: #166534;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          </div>
+          <div class="info-content">
+            <h3 style="color: #166534;">Instant Demo Sandbox</h3>
+            <p style="color: #14532D;">
+              Want to see Librika in action right now? Test all 6 roles with pre-loaded realistic data without creating an account.
+            </p>
+            <a href="/login?demo=1" style="color: #15803D; font-weight: 700;">Launch Instant Demo Sandbox &rarr;</a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Include Public Footer -->
+  <%- include('partials/public_footer') %>
+
+</body>
+</html>

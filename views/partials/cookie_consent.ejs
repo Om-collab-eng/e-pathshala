@@ -1,0 +1,475 @@
+<!-- =========================================================================
+     LIBRIKA COOKIE & PRIVACY CONSENT BANNER (DPDP ACT 2023, GDPR, COPPA)
+     Coursera Design System Tokens: #4361EE, #0F172A, #F8FAFC, #E2E8F0
+     ========================================================================= -->
+<style>
+  .lb-cookie-banner {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 999999;
+    background: #FFFFFF;
+    border-top: 1px solid #CBD5E1;
+    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.12);
+    padding: 1.25rem 1.5rem;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #0F172A;
+    display: none;
+    animation: lbSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes lbSlideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .lb-cookie-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .lb-cookie-content {
+    flex: 1;
+    min-width: 290px;
+  }
+  .lb-cookie-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 6px;
+    border: 1px solid #BFDBFE;
+  }
+  .lb-cookie-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.01em;
+  }
+  .lb-cookie-text {
+    font-size: 0.86rem;
+    color: #475569;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .lb-cookie-text a {
+    color: #4361EE;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .lb-cookie-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .lb-cookie-btn {
+    padding: 0.55rem 1.15rem;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lb-cookie-btn-primary {
+    background: #4361EE;
+    color: #FFFFFF;
+    border-color: #4361EE;
+  }
+  .lb-cookie-btn-primary:hover {
+    background: #3751D4;
+    border-color: #3751D4;
+    box-shadow: 0 4px 12px rgba(67, 97, 238, 0.25);
+  }
+  .lb-cookie-btn-secondary {
+    background: #F1F5F9;
+    color: #334155;
+    border-color: #CBD5E1;
+  }
+  .lb-cookie-btn-secondary:hover {
+    background: #E2E8F0;
+    color: #0F172A;
+  }
+  .lb-cookie-btn-link {
+    background: transparent;
+    color: #4361EE;
+    border: none;
+    text-decoration: underline;
+    padding: 0.55rem 0.75rem;
+  }
+  .lb-cookie-btn-link:hover {
+    color: #3751D4;
+  }
+
+  /* Preferences Modal */
+  .lb-modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    animation: lbFadeIn 0.2s ease;
+  }
+  @keyframes lbFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .lb-modal-card {
+    background: #FFFFFF;
+    border-radius: 16px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    border: 1px solid #E2E8F0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .lb-modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lb-modal-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: #0F172A;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lb-modal-close {
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: #64748B;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .lb-modal-close:hover {
+    color: #0F172A;
+    background: #F1F5F9;
+  }
+  .lb-modal-body {
+    padding: 1.5rem;
+  }
+  .lb-pref-item {
+    padding: 1rem;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    background: #F8FAFC;
+    transition: border-color 0.15s ease;
+  }
+  .lb-pref-item:last-child {
+    margin-bottom: 0;
+  }
+  .lb-pref-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+  .lb-pref-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lb-pref-desc {
+    font-size: 0.82rem;
+    color: #64748B;
+    line-height: 1.5;
+    margin: 0;
+  }
+  .lb-toggle {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+  }
+  .lb-toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .lb-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #CBD5E1;
+    transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 24px;
+  }
+  .lb-slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  input:checked + .lb-slider {
+    background-color: #4361EE;
+  }
+  input:checked + .lb-slider:before {
+    transform: translateX(20px);
+  }
+  input:disabled + .lb-slider {
+    background-color: #10B981;
+    cursor: not-allowed;
+    opacity: 0.9;
+  }
+  .lb-badge-required {
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: #ECFDF5;
+    color: #065F46;
+    border: 1px solid #A7F3D0;
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+  .lb-modal-footer {
+    padding: 1.25rem 1.5rem;
+    background: #F8FAFC;
+    border-top: 1px solid #E2E8F0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    border-bottom-left-radius: 16px;
+    border-bottom-right-radius: 16px;
+  }
+
+  @media (max-width: 640px) {
+    .lb-cookie-banner {
+      padding: 1rem;
+    }
+    .lb-cookie-container {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1rem;
+    }
+    .lb-cookie-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .lb-cookie-btn {
+      justify-content: center;
+      width: 100%;
+    }
+  }
+</style>
+
+<!-- Floating Consent Banner -->
+<div id="librikaCookieBanner" class="lb-cookie-banner" role="region" aria-label="Cookie and Privacy Consent">
+  <div class="lb-cookie-container">
+    <div class="lb-cookie-content">
+      <div class="lb-cookie-badge">
+        <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> PRIVACY &amp; DPDP ACT 2023 COMPLIANT</span>
+      </div>
+      <h3 class="lb-cookie-title">Your Privacy &amp; Educational Data Rights</h3>
+      <p class="lb-cookie-text">
+        Librika utilizes strictly essential cookies to maintain secure authenticated sessions, enforce multi-tenant separation, and protect student learning records. In accordance with India’s <strong>DPDP Act 2023</strong>, <strong>GDPR</strong>, and <strong>COPPA</strong>, we never sell your personal data or deploy invasive cross-site advertising trackers. Read our complete <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Service</a>.
+      </p>
+    </div>
+    <div class="lb-cookie-actions">
+      <button type="button" class="lb-cookie-btn lb-cookie-btn-primary" onclick="librikaAcceptAllCookies()">
+        Accept All Cookies
+      </button>
+      <button type="button" class="lb-cookie-btn lb-cookie-btn-secondary" onclick="librikaEssentialOnlyCookies()">
+        Essential Only
+      </button>
+      <button type="button" class="lb-cookie-btn lb-cookie-btn-link" onclick="openCookiePreferences()">
+        Manage Preferences
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Granular Preferences Modal -->
+<div id="cookiePreferencesModal" class="lb-modal-backdrop" onclick="if(event.target === this) closeCookiePreferences()">
+  <div class="lb-modal-card" role="dialog" aria-modal="true" aria-labelledby="cookieModalTitle">
+    <div class="lb-modal-header">
+      <h2 id="cookieModalTitle" class="lb-modal-title">
+        <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="10" cy="15" r="1"/></svg> Cookie &amp; Privacy Preferences</span>
+      </h2>
+      <button type="button" class="lb-modal-close" onclick="closeCookiePreferences()" aria-label="Close preferences">&times;</button>
+    </div>
+    
+    <div class="lb-modal-body">
+      <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 1.25rem; line-height: 1.5;">
+        Configure how Librika uses cookies and client storage on your device. Essential security cookies are always required for session authentication and patron privacy.
+      </p>
+
+      <!-- Category 1: Strictly Necessary -->
+      <div class="lb-pref-item">
+        <div class="lb-pref-head">
+          <div class="lb-pref-title">
+            <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Strictly Necessary / Security Cookies</span>
+          </div>
+          <span class="lb-badge-required">Always Active</span>
+        </div>
+        <p class="lb-pref-desc">
+          Required for secure login authentication (<code>connect.sid</code>), multi-tenant isolation (<code>school_code</code>), CSRF defense, and patron session preservation. These cookies cannot be disabled.
+        </p>
+      </div>
+
+      <!-- Category 2: Performance & Diagnostics -->
+      <div class="lb-pref-item">
+        <div class="lb-pref-head">
+          <div class="lb-pref-title">
+            <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> Performance &amp; Platform Health</span>
+          </div>
+          <label class="lb-toggle" aria-label="Toggle Performance & Platform Health Cookies">
+            <input type="checkbox" id="prefAnalyticsCookies" checked>
+            <span class="lb-slider"></span>
+          </label>
+        </div>
+        <p class="lb-pref-desc">
+          Aggregated, anonymized performance metrics that help our engineering team optimize page loading times, prevent live video classroom dropouts, and resolve user experience bottlenecks.
+        </p>
+      </div>
+
+      <!-- Category 3: Functional & UI Customization -->
+      <div class="lb-pref-item">
+        <div class="lb-pref-head">
+          <div class="lb-pref-title">
+            <span><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg> Functional &amp; Personalization</span>
+          </div>
+          <label class="lb-toggle" aria-label="Toggle Functional & Personalization Cookies">
+            <input type="checkbox" id="prefFunctionalCookies" checked>
+            <span class="lb-slider"></span>
+          </label>
+        </div>
+        <p class="lb-pref-desc">
+          Remembers your personalized application settings, chosen avatar styling, preferred e-reader font sizes, catalog filter states, and active module view.
+        </p>
+      </div>
+    </div>
+
+    <div class="lb-modal-footer">
+      <button type="button" class="lb-cookie-btn lb-cookie-btn-secondary" onclick="closeCookiePreferences()">
+        Cancel
+      </button>
+      <button type="button" class="lb-cookie-btn lb-cookie-btn-primary" onclick="saveCookiePreferences()">
+        Save My Preferences
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    var CONSENT_KEY = 'librika_cookie_consent';
+
+    function getConsent() {
+      try {
+        var local = localStorage.getItem(CONSENT_KEY);
+        if (local) return JSON.parse(local);
+      } catch (e) {}
+
+      // Fallback check cookie
+      var match = document.cookie.match(new RegExp('(^| )' + CONSENT_KEY + '=([^;]+)'));
+      if (match) {
+        try { return JSON.parse(decodeURIComponent(match[2])); } catch (e) {}
+      }
+      return null;
+    }
+
+    function setConsent(preferences) {
+      preferences.timestamp = new Date().toISOString();
+      preferences.version = '1.0';
+      try {
+        localStorage.setItem(CONSENT_KEY, JSON.stringify(preferences));
+      } catch (e) {}
+
+      // Cookie valid for 365 days
+      var date = new Date();
+      date.setTime(date.getTime() + (365 * 24 * 60 * 60 * 1000));
+      document.cookie = CONSENT_KEY + '=' + encodeURIComponent(JSON.stringify(preferences)) + '; expires=' + date.toUTCString() + '; path=/; SameSite=Lax';
+
+      var banner = document.getElementById('librikaCookieBanner');
+      if (banner) banner.style.display = 'none';
+      closeCookiePreferences();
+    }
+
+    window.librikaAcceptAllCookies = function() {
+      setConsent({ necessary: true, analytics: true, functional: true, action: 'accept_all' });
+    };
+
+    window.librikaEssentialOnlyCookies = function() {
+      setConsent({ necessary: true, analytics: false, functional: false, action: 'essential_only' });
+    };
+
+    window.openCookiePreferences = function() {
+      var modal = document.getElementById('cookiePreferencesModal');
+      var consent = getConsent();
+      if (consent) {
+        var analyticsInput = document.getElementById('prefAnalyticsCookies');
+        var functionalInput = document.getElementById('prefFunctionalCookies');
+        if (analyticsInput) analyticsInput.checked = !!consent.analytics;
+        if (functionalInput) functionalInput.checked = !!consent.functional;
+      }
+      if (modal) {
+        modal.style.display = 'flex';
+      }
+    };
+
+    window.closeCookiePreferences = function() {
+      var modal = document.getElementById('cookiePreferencesModal');
+      if (modal) modal.style.display = 'none';
+    };
+
+    window.saveCookiePreferences = function() {
+      var analytics = document.getElementById('prefAnalyticsCookies') ? document.getElementById('prefAnalyticsCookies').checked : false;
+      var functional = document.getElementById('prefFunctionalCookies') ? document.getElementById('prefFunctionalCookies').checked : false;
+      setConsent({ necessary: true, analytics: analytics, functional: functional, action: 'customized' });
+    };
+
+    // Auto-display if not yet consented
+    document.addEventListener('DOMContentLoaded', function() {
+      var existing = getConsent();
+      if (!existing) {
+        var banner = document.getElementById('librikaCookieBanner');
+        if (banner) banner.style.display = 'block';
+      }
+    });
+  })();
+</script>

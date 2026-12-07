@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title><%= title %></title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(145deg, #F8FAFC 0%, #EEF2FF 100%);
+      color: #0F172A;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      padding: 20px 14px 48px;
+    }
+    .ob-card {
+      max-width: 620px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 18px;
+      padding: 24px 20px;
+      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+    }
+    @media (min-width: 600px) { .ob-card { padding: 32px; } }
+    .ob-step { display: none; }
+    .ob-step.active { display: block; }
+    .ob-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      margin-bottom: 10px;
+    }
+    h1, h2 { margin: 0 0 8px; letter-spacing: -0.02em; }
+    p.sub { margin: 0 0 20px; color: #64748B; font-size: 0.92rem; line-height: 1.5; }
+    .ob-field { margin-bottom: 14px; }
+    .ob-label { display: block; font-size: 0.82rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .ob-input, .ob-select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+    }
+    .ob-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 520px) { .ob-row { grid-template-columns: 1fr 1fr; } }
+    .ob-btn {
+      min-height: 46px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      border: none;
+      padding: 10px 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+    .ob-btn-primary { background: #2563EB; color: #FFFFFF; }
+    .ob-btn-secondary { background: #F1F5F9; color: #334155; }
+    .ob-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    .ob-tour-item {
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #F8FAFC;
+    }
+    .ob-tour-item h4 { margin: 0 0 4px; font-size: 0.96rem; color: #0F172A; }
+    .ob-tour-item p { margin: 0; font-size: 0.84rem; color: #475569; line-height: 1.45; }
+    .ob-plan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .ob-plan {
+      border: 1.5px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 14px;
+      background: #FFFFFF;
+    }
+    .ob-plan.active { border-color: #2563EB; background: #F8FAFF; }
+  </style>
+</head>
+<body>
+  <div class="ob-card">
+    <!-- STEP 1: WELCOME & PROGRESSIVE PROFILE -->
+    <section class="ob-step active" id="ob-profile">
+      <span class="ob-pill">Welcome to Librika</span>
+      <h1>Welcome, <%= user.name || 'Reader' %>!</h1>
+      <p class="sub">Your learning and reading journey starts here. Personalize your profile (optional — you can skip anytime).</p>
+
+      <form id="obProfileForm" onsubmit="saveOnboardingProfile(event)">
+        <div class="ob-field">
+          <label class="ob-label" for="obPhoto">Profile Photograph (Optional)</label>
+          <input type="file" id="obPhoto" name="profile_photo" accept="image/png,image/jpeg,image/webp" class="ob-input" style="padding:8px;">
+        </div>
+
+        <div class="ob-row">
+          <div class="ob-field">
+            <label class="ob-label" for="obDob">Date of Birth</label>
+            <input type="date" id="obDob" name="dob" value="<%= user.dob ? String(user.dob).slice(0,10) : '' %>" class="ob-input">
+          </div>
+          <div class="ob-field">
+            <label class="ob-label" for="obLang">Preferred Language</label>
+            <select id="obLang" name="preferred_language" class="ob-select">
+              <option value="English">English</option>
+              <option value="Hindi">Hindi</option>
+              <option value="Bilingual">English + Hindi</option>
+            </select>
+          </div>
+        </div>
+
+        <% if (role === 'student') { %>
+        <div class="ob-field">
+          <label class="ob-label" for="obClass">Class / Grade</label>
+          <input type="text" id="obClass" name="class_name" value="<%= user.class || '' %>" placeholder="e.g. Class 10" class="ob-input">
+        </div>
+        <% } %>
+
+        <div class="ob-field">
+          <label class="ob-label" for="obGenres">Favourite Book Categories / Genres</label>
+          <input type="text" id="obGenres" name="favourite_genres" placeholder="e.g. Science, Fiction, History, Coding" class="ob-input">
+        </div>
+
+        <div class="ob-field">
+          <label class="ob-label" for="obInterests">Learning Interests &amp; Reading Goals</label>
+          <input type="text" id="obInterests" name="reading_goals" placeholder="e.g. Read 2 books a month, Physics Olympiad prep" class="ob-input">
+        </div>
+
+        <!-- Biometric Passkey Setup (WebAuthn) -->
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px 14px;margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:700;font-size:0.86rem;">Device Biometric Passkey</div>
+            <div style="font-size:0.78rem;color:#64748B;">Use Face ID / Fingerprint on this device (public key only).</div>
+          </div>
+          <button type="button" id="btnSetupPasskey" class="ob-btn ob-btn-secondary" style="min-height:38px;font-size:0.8rem;" onclick="setupPasskey()">Enable Passkey</button>
+        </div>
+
+        <div class="ob-actions">
+          <button type="button" class="ob-btn ob-btn-secondary" onclick="skipToTour()">Skip for Now</button>
+          <button type="submit" id="btnSaveOb" class="ob-btn ob-btn-primary">Save &amp; Start Tour →</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- STEP 2: ROLE-SPECIFIC INTERACTIVE DASHBOARD TOUR -->
+    <section class="ob-step" id="ob-tour">
+      <span class="ob-pill"><%= role === 'personal' ? 'Personal Library Tour' : 'Student Dashboard Tour' %></span>
+      <h2>Quick Tour of Your Workspace</h2>
+      <p class="sub">Here is what is ready in your Librika dashboard right now.</p>
+
+      <% if (role === 'personal' || role === 'owner') { %>
+        <div class="ob-tour-item">
+          <h4>1. Private Book Collections</h4>
+          <p>Organize your home library, track reading progress, and switch between multiple collections.</p>
+        </div>
+        <div class="ob-tour-item">
+          <h4>2. Discovery, Wishlist &amp; Favorites</h4>
+          <p>Save upcoming reads to your Wishlist and bookmark your all-time favorite books.</p>
+        </div>
+        <div class="ob-tour-item">
+          <h4>3. Plan &amp; Upgrades</h4>
+          <p>You start on the <strong>Free Personal Plan</strong>. Upgrade anytime for AI Cover Scanning and expanded book limits.</p>
+        </div>
+      <% } else { %>
+        <div class="ob-tour-item">
+          <h4>1. School Catalog &amp; Book Discovery</h4>
+          <p>Browse physical library books, check real-time copy availability, and reserve books online.</p>
+        </div>
+        <div class="ob-tour-item">
+          <h4>2. E-Library &amp; Reading History</h4>
+          <p>Read digital books and track your active borrowings, due dates, and completed reads.</p>
+        </div>
+        <div class="ob-tour-item">
+          <h4>3. Quizzes, Leaderboard &amp; Community</h4>
+          <p>Verify your reading with comprehension quizzes, earn badges, and collaborate safely in Community Hub.</p>
+        </div>
+      <% } %>
+
+      <div class="ob-actions">
+        <button type="button" class="ob-btn ob-btn-secondary" onclick="showStep('ob-profile')">← Restart</button>
+        <button type="button" class="ob-btn ob-btn-primary" onclick="showStep('ob-plans')">Continue to Plans →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: FREE & PAID SUBSCRIPTION INTEGRATION -->
+    <section class="ob-step" id="ob-plans">
+      <span class="ob-pill">Subscription &amp; Entitlements</span>
+      <h2>Your Librika Plan</h2>
+
+      <% if (role === 'personal' || role === 'owner') { %>
+        <p class="sub">Your account is active on the <strong>Personal Free Plan</strong>. Explore upgrade options below — no purchase required to start.</p>
+        <div class="ob-plan-grid">
+          <div class="ob-plan active">
+            <div style="font-weight:800;">Personal Free</div>
+            <div style="font-size:1.2rem;font-weight:800;margin:4px 0;">₹0</div>
+            <div style="font-size:0.78rem;color:#64748B;">Active now · Core personal library, wishlist, and reading tracker.</div>
+          </div>
+          <div class="ob-plan">
+            <div style="font-weight:800;">Basic</div>
+            <div style="font-size:1.2rem;font-weight:800;margin:4px 0;">₹199/mo</div>
+            <div style="font-size:0.78rem;color:#64748B;">Up to 5,000 books + AI Cover Scanner + multiple collections.</div>
+          </div>
+          <div class="ob-plan">
+            <div style="font-weight:800;">Pro</div>
+            <div style="font-size:1.2rem;font-weight:800;margin:4px 0;">₹499/mo</div>
+            <div style="font-size:0.78rem;color:#64748B;">Unlimited books, full analytics &amp; exports.</div>
+          </div>
+        </div>
+      <% } else { %>
+        <p class="sub">Your school student account automatically includes the <strong>Student Free / School-Sponsored Plan</strong> with full access to your school's entitlements.</p>
+        <div class="ob-plan active" style="margin-bottom:16px;">
+          <div style="font-weight:800;">Student Access (School-Linked · Freemium+)</div>
+          <div style="font-size:0.84rem;color:#475569;margin-top:4px;">Includes physical borrowing, digital reading, quizzes, and school-sponsored features.</div>
+        </div>
+      <% } %>
+
+      <div class="ob-actions">
+        <% if (role === 'personal' || role === 'owner') { %>
+          <a href="/personal/settings" class="ob-btn ob-btn-secondary">Explore Upgrades</a>
+        <% } else { %>
+          <button type="button" class="ob-btn ob-btn-secondary" onclick="showStep('ob-tour')">← Replay Tour</button>
+        <% } %>
+        <a href="<%= dashboardUrl %>" class="ob-btn ob-btn-primary">Enter My Dashboard →</a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function showStep(id) {
+      document.querySelectorAll('.ob-step').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    async function saveOnboardingProfile(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveOb');
+      btn.disabled = true; btn.textContent = 'Saving...';
+      try {
+        const fd = new FormData(document.getElementById('obProfileForm'));
+        await fetch('/auth/v2/api/profile', { method: 'POST', body: fd });
+        showStep('ob-tour');
+      } catch (err) {
+        showStep('ob-tour');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Save & Start Tour →';
+      }
+    }
+
+    async function skipToTour() {
+      await fetch('/auth/v2/api/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ skip: true })
+      }).catch(() => {});
+      showStep('ob-tour');
+    }
+
+    async function setupPasskey() {
+      const btn = document.getElementById('btnSetupPasskey');
+      if (!window.PublicKeyCredential) {
+        alert('Biometric Passkeys are not supported on this browser/device.');
+        return;
+      }
+      try {
+        const optRes = await fetch('/auth/v2/api/webauthn/register-options', { method: 'POST' }).then(r => r.json());
+        if (!optRes.success) return;
+        const challengeBuf = Uint8Array.from(atob(optRes.challenge.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+        const userIdBuf = new TextEncoder().encode(optRes.user.id);
+        const cred = await navigator.credentials.create({
+          publicKey: {
+            challenge: challengeBuf,
+            rp: { name: optRes.rp.name },
+            user: { id: userIdBuf, name: optRes.user.name, displayName: optRes.user.displayName },
+            pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+            authenticatorSelection: { userVerification: 'preferred' },
+            timeout: 60000
+          }
+        });
+        if (cred) {
+          await fetch('/auth/v2/api/webauthn/register-verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credentialId: cred.id, publicKey: 'webauthn-pk-' + cred.id.slice(0, 32), deviceName: navigator.platform || 'Device Passkey' })
+          });
+ btn.textContent = 'Passkey Enabled ✓';
+          btn.disabled = true;
+        }
+      } catch (e) {
+        alert('Passkey setup cancelled or unavailable on this connection.');
+      }
+    }
+  </script>
+</body>
+</html>

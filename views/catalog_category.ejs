@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title><%= categoryLabel %> | Librika Books &amp; Courses</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F8FAFC;
+      color: #0F172A;
+      padding-bottom: 4rem;
+    }
+    .kb-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid #E2E8F0;
+      padding: 0.7rem 1rem;
+    }
+    .kb-topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .kb-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 38px;
+      padding: 0.4rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #1E293B;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .kb-nav-btn:hover { border-color: #0056D2; color: #0056D2; }
+    .kb-nav-btn.primary {
+      background: #0056D2;
+      border-color: #0056D2;
+      color: #FFFFFF;
+    }
+    .kb-container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 2rem;
+    }
+    .kb-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .kb-title {
+      margin: 0;
+      font-size: clamp(1.3rem, 3vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0F172A;
+    }
+    .kb-sub {
+      margin: 0.25rem 0 0;
+      font-size: 0.88rem;
+      color: #64748B;
+    }
+    .kb-search {
+      width: 100%;
+      max-width: 320px;
+      min-height: 40px;
+      padding: 0.5rem 0.85rem;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 9999px;
+      font-size: 15px;
+      background: #FFFFFF;
+    }
+    .kb-search:focus { outline: none; border-color: #0056D2; }
+
+    /* Category Pills Strip */
+    .kb-cat-strip {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.65rem;
+      margin-bottom: 1.15rem;
+      scrollbar-width: none;
+    }
+    .kb-cat-strip::-webkit-scrollbar { display: none; }
+    .kb-cat-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.45rem 0.9rem;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      color: #334155;
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .kb-cat-pill.active {
+      background: #0056D2;
+      border-color: #0056D2;
+      color: #FFFFFF;
+    }
+
+    /* Google Books / Kindle Shelf Grid: 4 cols desktop, equally divided 2 cols mobile */
+    .kb-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.15rem;
+    }
+    .kb-book-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .kb-book-card:hover {
+      transform: translateY(-2px);
+      border-color: #93C5FD;
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+    }
+    .kb-cover {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0.75rem;
+      color: #FFFFFF;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+    }
+    .kb-cover-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(15, 23, 42, 0.78);
+      color: #FFFFFF;
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+    .kb-free-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #10B981;
+      color: #FFFFFF;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .kb-book-title {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #0F172A;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .kb-book-author {
+      font-size: 0.76rem;
+      color: #64748B;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kb-book-meta {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: #475569;
+      padding-top: 0.35rem;
+      border-top: 1px solid #F1F5F9;
+    }
+    .kb-stars { color: #F59E0B; font-weight: 700; }
+
+    .kb-bottom-nav {
+      margin-top: 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    /* Book Detail Modal */
+    .kb-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .kb-modal {
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border-radius: 16px;
+      padding: 1.35rem;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.25);
+    }
+
+    @media (max-width: 900px) {
+      .kb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .kb-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+      }
+      .kb-book-card { padding: 0.6rem; }
+      .kb-book-title { font-size: 0.84rem; }
+      .kb-cover { aspect-ratio: 3 / 3.8; }
+      .kb-search { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="kb-topbar">
+    <div class="kb-topbar-inner">
+      <a href="/" class="kb-nav-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </a>
+      <span style="font-weight:800;font-size:0.95rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><%= categoryLabel %></span>
+      <a href="/explore/<%= nextCategory.slug %>" class="kb-nav-btn primary">
+        <span>Next: <%= nextCategory.short %> →</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="kb-container">
+    <div class="kb-header">
+      <div>
+        <h1 class="kb-title"><%= categoryLabel %></h1>
+        <p class="kb-sub"><%= categoryDesc %> (<span id="kbCount"><%= items.length %></span> titles)</p>
+      </div>
+      <input type="search" class="kb-search" id="kbSearchInput" placeholder="Search title, author, or skill..." oninput="filterKbItems(this.value)">
+    </div>
+
+    <div class="kb-cat-strip">
+      <% categories.forEach(function(cat) { %>
+        <a href="/explore/<%= cat.slug %>" class="kb-cat-pill <%= cat.slug === activeCategory ? 'active' : '' %>">
+          <span><%= cat.label %></span>
+        </a>
+      <% }); %>
+    </div>
+
+    <div class="kb-grid" id="kbGrid">
+      <% items.forEach(function(item) { %>
+        <div class="kb-book-card" data-search="<%= (item.title + ' ' + item.author + ' ' + (item.skills || '')).toLowerCase() %>" onclick='openBookDetail(<%- JSON.stringify(item).replace(/'/g, "&#39;") %>)'>
+          <div class="kb-cover" style="background:<%= item.gradient %>;">
+            <span class="kb-cover-badge"><%= item.badge %></span>
+            <span class="kb-free-tag">FREE</span>
+            <% if (item.coverUrl) { %>
+              <img src="<%= item.coverUrl %>" alt="<%= item.title %>" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.9;" onerror="this.style.display='none'">
+            <% } %>
+            <div style="position:relative;z-index:2;font-size:0.74rem;font-weight:700;opacity:0.92;text-shadow:0 1px 3px rgba(0,0,0,0.6);"><%= item.author %></div>
+          </div>
+          <h2 class="kb-book-title"><%= item.title %></h2>
+          <div class="kb-book-author"><%= item.skills || item.author %></div>
+          <div class="kb-book-meta">
+            <span class="kb-stars">★ <%= item.rating || '4.8' %></span>
+            <span style="color:#0056D2;font-weight:700;">Details →</span>
+          </div>
+        </div>
+      <% }); %>
+    </div>
+
+    <div class="kb-bottom-nav">
+      <a href="/" class="kb-nav-btn">← Return to Home Page</a>
+      <a href="/explore/<%= nextCategory.slug %>" class="kb-nav-btn primary">Next Category: <%= nextCategory.label %> →</a>
+    </div>
+  </main>
+
+  <div class="kb-modal-backdrop" id="kbModalBackdrop" onclick="if(event.target===this)this.style.display='none'">
+    <div class="kb-modal">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.75rem;margin-bottom:0.75rem;">
+        <span id="kbModalBadge" style="background:#EFF6FF;color:#1D4ED8;font-size:0.72rem;font-weight:800;padding:3px 9px;border-radius:9999px;">BOOK</span>
+        <button type="button" onclick="document.getElementById('kbModalBackdrop').style.display='none'" style="background:none;border:none;font-size:1.1rem;color:#64748B;cursor:pointer;">✕</button>
+      </div>
+      <h3 id="kbModalTitle" style="margin:0 0 0.3rem;font-size:1.15rem;font-weight:800;color:#0F172A;"></h3>
+      <div id="kbModalAuthor" style="font-size:0.84rem;color:#64748B;margin-bottom:0.85rem;"></div>
+      <p id="kbModalDesc" style="margin:0 0 1.15rem;font-size:0.88rem;line-height:1.55;color:#334155;"></p>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <a id="kbModalCta" href="/login" class="kb-nav-btn primary" style="flex:1;justify-content:center;min-height:44px;">Start Reading / Learning →</a>
+        <button type="button" onclick="document.getElementById('kbModalBackdrop').style.display='none'" class="kb-nav-btn" style="min-height:44px;">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function filterKbItems(q) {
+      const term = String(q || '').trim().toLowerCase();
+      let shown = 0;
+      document.querySelectorAll('#kbGrid .kb-book-card').forEach(card => {
+        const match = !term || (card.getAttribute('data-search') || '').includes(term);
+        card.style.display = match ? 'flex' : 'none';
+        if (match) shown++;
+      });
+      document.getElementById('kbCount').textContent = shown;
+    }
+
+    function openBookDetail(item) {
+      document.getElementById('kbModalBadge').textContent = item.badge || 'RESOURCE';
+      document.getElementById('kbModalTitle').textContent = item.title || '';
+ document.getElementById('kbModalAuthor').textContent = `${item.author || 'Librika'} • ★ ${item.rating || '4.8'} • ${item.level || 'Free Access'}`;
+      document.getElementById('kbModalDesc').textContent = item.skills || item.description || 'Explore this curated resource in your Librika Digital Library.';
+      document.getElementById('kbModalCta').href = item.url || '/login';
+      document.getElementById('kbModalBackdrop').style.display = 'flex';
+    }
+  </script>
+</body>
+</html>

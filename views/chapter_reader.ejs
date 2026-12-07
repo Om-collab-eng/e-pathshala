@@ -153,7 +153,7 @@
                 <div class="controls">
                     <button class="control-btn" onclick="adjustFont(-0.1)">A-</button>
                     <button class="control-btn" onclick="adjustFont(0.1)">A+</button>
-                    <button class="control-btn" id="themeToggler" onclick="toggleTheme()">☀️ Light Mode</button>
+                    <button class="control-btn" id="themeToggler" onclick="toggleTheme()"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg> Light Mode</button>
                 </div>
                 <div style="font-size: 0.85rem; color: #94a3b8;">Scroll down to track reading progress</div>
             </div>
@@ -174,7 +174,7 @@
                     <% if (next_ch) { %>
                     <a href="/digital-library/chapter/<%= next_ch.id %>" class="btn-alt" style="text-decoration: none; padding: 8px 16px; font-size: 0.85rem;">Next Chapter ▶</a>
                     <% } %>
-                    <button class="btn-neon" id="quizBtn" onclick="goToQuiz()" style="padding: 8px 20px; font-size: 0.85rem; <%= (chapter.finished != 1 && chapter.current_progress < 80) ? 'opacity: 0.6; cursor: not-allowed;' : '' %>">✍ Take Chapter Quiz</button>
+                    <button class="btn-neon" id="quizBtn" onclick="goToQuiz()" style="padding: 8px 20px; font-size: 0.85rem; <%= (chapter.finished != 1 && chapter.current_progress < 80) ? 'opacity: 0.6; cursor: not-allowed;' : '' %>"><svg class="lb-svg-icon" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.18em;flex-shrink:0;" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Take Chapter Quiz</button>
                 </div>
             </div>
         </div>
@@ -233,11 +233,11 @@
         const toggler = document.getElementById('themeToggler');
         if (dashboard.classList.contains('dark-theme')) {
             dashboard.classList.remove('dark-theme');
-            toggler.innerText = '☀️ Light Mode';
+ toggler.innerText = ' Light Mode';
             localStorage.setItem('reader-theme', 'light');
         } else {
             dashboard.classList.add('dark-theme');
-            toggler.innerText = '🌙 Dark Mode';
+ toggler.innerText = ' Dark Mode';
             localStorage.setItem('reader-theme', 'dark');
         }
     }
