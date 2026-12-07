@@ -44,68 +44,71 @@
     return String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
 
-  // ── 1. Inject Learning Hub (Daily Quiz, Reading Progress, Book Quizzes, Report Card) into #module-learn ──
+  // ── 1. Inject Compact Tabbed Learning Hub (Daily Quiz, Book Quizzes, Reading, Report Card) into #module-learn ──
+  window.eduSwitchLearnTab = function(tab) {
+    ['daily', 'books', 'reading', 'report'].forEach(t => {
+      const p = document.getElementById('eduTabPanel-' + t);
+      const b = document.getElementById('eduTabBtn-' + t);
+      if (p) p.style.display = t === tab ? 'block' : 'none';
+      if (b) {
+        b.style.background = t === tab ? '#2563EB' : '#F1F5F9';
+        b.style.color = t === tab ? '#FFFFFF' : '#334155';
+      }
+    });
+  };
+
   function ensureLearnHub() {
     const learnSec = document.getElementById('module-learn');
     if (!learnSec || document.getElementById('eduLearnV3Root')) return;
     const root = document.createElement('div');
     root.id = 'eduLearnV3Root';
-    root.style.marginTop = '18px';
+    root.className = 'edu-card';
+    root.style.marginTop = '12px';
     root.innerHTML = `
-      <!-- Daily Quiz Card -->
-      <div class="edu-card" style="border:1.5px solid #BFDBFE;background:linear-gradient(135deg,#FFFFFF,#EFF6FF);">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
-          <div>
-            <span class="edu-badge" style="background:#DBEAFE;color:#1D4ED8;margin-bottom:4px;">Daily Quiz</span>
-            <h3 id="dqTitle" style="margin:0;font-size:1.12rem;font-weight:800;color:#0F172A;">Today's Fresh Daily Quiz</h3>
-            <div id="dqSubtitle" style="font-size:0.8rem;color:#475569;">5 educational questions refreshed every day</div>
-          </div>
-          <button type="button" id="dqStartBtn" onclick="eduOpenDailyQuiz()" class="btn-primary" style="padding:8px 16px;font-size:0.84rem;font-weight:800;border-radius:10px;">Start Daily Quiz</button>
-        </div>
-        <div id="dqRunnerBox" style="display:none;margin-top:12px;border-top:1px solid #BFDBFE;padding-top:12px;"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid #E2E8F0;padding-bottom:10px;">
+        <button type="button" id="eduTabBtn-daily" onclick="eduSwitchLearnTab('daily')" style="padding:6px 14px;border-radius:999px;border:none;background:#2563EB;color:#FFF;font-size:0.8rem;font-weight:800;cursor:pointer;">Daily Quiz</button>
+        <button type="button" id="eduTabBtn-books" onclick="eduSwitchLearnTab('books')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Book Quizzes</button>
+        <button type="button" id="eduTabBtn-reading" onclick="eduSwitchLearnTab('reading')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Reading Progress</button>
+        <button type="button" id="eduTabBtn-report" onclick="eduSwitchLearnTab('report')" style="padding:6px 14px;border-radius:999px;border:none;background:#F1F5F9;color:#334155;font-size:0.8rem;font-weight:700;cursor:pointer;">Report Card</button>
       </div>
 
-      <!-- Reading Progress Recorder -->
-      <div class="edu-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <!-- Tab 1: Daily Quiz -->
+      <div id="eduTabPanel-daily">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
-            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">My Reading Progress</h3>
-            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748B;">Record your pages read for physical or e-library books to track progress and unlock quizzes.</p>
+            <h3 id="dqTitle" style="margin:0;font-size:1rem;font-weight:800;color:#0F172A;">Daily Quiz</h3>
+            <span id="dqSubtitle" style="font-size:0.76rem;color:#64748B;">5 quick questions · 1 attempt/day</span>
           </div>
+          <button type="button" id="dqStartBtn" onclick="eduOpenDailyQuiz()" class="btn-primary" style="padding:7px 14px;font-size:0.8rem;font-weight:800;border-radius:9px;">Start</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px;">
-          <select id="rpBookSelect" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;"></select>
-          <input type="number" id="rpCurPage" min="0" placeholder="Current page" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;">
-          <input type="number" id="rpTotPage" min="1" placeholder="Total pages" style="padding:8px 10px;border-radius:9px;border:1px solid #CBD5E1;font-size:0.82rem;">
-          <button type="button" onclick="eduSaveReadingProgress()" class="btn-primary" style="padding:8px 12px;font-size:0.82rem;font-weight:800;border-radius:9px;">Save Progress</button>
-        </div>
-        <div id="rpStatusMsg" style="font-size:0.78rem;font-weight:700;margin-bottom:8px;display:none;"></div>
-        <div id="rpProgressList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;"></div>
+        <div id="dqRunnerBox" style="display:none;margin-top:10px;"></div>
       </div>
 
-      <!-- Book Quizzes (Physical & E-Library with Lock Rules) -->
-      <div class="edu-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-          <div>
-            <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#0F172A;">Book Quizzes (Physical &amp; E-Library)</h3>
-            <p style="margin:2px 0 0;font-size:0.78rem;color:#64748B;">E-library quizzes adapt to the pages you've read. Physical book quizzes unlock after you return the book.</p>
-          </div>
-          <button type="button" onclick="eduLoadBookQuizzes()" class="btn-secondary" style="padding:5px 12px;font-size:0.78rem;">Refresh</button>
+      <!-- Tab 2: Book Quizzes -->
+      <div id="eduTabPanel-books" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-size:0.76rem;color:#64748B;">E-books: based on pages read · Physical: unlocks on return</span>
+          <button type="button" onclick="eduLoadBookQuizzes()" class="btn-secondary" style="padding:4px 10px;font-size:0.74rem;">Refresh</button>
         </div>
-        <div id="bqListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;"></div>
-        <div id="bqQuizRunner" style="display:none;margin-top:14px;border-top:1px solid #E2E8F0;padding-top:12px;"></div>
+        <div id="bqListBox" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;"></div>
+        <div id="bqQuizRunner" style="display:none;margin-top:10px;border-top:1px solid #E2E8F0;padding-top:10px;"></div>
       </div>
 
-      <!-- Personalized Report Card -->
-      <div class="edu-card" style="border:1.5px solid #DDD6FE;background:linear-gradient(135deg,#FFFFFF,#F5F3FF);">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <div>
-            <span class="edu-badge" style="background:#EDE9FE;color:#6D28D9;margin-bottom:4px;">Report Card</span>
-            <h3 style="margin:0;font-size:1.1rem;font-weight:800;color:#0F172A;">Your Learning Report Card</h3>
-          </div>
-          <button type="button" onclick="eduLoadReportCard()" class="btn-secondary" style="padding:5px 12px;font-size:0.78rem;">Refresh Report</button>
+      <!-- Tab 3: Reading Progress -->
+      <div id="eduTabPanel-reading" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <select id="rpBookSelect" style="flex:2;min-width:150px;padding:7px 10px;border-radius:8px;border:1px solid #CBD5E1;font-size:0.8rem;"></select>
+          <input type="number" id="rpCurPage" min="0" placeholder="Page" style="width:82px;padding:7px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:0.8rem;">
+          <input type="number" id="rpTotPage" min="1" placeholder="Total" style="width:82px;padding:7px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:0.8rem;">
+          <button type="button" onclick="eduSaveReadingProgress()" class="btn-primary" style="padding:7px 12px;font-size:0.8rem;font-weight:800;border-radius:8px;">Save</button>
         </div>
-        <div id="rcBodyBox" style="font-size:0.84rem;color:#334155;">Loading your learning report card...</div>
+        <div id="rpStatusMsg" style="font-size:0.76rem;font-weight:700;margin-bottom:6px;display:none;"></div>
+        <div id="rpProgressList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;"></div>
+      </div>
+
+      <!-- Tab 4: Report Card -->
+      <div id="eduTabPanel-report" style="display:none;">
+        <div id="rcBodyBox" style="font-size:0.82rem;color:#334155;">Loading...</div>
       </div>
     `;
     learnSec.prepend(root);
@@ -330,17 +333,13 @@
       box.innerHTML = '<div style="font-size:0.8rem;color:#64748B;">Borrow a physical book or open an e-library book to see quizzes here.</div>';
       return;
     }
-    box.innerHTML = items.map(it => `
-      <div style="background:#F8FAFC;border:1px solid ${it.unlocked ? '#86EFAC' : '#E2E8F0'};border-radius:12px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;">
-        <div>
-          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
-            <span class="edu-badge" style="background:${it.kind === 'elibrary' ? '#EFF6FF' : '#FAF5FF'};color:${it.kind === 'elibrary' ? '#1D4ED8' : '#7C3AED'};">${it.kind === 'elibrary' ? 'E-Library' : 'Physical'}</span>
-            <span class="edu-badge" style="background:${it.unlocked ? '#DCFCE7' : '#FEE2E2'};color:${it.unlocked ? '#15803D' : '#991B1B'};">${esc(it.status_label)}</span>
-          </div>
-          <div style="font-weight:800;font-size:0.86rem;color:#0F172A;">${esc(it.title)}</div>
-          <div style="font-size:0.75rem;color:#64748B;margin-top:2px;">${esc(it.reason)}</div>
+    box.innerHTML = items.slice(0, 12).map(it => `
+      <div style="background:#F8FAFC;border:1px solid ${it.unlocked ? '#86EFAC' : '#E2E8F0'};border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div style="min-width:0;">
+          <div style="font-weight:800;font-size:0.82rem;color:#0F172A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(it.title)}</div>
+          <div style="font-size:0.7rem;color:${it.unlocked ? '#15803D' : '#64748B'};">${it.kind === 'elibrary' ? 'E-Book' : 'Physical'} · ${esc(it.status_label)}</div>
         </div>
-        <button type="button" ${it.unlocked ? '' : 'disabled'} onclick="eduStartBookQuiz('${it.kind}', ${it.kind === 'elibrary' ? it.digital_content_id : it.book_id})" class="btn-primary" style="padding:7px 12px;font-size:0.78rem;font-weight:800;border-radius:8px;opacity:${it.unlocked ? 1 : 0.5};cursor:${it.unlocked ? 'pointer' : 'not-allowed'};">${it.unlocked ? 'Take Book Quiz' : 'Locked'}</button>
+        <button type="button" ${it.unlocked ? '' : 'disabled'} onclick="eduStartBookQuiz('${it.kind}', ${it.kind === 'elibrary' ? it.digital_content_id : it.book_id})" class="btn-primary" style="padding:5px 10px;font-size:0.74rem;font-weight:800;border-radius:7px;flex-shrink:0;opacity:${it.unlocked ? 1 : 0.45};">${it.unlocked ? 'Quiz' : 'Locked'}</button>
       </div>
     `).join('');
   };
@@ -393,30 +392,18 @@
     if (!data.success || !data.report) { box.innerHTML = 'Report card unavailable.'; return; }
     const r = data.report;
     box.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px;">
-        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
-          <div style="font-size:1.3rem;font-weight:900;color:#4F46E5;">${r.overall_accuracy}%</div>
-          <div style="font-size:0.72rem;color:#64748B;">Overall Accuracy</div>
-        </div>
-        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
-          <div style="font-size:1.3rem;font-weight:900;color:#059669;">${r.total_assessments}</div>
-          <div style="font-size:0.72rem;color:#64748B;">Assessments</div>
-        </div>
-        <div style="background:#FFF;border:1px solid #E2E8F0;border-radius:10px;padding:10px;text-align:center;">
-          <div style="font-size:1.3rem;font-weight:900;color:#D97706;">${r.current_streak}d</div>
-          <div style="font-size:0.72rem;color:#64748B;">Current Streak</div>
-        </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:0.82rem;">
+        <span>Accuracy: <strong>${r.overall_accuracy}%</strong></span>
+        <span>Quizzes/Matches: <strong>${r.total_assessments}</strong></span>
+        <span>Streak: <strong>${r.current_streak}d</strong></span>
       </div>
-      <div style="background:#FFF;border:1px solid #DDD6FE;border-radius:10px;padding:10px;margin-bottom:10px;font-weight:600;color:#1E293B;">${esc(r.encouragement)}</div>
-      ${r.breakdown.length ? `<div style="margin-bottom:10px;"><strong>Score Breakdown:</strong><div style="display:grid;gap:6px;margin-top:6px;">${r.breakdown.map(b => `
-        <div style="background:#FFF;padding:7px 10px;border-radius:8px;border:1px solid #E2E8F0;display:flex;justify-content:space-between;font-size:0.8rem;">
-          <span>${esc(b.topic)}</span><strong>${b.correct}/${b.total} (${b.accuracy}%)</strong>
-        </div>`).join('')}</div></div>` : ''}
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
-        <div style="background:#ECFDF5;border-radius:10px;padding:10px;"><strong style="color:#065F46;">Strengths</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${(r.strengths.length ? r.strengths : ['Complete quizzes to discover strengths']).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
-        <div style="background:#FFFBEB;border-radius:10px;padding:10px;"><strong style="color:#92400E;">Topics to Improve</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${(r.topics_to_improve.length ? r.topics_to_improve : ['Keep practicing across subjects']).map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
+      <div style="background:#F8FAFC;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:0.8rem;">${esc(r.encouragement)}</div>
+      ${r.breakdown.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${r.breakdown.map(b => `<span class="edu-badge" style="background:#EEF2FF;color:#3730A3;">${esc(b.topic)}: ${b.accuracy}%</span>`).join('')}</div>` : ''}
+      <div style="font-size:0.78rem;color:#334155;">
+        ${r.strengths.length ? `<div><strong style="color:#065F46;">Strengths:</strong> ${esc(r.strengths.join(', '))}</div>` : ''}
+        ${r.topics_to_improve.length ? `<div><strong style="color:#92400E;">Improve:</strong> ${esc(r.topics_to_improve.join(', '))}</div>` : ''}
+        <div><strong>Next:</strong> ${esc(r.next_steps[0] || '')}</div>
       </div>
-      <div style="margin-top:10px;background:#FFF;border-radius:10px;padding:10px;border:1px solid #E2E8F0;"><strong>Next Steps:</strong><ul style="margin:6px 0 0;padding-left:16px;font-size:0.78rem;">${r.next_steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>
     `;
   };
 
