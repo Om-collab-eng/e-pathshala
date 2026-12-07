@@ -388,12 +388,13 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
   }
   const leaderboard = leaderboardRes.rows || [];
 
-  // 10. Goals & Stats Summary
+  // 10. Goals & Stats Summary (fetch ALL librarian-assigned reading goals)
   const goalsRes = await pool.query(
-    `SELECT * FROM reading_goals WHERE user_id = $1 AND status = 'ACTIVE' LIMIT 1`,
+    `SELECT * FROM reading_goals WHERE user_id = $1 ORDER BY id DESC LIMIT 20`,
     [dataUserId]
   ).catch(() => ({ rows: [] }));
-  const activeGoal = (goalsRes.rows && goalsRes.rows[0]) || { target_value: 20, current_value: pastLoans.length, goal_type: 'BOOKS' };
+  const activeGoals = goalsRes.rows || [];
+  const activeGoal = activeGoals.find(g => g.status === 'ACTIVE') || activeGoals[0] || { target_value: 20, current_value: pastLoans.length, goal_type: 'BOOKS' };
 
   const stats = {
     activeBooksCount: activeLoans.length,
@@ -480,6 +481,7 @@ async function fetchStudentPortalData(userId, sCode, requestedChildId = null) {
     earnedAchievementIds,
     leaderboard,
     activeGoal,
+    activeGoals,
     overdueAlerts,
     notifications,
     announcements,
@@ -1302,20 +1304,37 @@ router.get('/studio/meeting/:id', studentOnly, (req, res) => {
 });
 
 // ── Digital Publishing & Author Studio (Max 27MB per book) ─────────────────
-router.get('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), (req, res) => renderStudentPortal(req, res, 'publish'));
+router.get('/publish', studentOnly, denyParent, (req, res) => renderStudentPortal(req, res, 'publish'));
 
-router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'document', maxCount: 1 }]), async (req, res) => {
+router.post('/publish', studentOnly, denyParent, upload.fields([{ name: 'cover', maxCount: 1 }, { name: 'document', maxCount: 1 }]), async (req, res) => {
   const sCode = req.session.school_code || 'GLOBAL';
-  const userId = req.session.user_id;
-  const { title, category, description, subject, class: cls, tags, draft_id } = req.body;
+  const userId = req.session.user_id || req.session.userId;
+  const { title, category, description, subject, class: cls, tags, draft_id } = req.body || {};
   const coverFile = req.files && req.files['cover'] ? req.files['cover'][0] : null;
   const docFile = req.files && req.files['document'] ? req.files['document'][0] : null;
 
   let coverUrl = '';
   let fileUrl = '';
   const fs = require('fs');
+  const moveUploadedFile = (src, dest) => {
+    try {
+      fs.renameSync(src, dest);
+    } catch (_) {
+      fs.copyFileSync(src, dest);
+      try { fs.unlinkSync(src); } catch (__) {}
+    }
+  };
 
   try {
+    if (!title || !String(title).trim()) {
+      const msg = 'Please enter a title for your digital resource.';
+      if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('json')) {
+        return res.status(400).json({ status: 'error', message: msg });
+      }
+      req.flash('error', msg);
+      return res.redirect('/student/publish');
+    }
+
     const DIGITAL_CONTENT_DIR = path.join(__dirname, '..', 'static', 'digital_content');
     const UPLOADS_DIR = path.join(__dirname, '..', 'static', 'uploads');
     if (!fs.existsSync(DIGITAL_CONTENT_DIR)) fs.mkdirSync(DIGITAL_CONTENT_DIR, { recursive: true });
@@ -1324,7 +1343,7 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
     // Validate 27MB document file limit (27 * 1024 * 1024 = 28,311,552 bytes)
     const MAX_DOC_SIZE = 27 * 1024 * 1024;
     if (docFile && docFile.size > MAX_DOC_SIZE) {
-      if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest') {
+      if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('json')) {
         return res.status(400).json({ status: 'error', message: 'Book file size exceeds the 27MB limit.' });
       }
       req.flash('error', 'Book file size exceeds the 27MB limit.');
@@ -1332,18 +1351,18 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
     }
 
     if (coverFile) {
-      const ext = path.extname(coverFile.originalname);
+      const ext = path.extname(coverFile.originalname || '.jpg') || '.jpg';
       const coverName = `c_${userId}_${Date.now()}${ext}`;
       const coverPath = path.join(UPLOADS_DIR, coverName);
-      fs.renameSync(coverFile.path, coverPath);
+      moveUploadedFile(coverFile.path, coverPath);
       coverUrl = '/uploads/' + coverName;
     }
 
     if (docFile) {
-      const ext = path.extname(docFile.originalname);
+      const ext = path.extname(docFile.originalname || '.pdf') || '.pdf';
       const docName = `d_${userId}_${Date.now()}${ext}`;
       const docPath = path.join(DIGITAL_CONTENT_DIR, docName);
-      fs.renameSync(docFile.path, docPath);
+      moveUploadedFile(docFile.path, docPath);
       if (ext.toLowerCase() === '.pdf') {
         const { compressEbookPdf } = require('../services/compressPdf');
         await compressEbookPdf(docPath, docPath).catch(() => {});
@@ -1355,6 +1374,11 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
       }
     }
 
+    const cleanTitle = String(title).trim();
+    const cleanCat = String(category || 'General').trim();
+    const cleanDesc = String(description || '').trim();
+    const cleanSub = String(subject || cleanCat || 'General').trim();
+
     let resultId = draft_id;
     if (draft_id) {
       const old = (await pool.query('SELECT cover_url, file_url FROM digital_content WHERE id = $1 AND student_id = $2', [draft_id, userId])).rows[0];
@@ -1364,23 +1388,23 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
       }
       await pool.query(
         'UPDATE digital_content SET title=$1, category=$2, description=$3, subject=$4, class=$5, tags=$6, cover_url=$7, file_url=$8, status=$9 WHERE id=$10 AND student_id=$11',
-        [title, category, description, subject, cls || null, tags || '', coverUrl, fileUrl, 'Published', draft_id, userId]);
+        [cleanTitle, cleanCat, cleanDesc, cleanSub, cls || null, tags || '', coverUrl, fileUrl, 'Published', draft_id, userId]);
     } else {
       const insRes = await pool.query(
         `INSERT INTO digital_content (title, category, description, subject, class, tags, cover_url, file_url, student_id, school_code, status, created_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,CURRENT_TIMESTAMP)`,
-        [title, category, description, subject, cls || null, tags || '', coverUrl, fileUrl, userId, sCode, 'Published']);
+        [cleanTitle, cleanCat, cleanDesc, cleanSub, cls || null, tags || '', coverUrl, fileUrl, userId, sCode, 'Published']);
       resultId = insRes.lastId || insRes.insertId || (insRes.rows && insRes.rows[0] ? insRes.rows[0].id : Date.now());
     }
 
-    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest') {
-      return res.json({ status: 'success', draft_id: resultId || 'new', redirect: '/student/my-publications' });
+    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('json')) {
+      return res.json({ status: 'success', draft_id: resultId || 'new', redirect: '/student?module=my-publications' });
     }
-    req.flash('success', 'Book published to E-Library successfully!');
-    res.redirect('/student/my-publications');
+    req.flash('success', 'Digital resource published to E-Library successfully!');
+    res.redirect('/student?module=my-publications');
   } catch (err) {
     console.error('Publish error:', err);
-    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest') {
+    if (req.xhr || req.headers['x-requested-with'] === 'XMLHttpRequest' || req.headers.accept?.includes('json')) {
       return res.status(500).json({ status: 'error', message: err.message });
     }
     req.flash('error', 'Failed to publish content: ' + err.message);
@@ -1388,7 +1412,7 @@ router.post('/publish', studentOnly, denyParent, requireRoleAndEntitlement(['stu
   }
 });
 
-router.post('/api/publish-finalize/:pubId', studentOnly, denyParent, requireRoleAndEntitlement(['student', 'teacher'], 'student_publishing'), async (req, res) => {
+router.post('/api/publish-finalize/:pubId', studentOnly, denyParent, async (req, res) => {
   const { pubId } = req.params;
   try {
     await pool.query("UPDATE digital_content SET status = 'Published' WHERE id = $1 AND student_id = $2", [pubId, req.session.user_id]);

@@ -88,8 +88,9 @@
         <div id="bqQuizRunner" style="display:none;margin-top:10px;border-top:1px solid #E2E8F0;padding-top:10px;"></div>
       </div>
 
-      <!-- Tab 3: Reading Progress -->
+      <!-- Tab 3: Reading Progress & Librarian Goals -->
       <div id="eduTabPanel-reading" style="display:none;">
+        <div id="rpGoalsBox" style="margin-bottom:12px;"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
           <select id="rpBookSelect" style="flex:2;min-width:150px;padding:7px 10px;border-radius:8px;border:1px solid #CBD5E1;font-size:0.8rem;"></select>
           <input type="number" id="rpCurPage" min="0" placeholder="Page" style="width:82px;padding:7px 8px;border-radius:8px;border:1px solid #CBD5E1;font-size:0.8rem;">
@@ -319,11 +320,34 @@
   };
 
   window.eduLoadReadingProgress = async function() {
-    const res = await fetch('/api/edu/reading-progress');
-    const data = await res.json().catch(() => ({}));
+    const [rpRes, goalsRes] = await Promise.all([
+      fetch('/api/edu/reading-progress').then(r => r.json()).catch(() => ({})),
+      fetch('/api/edu/reading-goals').then(r => r.json()).catch(() => ({}))
+    ]);
+
+    const goalsBox = document.getElementById('rpGoalsBox');
+    const goals = (goalsRes.goals && goalsRes.goals.length) ? goalsRes.goals : (_serverLearnData.goals || []);
+    if (goalsBox) {
+      if (goals.length) {
+        goalsBox.innerHTML = `<div style="font-size:0.76rem;font-weight:800;color:#4338CA;margin-bottom:6px;">Librarian-Assigned Reading Goals (${goals.length})</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">${goals.map(g => {
+            const pct = Math.min(100, Math.round(((Number(g.current_value) || 0) / Math.max(1, Number(g.target_value) || 1)) * 100));
+            return `<div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:9px 11px;">
+              <div style="display:flex;justify-content:space-between;font-size:0.78rem;font-weight:800;color:#1E1B4B;">
+                <span>${esc(g.goal_type || 'BOOKS')} Goal</span>
+                <span>${g.current_value || 0} / ${g.target_value || 0} (${pct}%)</span>
+              </div>
+              <div style="height:5px;background:#C7D2FE;border-radius:999px;overflow:hidden;margin-top:5px;"><div style="height:100%;width:${pct}%;background:#4F46E5;"></div></div>
+            </div>`;
+          }).join('')}</div>`;
+      } else {
+        goalsBox.innerHTML = '';
+      }
+    }
+
     const list = document.getElementById('rpProgressList');
     if (!list) return;
-    const items = data.items || [];
+    const items = rpRes.items || [];
     if (items.length === 0) {
       list.innerHTML = '<div style="font-size:0.78rem;color:#64748B;">No reading progress recorded yet.</div>';
       return;
@@ -546,32 +570,48 @@
   window.eduLoadParentInsights = async function() {
     const body = document.getElementById('parentEduInsightsBody');
     if (!body) return;
-    const [rcRes, rpRes, asRes] = await Promise.all([
+    const [rcRes, rpRes, asRes, goalsRes] = await Promise.all([
       fetch('/api/edu/report-card').then(r => r.json()).catch(() => ({})),
       fetch('/api/edu/reading-progress').then(r => r.json()).catch(() => ({})),
-      fetch('/student/api/assignments').then(r => r.json()).catch(() => ({}))
+      fetch('/student/api/assignments').then(r => r.json()).catch(() => ({})),
+      fetch('/api/edu/reading-goals').then(r => r.json()).catch(() => ({}))
     ]);
     const r = rcRes.report || {};
     const rp = rpRes.items || [];
     const asg = asRes.assignments || [];
+    const goals = goalsRes.goals || [];
     const submittedCount = asg.filter(a => a.sub_status === 'SUBMITTED' || a.sub_status === 'GRADED' || a.sub_status === 'resubmitted').length;
 
     body.innerHTML = `
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px;">
-        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
-          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Overall Quiz Accuracy</div>
-          <div style="font-size:1.15rem;font-weight:900;color:#4F46E5;">${r.overall_accuracy || 0}%</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px;">
+        <div style="background:#EEF2FF;border:1px solid #C7D2FE;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#4338CA;font-weight:700;">Quiz Accuracy</div>
+          <div style="font-size:1.2rem;font-weight:900;color:#1E1B4B;">${r.overall_accuracy || 0}%</div>
         </div>
-        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
-          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Books Tracked</div>
-          <div style="font-size:1.15rem;font-weight:900;color:#059669;">${rp.length}</div>
+        <div style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#047857;font-weight:700;">Books Tracked</div>
+          <div style="font-size:1.2rem;font-weight:900;color:#065F46;">${rp.length}</div>
         </div>
-        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
-          <div style="font-size:0.7rem;color:#64748B;font-weight:700;">Assessments Submitted</div>
-          <div style="font-size:1.15rem;font-weight:900;color:#2563EB;">${submittedCount} / ${asg.length}</div>
+        <div style="background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#1D4ED8;font-weight:700;">Assessments Submitted</div>
+          <div style="font-size:1.2rem;font-weight:900;color:#1E3A8A;">${submittedCount} / ${asg.length}</div>
+        </div>
+        <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:10px;">
+          <div style="font-size:0.7rem;color:#B45309;font-weight:700;">Learning Streak</div>
+          <div style="font-size:1.2rem;font-weight:900;color:#78350F;">${r.current_streak || 0}d</div>
         </div>
       </div>
-      ${r.encouragement ? `<div style="font-size:0.78rem;color:#334155;">${esc(r.encouragement)}</div>` : ''}
+      ${r.encouragement ? `<div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:9px;padding:9px 11px;margin-bottom:10px;font-weight:600;color:#1E293B;">${esc(r.encouragement)}</div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+          <strong style="font-size:0.78rem;color:#0F172A;">Ward Reading Progress</strong>
+          ${rp.length ? rp.slice(0, 4).map(it => `<div style="font-size:0.75rem;margin-top:5px;"><strong>${esc(it.digital_title || it.book_title || 'Book')}</strong>: ${it.current_page}/${it.total_pages || '?'} pages (${Math.round(it.percent || 0)}%)</div>`).join('') : '<div style="font-size:0.75rem;color:#64748B;margin-top:4px;">No pages recorded yet.</div>'}
+        </div>
+        <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:10px;">
+          <strong style="font-size:0.78rem;color:#0F172A;">Assigned Reading Goals</strong>
+          ${goals.length ? goals.slice(0, 4).map(g => `<div style="font-size:0.75rem;margin-top:5px;"><strong>${esc(g.goal_type || 'BOOKS')}</strong>: ${g.current_value || 0} / ${g.target_value || 0} (${g.status || 'ACTIVE'})</div>`).join('') : '<div style="font-size:0.75rem;color:#64748B;margin-top:4px;">No goals assigned yet.</div>'}
+        </div>
+      </div>
     `;
   };
 

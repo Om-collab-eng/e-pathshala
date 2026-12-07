@@ -45,6 +45,18 @@ router.post('/reading-progress', requireLoggedInStudent, async (req, res) => {
   }
 });
 
+// ── 1b. Student Reading Goals (assigned by Librarian) ──────────────────
+router.get('/reading-goals', requireLoggedInStudent, async (req, res) => {
+  try {
+    const db = require('../db');
+    const targetUserId = (req.session && req.session.activeChildId) ? Number(req.session.activeChildId) : req.eduUserId;
+    const r = await db.query('SELECT * FROM reading_goals WHERE user_id = $1 ORDER BY id DESC LIMIT 20', [targetUserId]).catch(() => ({ rows: [] }));
+    res.json({ success: true, goals: r.rows || [] });
+  } catch (err) {
+    res.status(500).json({ success: false, error: 'Could not load reading goals.' });
+  }
+});
+
 // ── 2. Book Quizzes (Physical Return Lock & E-Library Progress-Based) ─
 router.get('/book-quizzes', requireLoggedInStudent, async (req, res) => {
   try {

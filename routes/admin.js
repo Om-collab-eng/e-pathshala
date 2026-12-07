@@ -349,6 +349,24 @@ async function fetchStudentProgress(sCode) {
     `;
     const digitalRes = await db.query(digitalQuery, [sCode]).catch(() => ({ rows: [] }));
 
+    // 2b. Student-Recorded Reading Progress (book_reading_progress)
+    const brpQuery = `
+      SELECT brp.id, brp.user_id, u.name as student_name, COALESCE(u.class, 'Student') as student_class, u.phone as student_phone,
+             COALESCE(b.title, dc.title, 'Book Reading') as item_name,
+             CASE WHEN brp.digital_content_id IS NOT NULL THEN 'Digital E-Book' ELSE 'Physical Book' END as item_type,
+             'BOOK' as category,
+             UPPER(COALESCE(brp.status, 'READING')) as status,
+             brp.updated_at as assigned_date, NULL as due_date,
+             CONCAT(brp.current_page, '/', CASE WHEN brp.total_pages > 0 THEN brp.total_pages ELSE '?' END, ' pages (', ROUND(COALESCE(brp.percent, 0)), '%)') as progress
+      FROM book_reading_progress brp
+      JOIN users u ON brp.user_id = u.id
+      LEFT JOIN books b ON brp.book_id = b.id
+      LEFT JOIN digital_content dc ON brp.digital_content_id = dc.id
+      WHERE LOWER(COALESCE(u.school_code, $1)) = LOWER($1)
+      ORDER BY brp.updated_at DESC LIMIT 100
+    `;
+    const brpRes = await db.query(brpQuery, [sCode]).catch(() => ({ rows: [] }));
+
     // 3. Quizzes (Attempts & Progress)
     const quizQuery = `
       SELECT qa.id, COALESCE(qa.user_id, qa.student_id) as user_id, u.name as student_name, COALESCE(u.class, 'Class 10') as student_class, u.phone as student_phone,
@@ -380,6 +398,7 @@ async function fetchStudentProgress(sCode) {
     const coursesRes = await db.query(coursesQuery, [sCode]).catch(() => ({ rows: [] }));
 
     const items = [
+      ...(brpRes.rows || []),
       ...(booksRes.rows || []),
       ...(digitalRes.rows || []),
       ...(quizRes.rows || []),
@@ -390,7 +409,7 @@ async function fetchStudentProgress(sCode) {
       items,
       counts: {
         total: items.length,
-        books: (booksRes.rows || []).length + (digitalRes.rows || []).length,
+        books: (brpRes.rows || []).length + (booksRes.rows || []).length + (digitalRes.rows || []).length,
         quizzes: (quizRes.rows || []).length,
         courses: (coursesRes.rows || []).length,
         students: new Set(items.map(i => i.user_id || i.student_name)).size
@@ -4507,15 +4526,16 @@ Return ONLY a valid JSON array of 5 objects: [{"question":"...","options":["A","
 
     for (let i = 0; i < questions.length; i++) {
       const q = questions[i];
-      const opts = Array.isArray(q.options) ? q.options.slice(0, 4) : ['Option A', 'Option B', 'Option C', 'Option D'];
-      const correctIdx = Math.min(3, Math.max(0, parseInt(q.correct_index, 10) || 0));
-      const letters = ['A', 'B', 'C', 'D'];
+      const opts = Array.isArray(q.options) && q.options.length >= 2 ? q.options.slice(0, 4).map(String) : ['Option A', 'Option B', 'Option C', 'Option D'];
+      const correctIdx = Math.min(opts.length - 1, Math.max(0, parseInt(q.correct_index, 10) || 0));
+      const correctAnswerText = opts[correctIdx] || opts[0];
       await db.query(
-        `INSERT INTO quiz_questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_option, order_index)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [quizId, String(q.question || ''), String(opts[0] || ''), String(opts[1] || ''), String(opts[2] || ''), String(opts[3] || ''), letters[correctIdx] || 'A', i + 1]
+        `INSERT INTO quiz_questions (quiz_id, question, question_type, options, correct_answer, marks, difficulty, order_index)
+         VALUES ($1, $2, 'MCQ', $3, $4, 1, $5, $6)`,
+        [quizId, String(q.question || ''), JSON.stringify(opts), correctAnswerText, String(difficulty || 'MEDIUM').toUpperCase(), i + 1]
       ).catch(() => {});
     }
+    await db.query('UPDATE quizzes SET total_marks = $1 WHERE id = $2', [questions.length, quizId]).catch(() => {});
 
     await logAdminAudit(req, 'student-progress', 'CREATE_ASSESSMENT', `Created reading assessment: ${title.trim()}`);
     return res.json({ status: 'success', quiz_id: quizId, question_count: questions.length, message: 'Assessment created with questions and published to students.' });

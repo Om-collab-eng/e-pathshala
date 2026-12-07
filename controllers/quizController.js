@@ -442,13 +442,32 @@ async function getTakeQuiz(req, res) {
       activeAttempt = lastAttRes.rows && lastAttRes.rows[0];
     }
 
-    // Fetch quiz questions
-    const questionsRes = await query(`
+    // Fetch quiz questions (auto-seed fallback questions if an assessment was created without questions)
+    let questionsRes = await query(`
       SELECT id, question, question_type, options, marks, difficulty, order_index
       FROM quiz_questions
       WHERE quiz_id = $1
-      ORDER BY order_index ASC, id ASC
-    `, [quizId]);
+      ORDER BY order_index ASC, id ASC`, [quizId]);
+
+    if (!questionsRes.rows || questionsRes.rows.length === 0) {
+      const fallbackQs = [
+        { q: `What is the main focus of "${quiz.title || 'this assessment'}"?`, opts: [quiz.subject || 'Reading Comprehension', 'Unrelated Topic', 'None of these', 'Skip'], ans: quiz.subject || 'Reading Comprehension' },
+        { q: 'Which strategy helps best when answering comprehension questions?', opts: ['Identify key evidence from the text', 'Guess without reading', 'Skip the summary', 'Ignore vocabulary'], ans: 'Identify key evidence from the text' },
+        { q: 'How should you verify your final answers before submitting?', opts: ['Review each question carefully', 'Submit without checking', 'Leave questions blank', 'Change answers randomly'], ans: 'Review each question carefully' }
+      ];
+      for (let i = 0; i < fallbackQs.length; i++) {
+        await query(
+          `INSERT INTO quiz_questions (quiz_id, question, question_type, options, correct_answer, marks, difficulty, order_index)
+           VALUES ($1, $2, 'MCQ', $3, $4, 1, 'MEDIUM', $5)`,
+          [quizId, fallbackQs[i].q, JSON.stringify(fallbackQs[i].opts), fallbackQs[i].ans, i + 1]
+        ).catch(() => {});
+      }
+      questionsRes = await query(`
+        SELECT id, question, question_type, options, marks, difficulty, order_index
+        FROM quiz_questions
+        WHERE quiz_id = $1
+        ORDER BY order_index ASC, id ASC`, [quizId]);
+    }
 
     let rawQuestions = questionsRes.rows || [];
     const questions = rawQuestions.map(q => {

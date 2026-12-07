@@ -2850,9 +2850,12 @@
               </div>
             </div>
 
-            <!-- Live Reading Progress, Report Card & Assignment Submissions Insight -->
+            <!-- Live Parent Insight Dashboard: Reading Progress, Goals, Report Card & Submissions -->
             <div id="parentEduInsightsBox" class="std-calendar-card" style="margin-top:14px;">
-              <h3 class="std-calendar-title" style="margin-bottom:10px;">Learning Progress, Report Card &amp; Assessment Submissions</h3>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+                <h3 class="std-calendar-title" style="margin:0;">Parent Insight Dashboard &mdash; Reading, Goals &amp; Assessments</h3>
+                <button type="button" onclick="typeof eduLoadParentInsights==='function' && eduLoadParentInsights()" class="btn-secondary" style="padding:4px 10px;font-size:0.74rem;">Refresh Insights</button>
+              </div>
               <div id="parentEduInsightsBody" style="font-size:0.82rem;color:#475569;">Loading ward learning insights...</div>
             </div>
           </div>
@@ -3693,7 +3696,8 @@
 
           <script id="learnHubServerData" type="application/json"><%- JSON.stringify({
             quizzes: (typeof quizzes !== "undefined" && Array.isArray(quizzes)) ? quizzes : [],
-            assignments: (typeof assignments !== "undefined" && Array.isArray(assignments)) ? assignments : []
+            assignments: (typeof assignments !== "undefined" && Array.isArray(assignments)) ? assignments : [],
+            goals: (typeof activeGoals !== "undefined" && Array.isArray(activeGoals)) ? activeGoals : []
           }) %></script>
         </section>
 

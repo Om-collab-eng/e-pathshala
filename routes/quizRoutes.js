@@ -7,7 +7,10 @@ const router = express.Router();
 const quizCtrl = require('../controllers/quizController');
 
 function requireLogin(req, res, next) {
-  if (req.session && req.session.user_id) return next();
+  if (req.session && (req.session.user_id || req.session.userId)) {
+    if (!req.session.user_id) req.session.user_id = req.session.userId;
+    return next();
+  }
   if (req.xhr || req.headers.accept?.includes('json')) {
     return res.status(401).json({ status: 'error', message: 'Authentication required' });
   }
